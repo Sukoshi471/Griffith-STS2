@@ -1,5 +1,7 @@
 extends SceneTree
 func _init():
+ run.call_deferred()
+func run():
  if not ProjectSettings.load_resource_pack(ProjectSettings.globalize_path('res://Griffith/Griffith.pck')):
   quit(1)
   return
@@ -32,10 +34,21 @@ func _init():
   select_scene.store_line(line)
  select_scene.close()
  var selection=load("res://check-select.tscn").instantiate()
- if not selection.get_node("Castle").texture or not selection.get_node("Falcon").texture:
+ if not selection.get_node("Castle").texture or selection.has_node("Falcon"):
   quit(9)
   return
- selection.free()
+ var host=Control.new()
+ root.add_child(host)
+ host.add_child(selection)
+ var castle=selection.get_node("Castle")
+ for size in [Vector2(1920,1080),Vector2(1920,1200),Vector2(3440,1440),Vector2(1440,1080)]:
+  host.size=size
+  await process_frame
+  if castle.size!=size or castle.stretch_mode!=TextureRect.STRETCH_KEEP_ASPECT_COVERED:
+   push_error(str(castle.size,size))
+   quit(11)
+   return
+ host.free()
  print("PASS portrait, merchant and selection textures")
  var sounds=0
  var count = 0
@@ -54,7 +67,7 @@ func _init():
     return
    count+=1
  print("Godot decoded ",count," textures and ",sounds," sounds")
- quit(0 if count==169 and sounds==51 else 3)
+ quit(0 if count==169 and sounds==84 else 3)
 
 
 

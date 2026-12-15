@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.CardSelection;
 namespace WhiteHawk;
@@ -19,8 +20,16 @@ public class MoonSeal:CustomRelicModel{
 public abstract partial class FalconCard:CustomCardModel {
  public readonly int Key;
  readonly int low,delta,bonus;
+ public string ValueKey=>Key switch{0=>"Damage",1=>"Block",_=>"HawkValue"};
+ public int Amount=>DynamicVars[ValueKey].IntValue;
+ public bool VariableCost=>Key is 10 or 58 or 83;
+ protected override bool HasEnergyCostX=>VariableCost;
+ public int Repetitions(int x,int sorties,int burned)=>Key switch{
+  10=>x,58=>2*x+(sorties>0?1:0),83=>x+Math.Clamp(burned,0,8),_=>0
+ };
  public int Bonus=>bonus==0?0:DynamicVars["HawkBonus"].IntValue;
- public string ResolvedText=>Text.Replace("{HawkValue}",DynamicVars["HawkValue"].IntValue.ToString()).Replace("{HawkBonus}",Bonus.ToString());
+ public int TrapAmount=>CrimsonEgg.TrapBase(Key)>0?DynamicVars["HawkTrap"].IntValue:Key is 6 or 13 or 29 or 71?Bonus:0;
+ public string ResolvedText=>Text.Replace("{HawkValue}",Amount.ToString()).Replace("{HawkBonus}",Bonus.ToString()).Replace("{HawkTrap}",TrapAmount.ToString());
  readonly char effect;
  public string Label{get;}
  readonly string rules;
@@ -36,31 +45,60 @@ public abstract partial class FalconCard:CustomCardModel {
  protected override bool IsPlayable=>Key is not (26 or 27);
  public override bool GainsBlock=>effect=='B'||Key is 2 or 33;
  public override IEnumerable<CardKeyword> CanonicalKeywords=>exhaust?[CardKeyword.Exhaust]:[];
-  const string MusterHelp="将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。若其中有伏击牌，本回合可在伏击区点击，免费发动其伏击效果。";
- public override L Localization=>Muster
-  ?new CardLoc(Label,rules.Replace("调兵","[gold]调兵[/gold]"),[("muster.title","调兵"),("muster.description",MusterHelp)])
-  :new CardLoc(Label,rules);
+  const string MusterHelp="将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。若其中有伏击牌，本回合可在伏击区点击，免费发动其伏击效果，并触发同伴协同。";
+ string BodyText=>rules.Replace("{HawkValue}","{"+ValueKey+"}");
+ public override L Localization{
+  get{
+   L extra=new();
+   if(Muster){extra.Add(("muster.title","调兵"));extra.Add(("muster.description",MusterHelp));}
+   if(HintCard)extra.Add(("link.title",CrimsonEgg.Sword(Key)?"剑技连携":"条件已满足"));
+   if(Key is 0 or 1){
+    string tag=Key==0?"打击":"防御";
+    extra.Add(("basic.title","基础"+tag));
+    extra.Add(("basic.description",$"视为「{tag}」，可享受对应的卡牌、遗物和事件效果。"));
+   }
+   return new CardLoc(Label,Muster?BodyText.Replace("调兵","[gold]调兵[/gold]"):BodyText,extra.ToArray());
+  }
+ }
  protected override IEnumerable<IHoverTip> ExtraHoverTips{
   get{
    foreach(var tip in base.ExtraHoverTips)yield return tip;
+   if(HintCard&&HandHint() is string hint)
+    yield return new HoverTip(new LocString("cards",Id.Entry+".link.title"),hint,null);
+   if(Key is 0 or 1)yield return new HoverTip(new LocString("cards",Id.Entry+".basic.title"),new LocString("cards",Id.Entry+".basic.description"),null);
    if(Muster)yield return new HoverTip(new LocString("cards",Id.Entry+".muster.title"),new LocString("cards",Id.Entry+".muster.description"),null);
   }
  }
  protected override IEnumerable<MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVar> CanonicalVars{
   get{
-   yield return new("HawkValue",low);
+   if(Key==0)yield return new DamageVar(low,ValueProp.Move);
+   else if(Key==1)yield return new BlockVar(low,ValueProp.Move);
+   else yield return new("HawkValue",low);
+   if(CrimsonEgg.TrapBase(Key)>0)yield return new("HawkTrap",CrimsonEgg.TrapBase(Key));
    if(bonus>0)yield return new("HawkBonus",bonus);
   }
  }
  protected override void OnUpgrade(){
   if(cheaper)EnergyCost.UpgradeBy(-1);
-  if(delta!=0)DynamicVars["HawkValue"].UpgradeValueBy(delta);
+  if(delta!=0)DynamicVars[ValueKey].UpgradeValueBy(delta);
+  if(CrimsonEgg.TrapBase(Key)>0)DynamicVars["HawkTrap"].UpgradeValueBy(Key==46?2:3);
   if(bonus>0)DynamicVars["HawkBonus"].UpgradeValueBy(1);
  }
  protected override async Task OnPlay(PlayerChoiceContext ctx,CardPlay play){
   var egg=Owner.Relics.OfType<CrimsonEgg>().FirstOrDefault();
-  Motion.Hero(Owner.Creature,Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,Key==31?(egg?.Used(0)==true?3:2):Key==89?(egg?.Sorties==0?3:2):1);
-  int n=DynamicVars["HawkValue"].IntValue;
+  int repeats=VariableCost?Repetitions(ResolveEnergyXValue(),egg?.Sorties??0,egg?.Burned??0):0;
+  if(!VariableCost||repeats>0||Key==10&&egg?.Active>0)
+   Motion.Hero(Owner.Creature,Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,VariableCost&&Type==CardType.Attack?repeats:Key==31?(egg?.Used(0)==true?3:2):Key==89?(egg?.Sorties==0?3:2):1);
+  int n=Amount;
+  if(VariableCost){
+   if(Key==10){
+    for(int i=0;i<repeats;i++)await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
+    if(egg?.Active>0)await CreatureCmd.GainBlock(Owner.Creature,3*egg.Active,ValueProp.Move,play,false);
+   }else if(repeats>0&&play.Target?.IsAlive==true){
+    await DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(repeats).WithNoAttackerAnim().Execute(ctx);
+   }
+   return;
+  }
   if(effect=='B')await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
   if(effect=='A'&&play.Target!=null)await DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim().Execute(ctx);
   if(effect=='M')await DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(Owner.Creature.CombatState).WithNoAttackerAnim().Execute(ctx);
@@ -80,7 +118,7 @@ public sealed class MiuraWingCut:FalconCard {
 public sealed class MiuraGuardLine:FalconCard {
  protected override HashSet<CardTag> CanonicalTags=>[CardTag.Defend];
  public override string Theme=>"防守";
- public MiuraGuardLine():base(1,"列阵",1,CardRarity.Basic,5,3,'B',"获得{HawkValue}点格挡。伏击：获得4点格挡。"){}
+ public MiuraGuardLine():base(1,"列阵",1,CardRarity.Basic,5,3,'B',"获得{HawkValue}点格挡。伏击：获得{HawkTrap}点格挡。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraMuster:FalconCard {
@@ -90,7 +128,7 @@ public sealed class MiuraMuster:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraEclipse:FalconCard {
  public override string Theme=>"先锋";
- public MiuraEclipse():base(3,"出击",1,CardRarity.Basic,7,3,'A',"剑技。造成{HawkValue}点伤害。接不同剑技时获得1能量。伏击：造成6点伤害。"){}
+ public MiuraEclipse():base(3,"出击",1,CardRarity.Basic,7,3,'A',"剑技。造成{HawkValue}点伤害。接不同剑技时获得1能量。伏击：造成{HawkTrap}点伤害。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDawn:FalconCard {
@@ -125,12 +163,12 @@ public sealed class MiuraWarCouncil:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraShieldWall:FalconCard {
  public override string Theme=>"防守";
- public MiuraShieldWall():base(10,"同袍之盾",1,CardRarity.Common,10,4,'B',"获得{HawkValue}点格挡。每名已行动的同伴再提供3点格挡。"){}
+ public MiuraShieldWall():base(10,"同袍之盾",0,CardRarity.Common,7,2,'B',"获得X次{HawkValue}点格挡。每名已行动的同伴另提供3点格挡。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRift:FalconCard {
  public override string Theme=>"协同";
- public MiuraRift():base(11,"裂隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。接不同剑技时抽{HawkBonus}张。",bonus:1){}
+ public MiuraRift():base(11,"裂隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。不同剑技连携：2连抽1张，3连抽{HawkBonus}张。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraScout:FalconCard {
@@ -140,7 +178,7 @@ public sealed class MiuraScout:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRally:FalconCard {
  public override string Theme=>"防守";
- public MiuraRally():base(13,"驰援",1,CardRarity.Uncommon,7,3,'B',"获得{HawkValue}点格挡。已有同伴行动时抽{HawkBonus}张。伏击：首位就绪同伴行动。",bonus:1){}
+ public MiuraRally():base(13,"驰援",1,CardRarity.Uncommon,7,3,'B',"获得{HawkValue}点格挡。已有同伴行动时抽{HawkBonus}张。伏击：至多{HawkBonus}名就绪同伴依次行动。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSunBlade:FalconCard {

@@ -9,6 +9,7 @@ public partial class CrimsonEgg {
  public int Burned {get;private set;}
  public int Skills {get;private set;}
  public int Attacks {get;private set;}
+ public int AttackSignals {get;private set;}
  public bool Dark=>Route==Road.Femto;
  HashSet<string> names=new();
  public int TeamCount=>Flight.Count(Team);
@@ -18,7 +19,7 @@ public partial class CrimsonEgg {
  public bool Used(int id)=>(spent&(1<<Lead(id)))!=0;
  public void Rearm(bool all=false){spent=all?0:spent&~(1<<Lead(0));Refresh();}
  public void NewTurn(){
-  spent=acted=manual=Sorties=Drops=Attacks=Skills=0;
+  spent=acted=manual=Sorties=Drops=Attacks=AttackSignals=Skills=0;
   firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
  }
  void NewBattle(){active=new int[92];Burned=0;BeginStrategy();NewTurn();}
@@ -129,28 +130,43 @@ public partial class CrimsonEgg {
   }
   Refresh();
  }
+ [Flags] public enum Signal { None=0, Chase=1, Armor=2, Guard=4, Lance=8, Banner=16, Scout=32 }
+ // Only the companion counters see ambushes. They do not consume hand combos or manual card plays.
+ public Signal Signals(CardModel card,bool ambush,bool commit){
+  int key=card is FalconCard fc?fc.Key:-1;
+  bool attack=card.Type==CardType.Attack;
+  string name=card.Id.ToString();
+  int distinct=names.Count+(names.Contains(name)?0:1);
+  int streak=Streak+(ambush&&attack?1:0);
+  int total=AttackSignals+(attack?1:0);
+  if(commit){names.Add(name);Streak=streak;AttackSignals=total;}
+  Signal result=ambush?Signal.Scout:Signal.None;
+  if(distinct>=3)result|=Signal.Banner;
+  if(Sword(key))result|=Signal.Lance;
+  if(attack&&streak>=2)result|=Signal.Chase;
+  if(attack&&total==3&&Buff(76)>0)result|=Signal.Armor;
+  if(ambush?key is 1 or 36 or 73:card.GainsBlock)result|=Signal.Guard;
+  return result;
+ }
+ async Task Respond(PlayerChoiceContext ctx,CardPlay play,CardModel card){
+  var flags=Signals(card,play==null,true);
+  if(flags.HasFlag(Signal.Banner))await TryAct(ctx,play,6);
+  if(flags.HasFlag(Signal.Lance))await TryAct(ctx,play,9);
+  if(flags.HasFlag(Signal.Chase))await TryAct(ctx,play,0);
+  if(flags.HasFlag(Signal.Armor))await Rally(ctx,play,0);
+  if(flags.HasFlag(Signal.Guard)){await TryAct(ctx,play,1);await TryAct(ctx,play,8);}
+  if(flags.HasFlag(Signal.Scout))await TryAct(ctx,null,2);
+ }
  public override async Task AfterCardPlayed(PlayerChoiceContext ctx,CardPlay play){
   if(play.Player!=Owner||!play.IsLastInSeries||!Live)return;
   int key=play.Card is FalconCard fc?fc.Key:-1;
-  names.Add(play.Card.Id.ToString());
   await BladeTurn(ctx,play,key,play.Card.Type==CardType.Attack);
   if(!Live)return;
   if(play.Card.Type==CardType.Skill)Skills++;
   if(play.Card.Type==CardType.Power)await TryAct(ctx,play,5);
-  if(names.Count>=3)await TryAct(ctx,play,6);
-  if(Sword(key))await TryAct(ctx,play,9);
-  if(play.Card.Type==CardType.Attack){
-   Attacks++;
-   if(Streak>=2)await TryAct(ctx,play,0);
-   if(Attacks==3&&Buff(76)>0)await Rally(ctx,play,0);
-
-  }
-  if(play.Card.GainsBlock){
-   await TryAct(ctx,play,1);await TryAct(ctx,play,8);
-  }
+  if(play.Card.Type==CardType.Attack)Attacks++;
+  await Respond(ctx,play,play.Card);
   if(Route==Road.Defiance&&!play.IsAutoPlay&&++manual==3)await All(ctx,play);
   Refresh();
  }
 }
-
-

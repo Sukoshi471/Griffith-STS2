@@ -7,7 +7,7 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public partial class CrimsonEgg:CustomRelicModel {
- public override L Localization=>new RelicLoc("霸王之卵","连续打出两张攻击牌，格斯追击，每回合一次。商店可自由编队，最多3人上阵。调兵将牌顶送入弃牌堆，点击伏击免费发动。第二幕迎来蚀。","一路走来，谁曾与你并肩？");
+ public override L Localization=>new RelicLoc("霸王之卵","连续打出2张攻击牌，先锋追击。每回合限1次。商店可招募同伴，最多3人上阵。","它曾从你手中失落，又在此刻回到你身边。");
  public override string PackedIconPath=>Art.Path("egg");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Starter;
@@ -48,12 +48,13 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(Pending>0)lines.Add("伏击 ×"+Pending+" · 点击伏击牌免费发动");
   for(int i=0;i<12;i++)if(Has(i)){
    string effect=i==0||i==7?"基础 "+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
-   lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+" "+effect+Progress(i));
+   if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):" · 第三幕 · "+Flight.Requirement(i));
+   lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+(i<7?" ":"")+effect);
   }
-  if(Buff(76)>0&&Attacks<3)lines.Add(Attacks==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+(guard?"扭曲就绪":"扭曲已用"));
+  if(Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+(guard?"扭曲就绪":"扭曲已用"));
   if(Route==Road.Defiance)lines.Add("接力 "+Math.Min(manual,3)+"/3");
-  if(Streak==1&&CanAct(0))lines.Add("再打攻击 → 先锋追击");
-  if(Sword(Previous))lines.Add("剑技 · "+chain.Count+" 连");
+  if(Streak>=1&&CanAct(0))lines.Add("再打攻击 → 先锋追击");
+  if(Sword(Previous))lines.Add($"剑技 {chain.Count} 连 · {Duel.Find(Previous).Name}"+(Buff(55)>0&&!Danced&&chain.Count==2?" · 舞蹈 2/3":""));
   return string.Join("\n",lines);
  } void Refresh(){
   if(TestMode.IsOn||active==null)return;
@@ -114,7 +115,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    var key=Space?await Choose(ctx,draw.Cards.Take(3+Flight.Rank(Scout)),ModelDb.Card<MiuraDestiny>()):null;
    if(key!=null&&Space){
     await CardPileCmd.Add(key,PileType.Hand);
-    key.EnergyCost.SetThisTurnOrUntilPlayed(0);
+    if(!key.EnergyCost.CostsX)key.EnergyCost.SetThisTurnOrUntilPlayed(0);
    }
    
    
@@ -132,6 +133,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    // Targeting() rejects a second target. Keep the command's target and side in sync.
    AccessTools.Property(typeof(AttackCommand),"SingleTarget").SetValue(command,dest);
    AccessTools.Property(typeof(AttackCommand),"TargetSide").SetValue(command,dest.Side);
+   Motion.Impact(command.Attacker,dest,dest.Block>0);
    Motion.Hero(Owner.Creature,1,dest);
    guard=false;redirect=null;Refresh();
   }

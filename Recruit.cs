@@ -26,6 +26,7 @@ public static class Recruit {
     b.Disabled=busy||(pending>=0?!active&&i!=pending:owned?active&&egg.TeamCount==1:!Flight.CanHire(egg.Dark,egg.Owned,i,player.Gold));
     string state=i==pending?"取消":pending>=0&&active?"替换":active?"上阵中":owned?"后备":Flight.Cost(i)+" 金";
     b.Text=$"【{state}】 {Flight.Names[i]}   {Flight.Traits[i]}";
+    if(i>=7)b.Text+="\n    "+(owned&&!active?"后备不累计":"第三幕 · 每战")+"　"+Flight.Requirement(i)+" → "+Flight.Forms[i-7];
     b.Modulate=active?new Color("ffdf9f"):Colors.White;
    }
   }

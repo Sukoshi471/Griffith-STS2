@@ -24,6 +24,7 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
  public override string CustomVisualPath=>(string)HarmonyLib.AccessTools.Property(typeof(MonsterModel),"VisualsPath").GetValue(ModelDb.Monster<MegaCrit.Sts2.Core.Models.Monsters.CeremonialBeast>());
  public override Task AfterDamageReceived(PlayerChoiceContext ctx,Creature target,DamageResult result,ValueProp props,Creature dealer,CardModel source){
   if(target==Creature)Motion.Hurt(target,result);
+  if(dealer==Creature)Motion.Impact(dealer,target,result.WasFullyBlocked);
   return Task.CompletedTask;
  }
  protected override MonsterMoveStateMachine GenerateMoveStateMachine(){
@@ -32,8 +33,8 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
   var moves=pattern.Select((entry,i)=>{
    int Hit()=>entry.hit+cycles*(ArtId==3?3:2);
    async Task Perform(IReadOnlyList<Creature> targets){
-    Motion.Enemy(Creature,i,targets.FirstOrDefault());
     if(entry.shield>0)await CreatureCmd.GainBlock(Creature,entry.shield,ValueProp.Move,null,false);
+    Motion.Enemy(Creature,i,targets.FirstOrDefault(),entry.hit>0?Hit():0);
     if(entry.hit>0){
      if(targets.Count==1)await DamageCmd.Attack(Hit()).FromMonster(this).Targeting(targets[0]).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
      else await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);

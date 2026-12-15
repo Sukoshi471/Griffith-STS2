@@ -31,7 +31,7 @@ for i in range(92):
   assert img.size==(1000,760)
   save("card"+str(i),img)
 for i in range(12):save('ally'+str(i),Image.open(base/f'art/shop/{i}.png'))
-save('sky',new[1])
+save('sky',Image.open(base/'art/kingdom.png'))
 for f in (base/"art/FoleyMix").glob("*.wav"):files["Griffith/"+f.name]=f.read_bytes()
 for sheet in sorted((base/'art/motion').glob('*.png')):
  with Image.open(sheet) as im:
@@ -43,38 +43,7 @@ for key in ['hand']+['camp'+str(i) for i in range(15)]+['eclipse'+str(i) for i i
 for i in range(3,6):
  for suffix in ['','_outline']:
   files[f'Griffith/boss{i}{suffix}.png.import']=f'[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="res://Griffith/boss{i}.ctex"\n'.encode()
-files['Griffith/selection.tscn']=b'''[gd_scene load_steps=4 format=3]
-
-[ext_resource type="CompressedTexture2D" path="res://Griffith/sky.ctex" id="1"]
-[ext_resource type="CompressedTexture2D" path="res://Griffith/body0.ctex" id="2"]
-[ext_resource type="Script" path="res://src/Core/Nodes/Screens/CharacterSelect/NCharacterSelectScreenBg.cs" id="3"]
-
-[node name="WhiteHawk" type="Control"]
-offset_right = 1920.0
-offset_bottom = 1080.0
-mouse_filter = 2
-script = ExtResource("3")
-
-[node name="Castle" type="TextureRect" parent="."]
-offset_right = 1920.0
-offset_bottom = 1080.0
-modulate = Color(0.34,0.42,0.57,1)
-mouse_filter = 2
-texture = ExtResource("1")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="Falcon" type="TextureRect" parent="."]
-offset_left = 690.0
-offset_top = 16.0
-offset_right = 1710.0
-offset_bottom = 1300.0
-mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
-'''
-
+files['Griffith/selection.tscn']=(base/'selection.tscn').read_bytes()
 files['Griffith/head.tscn']=(base/'head.tscn').read_bytes()
 dst=base/'Griffith/Griffith.pck'
 def pad(f):f.write(bytes(-f.tell()%16))

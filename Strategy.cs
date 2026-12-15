@@ -2,7 +2,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Models.Powers;
 namespace WhiteHawk;
 public sealed class Campaign {
- public static readonly int[] Limits=[6,40,4,4,5];
+ public static readonly int[] Limits=[6,20,3,2,2];
  public readonly int[] Counts=new int[5];
  public int Forms{get;private set;}
  public int Record(int id,int amount,int team,bool light){
@@ -40,7 +40,8 @@ public partial class CrimsonEgg {
   firstTrap=firstDrop=true;ClearTraps();
  }
  void Grow(int id,int amount=1){
-  if(War.Record(id,amount,Team,Light)==0)return;
+  if(!Light||!Has(id)||amount<=0||War.Changed(id))return;
+  if(War.Record(id,amount,Team,Light)==0){Refresh();return;}
   Motion.Ally(Owner.Creature,id,beast:true,changing:true);Refresh();
  }
  public override Task AfterBlockGained(Creature creature,decimal amount,ValueProp props,CardModel source){
@@ -57,18 +58,19 @@ public partial class CrimsonEgg {
   bool dance=Advance(key,attack);
   if(attack)Grow(7);
   if(!Sword(key))return;
-  if(BladeCount<=4)Grow(9);
+  Grow(9);
   if(dance&&Buff(55)>0){
    await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(55),Owner,false);
   }
   if(War.Changed(9)&&BladeCount>=3&&!thrustEcho&&attack&&play.Target?.IsAlive==true){
    thrustEcho=true;
    if(play.Card is FalconCard fc)
-    await CreatureCmd.Damage(ctx,play.Target,fc.DynamicVars["HawkValue"].IntValue,ValueProp.Move,Owner.Creature);
+    await CreatureCmd.Damage(ctx,play.Target,fc.Amount,ValueProp.Move,Owner.Creature);
   }
  }
  public string Progress(int id){
   if(!Light||id<7)return "";
-  return War.Changed(id)?" · 真身":$" · {Flight.Tasks[id-7]} {War.Counts[id-7]}/{Campaign.Limits[id-7]}";
+  int k=id-7;
+  return War.Changed(id)?$" · {Flight.Forms[k]} · {Flight.Brief[k]}":$" · {Flight.Tasks[k]} {War.Counts[k]}/{Campaign.Limits[k]}";
  }
 }

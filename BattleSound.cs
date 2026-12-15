@@ -2,6 +2,40 @@ namespace WhiteHawk;
 public sealed partial class Motion {
  static readonly Dictionary<string,AudioStreamWav> audio=new();
  static bool muted;
+ public static string BossCue(int form,int move,int stage)=>$"Boss{form}_{move}_{stage}";
+ public static float BossContact(int form,int move)=>(form,move) switch{
+  (3,0)=>.47f,(3,1)=>.55f,(3,2)=>.61f,
+  (4,0)=>.45f,(4,1)=>.49f,(4,2)=>.51f,(4,3)=>.58f,
+  (5,0)=>.43f,(5,1)=>.51f,(5,2)=>.49f,(5,3)=>.59f,_=>.5f
+ };
+ static void PrepareBoss(int form){
+  for(int i=0;i<Clips.Bosses[form-3].Length;i++)for(int k=0;k<3;k++){
+   string name=BossCue(form,i,k);
+   if(audio.ContainsKey(name))continue;
+   try{audio[name]=AudioStreamWav.LoadFromBuffer(Godot.FileAccess.GetFileAsBytes("res://Griffith/"+name+".wav"));}
+   catch(Exception ex){GD.PushWarning("[Griffith] "+name+" "+ex.Message);}
+  }
+ }
+ void BossSound(Track t){
+  if(t.Next>=2)return;
+  float since=(U(t)-BossContact(form,t.Id))*t.Duration;
+  if(t.Next==0&&since>=-.18f){
+   t.Next=1;
+   if(since<0)PlayWave(BossCue(form,t.Id,0),.18f+since,-12);
+  }
+  if(t.Next==1&&since>=0){
+   t.Next=2;
+   PlayWave(BossCue(form,t.Id,t.Metal?2:1),0,-9);
+  }
+ }
+ public static void Impact(Creature dealer,Creature target,bool blocked)=>Try(dealer,m=>{
+  if(m.form<3||m.main.Clip==null)return;
+  m.main.Metal=blocked;
+  if(target?.GetCreatureNode() is NCreature node&&node.IsInsideTree()){
+   var aim=m.canvas.ToLocal(node.VfxSpawnPosition);
+   if(aim.IsFinite()&&aim.Length()<2600){m.main.Aim=aim;m.main.HasAim=true;}
+  }
+ });
  static void Prepare(string tag){
   if(muted)return;
   try{
@@ -23,7 +57,9 @@ public sealed partial class Motion {
  readonly AudioStreamPlayer[] voices=new AudioStreamPlayer[5];
  int currentVoice;
  void Sound(Track track){
-  if(muted||track.Clip==null||track.Tag==null)return;
+  if(muted||track.Clip==null)return;
+  if(track==main&&form>=3){BossSound(track);return;}
+  if(track.Tag==null)return;
   var u=U(track);
   while(track.Next<track.Hits){
    float contact=Contact(track,track.Next,track==chase);

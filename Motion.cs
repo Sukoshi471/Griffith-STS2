@@ -52,6 +52,7 @@ public sealed partial class Motion {
    else if(form==3)Warm(7);
    else if(form==4)Warm(7,9,13);
    else Warm(8,9);
+   if(form>=3)PrepareBoss(form);
    body.SelfModulate=Colors.Transparent;
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -59,7 +60,7 @@ public sealed partial class Motion {
  static void Warm(params int[] ids){foreach(int i in ids)if(Sheet(i)==null)throw new Exception(Frames.Sheets[i]);}
  public static void Team(Creature owner,int mask){
   Try(owner,m=>{
-   if((mask&1)!=0){Warm(2,12);Prepare("Greatsword");Prepare("Berserker");}
+   if((mask&1)!=0){Warm(2,12);_ = LionRig.Meshes.Length;Prepare("Greatsword");Prepare("Berserker");}
    if((mask&128)!=0)Warm(7);
    for(int i=7;i<=11;i++)if((mask&(1<<i))!=0)PrepareAlly(i);
    if((mask&1792)!=0)Warm(14);if((mask&2048)!=0)Warm(15);
@@ -90,13 +91,45 @@ public sealed partial class Motion {
    }
   }
  });
- public static void Enemy(Creature actor,int id,Creature to)=>Try(actor,m=>{
-  if(m.form>=3)m.Play(m.main,Clips.Bosses[m.form-3][id],id,to);
+ public static void Enemy(Creature actor,int id,Creature to,int expected)=>Try(actor,m=>{
+  if(m.form<3)return;
+  m.Play(m.main,Clips.Bosses[m.form-3][id],id,to);
+  m.main.Metal=expected>0&&to!=null&&to.Block>=expected;
  });
- readonly double[] quietUntil=new double[12]; 
+ readonly double[] quietUntil=new double[12];
+ // Each simultaneous transformation owns its own clock, including teams without Zodd.
+ readonly Track[] reveals=[new(),new(),new(),new(),new()];
+ bool revealing;
+ void Reveal(int id){
+  var t=reveals[id-7];
+  Play(t,Clips.Ascended[id-7],id,null);
+  t.Duration=.86f;t.Tag=null;
+  revealing=true;
+  PlayWave(ApostleTag(id,true,true),0,-12);
+  quietUntil[id]=clock+.20;
+  foreach(var other in new[]{left,right,chase})if(other.Id==id)other.Clip=null;
+ }
+ void DrawReveals(){
+  if(!revealing)return;
+  int count=0;
+  foreach(var t in reveals)if(t.Clip!=null)count++;
+  int index=0;
+  foreach(var t in reveals)if(t.Clip!=null){
+   float u=U(t),a= Math.Min(1,Pulse(u)*3.2f);
+   var p=V((index++-(count-1)*.5f)*202+44,-44-44*Pulse(u));
+   float h=t.Clip.Height*(count>1?.80f:1.06f);
+   var pos=p-V(0,h*.5f);
+   var color=new Color(t.Clip.Ink);
+   canvas.DrawCircle(pos,111,Alpha(new Color("120c1f"),.62f*a));
+   canvas.DrawArc(pos,114,-Mathf.Pi*.5f,Mathf.Tau*Math.Min(1,u*3)-Mathf.Pi*.5f,48,Alpha(color,a),3,true);
+   Draw(t.Clip.At(u),p,h,a,false);
+  }
+ }
  public static void Ally(Creature owner,int id,Creature to=null,int hits=1,bool beast=false,bool changing=false)=>Try(owner,m=>{
+  if(id is >=7 and <=11)PrepareAlly(id);
+  if(changing&&id is >=7 and <=11){m.Reveal(id);return;}
+  if(id is >=8 and <=11&&m.reveals[id-7].Clip!=null)return;
   var channel=id is 0 or 7 or 12?m.chase:m.left.Clip==null||m.left.Id==id?m.left:m.right.Clip==null||m.right.Id==id?m.right:m.left.Start<m.right.Start?m.left:m.right;
-  if(changing){m.PlayWave(ApostleTag(id,true,true),0,-12);m.quietUntil[id]=m.clock+.16;}
   m.Play(channel,beast?Clips.Ascended[id-7]:Clips.Allies[id],id,to,hits);
   if(id is >=7 and <=11)channel.Tag=changing||m.clock<m.quietUntil[id]?null:ApostleTag(id,beast,false);
  });
@@ -108,7 +141,7 @@ public sealed partial class Motion {
   if(dead>=0)return;
   bool repeat=tr.Clip!=null&&tr.Id==id&&style==null&&id!=12;tr.Style=style;
   tr.Clip=clip;tr.Id=id;tr.Hits=Math.Clamp(hits,1,5);
-  tr.Duration=(style?.Seconds??(tr==chase&&id==12?.56f:clip.Seconds))+(tr.Hits-1)*.115f;
+  tr.Duration=(style?.Seconds??(tr==chase&&id==12?LionRig.Duration:clip.Seconds))+(tr.Hits-1)*.115f;
   tr.Start=clock-(repeat?.14:0)*tr.Duration;
   tr.Targets.Clear();tr.HasAim=false;tr.Metal=to!=null&&to.Block>0;tr.Next=0;
   tr.Tag=tr==chase?id==7?"Zodd":id==12?"Berserker":"Greatsword":
@@ -128,7 +161,8 @@ public sealed partial class Motion {
    clock+=canvas.GetProcessDeltaTime();
    if(clock<next)return;
    Sound(main);Sound(chase);Sound(left);Sound(right);Expire(main);Expire(chase);Expire(left);Expire(right);
-   bool moving=main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
+   if(revealing){revealing=false;foreach(var t in reveals){Expire(t);revealing|=t.Clip!=null;}}
+   bool moving=revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
    next=clock+(moving?0:.09);
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -169,6 +203,7 @@ public sealed partial class Motion {
    else if(main.Clip!=null&&dead<0)ActionPose(origin);
    else if(recoil>.24f&&form<3)Draw(blocked?Clips.Heroes[form*3+1].Keys[1]:99+form*3,origin,310);
    else Draw(idle,origin,form<3?310:380,1-fall);
+   if(dead<0)DrawReveals();
    if(chase.Clip!=null)Follow();
    if(recoil>0)Burst(origin+V(0,-145),blocked?new Color("82dcff"):new Color("ffb994"),(float)(clock-hurt)/.21f,blocked?Clips.Ward:Clips.Strike);
   }catch(Exception ex){Fail(ex);}
@@ -183,6 +218,15 @@ public sealed partial class Motion {
   int idx=c.At(u);
   if(dash&&u>.24f&&u<.74f)Draw(idx,foot-V(dir*46,0),c.Height,.16f,false);
   Draw(idx,foot,c.Height);
+  if(form>=3){
+   float t=(u-BossContact(form,main.Id))/(1-BossContact(form,main.Id));
+   var point=main.HasAim?main.Aim:foot+V(-90,-140);
+   if(t>=0){
+    Burst(point,new Color(c.Ink),t,c.Fx);
+    if(t<.55f)Burst(point,main.Metal?new Color("99ddff"):new Color("ffd49b"),t/.55f,Clips.Strike);
+   }
+   return;
+  }
   if(u<.25f)return;
   var center=foot+V(dir*65,-140);
   if(main.HasAim&&c.Fx is Clips.Cut or Clips.Thrust or Clips.Void)center=main.Aim;
@@ -196,7 +240,15 @@ public sealed partial class Motion {
    var foot=p+(i switch{0=>V(-115,-213+10*MathF.Sin((float)clock*3)),1=>V(-100,0),2=>V(102,0),_=>V(10,-16)});
    Draw(frame,foot-V(acts?62*Pulse(u):0,0),Clips.Bosses[2][i].Height,alpha*(main.Clip!=null&&!acts?.67f:1),i!=0);
   }
-  if(main.Clip!=null&&U(main)>.29f)Burst(main.HasAim?main.Aim:p+V(-180,-175),new Color(main.Clip.Ink),(U(main)-.29f)/.71f,main.Clip.Fx);
+  if(main.Clip!=null){
+   float impact=BossContact(form,main.Id);
+   float t=(U(main)-impact)/(1-impact);
+   if(t>=0){
+    var point=main.HasAim?main.Aim:p+V(-180,-175);
+    Burst(point,new Color(main.Clip.Ink),t,main.Clip.Fx);
+    if(t<.55f)Burst(point,main.Metal?new Color("99ddff"):new Color("ffd49b"),t/.55f,Clips.Strike);
+   }
+  }
  }
  void Support(Track tr,float x,float y){
   var c=tr.Clip;float u=U(tr);

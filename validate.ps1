@@ -88,13 +88,13 @@ Assert-HawkTest (($coverage|Sort-Object -Unique).Count -eq 90) 'practice coverag
 $defs=Get-Content Tactics.cs -Raw
 $rows=foreach($card in $models){
  $k=$card.Key
- $low=$card.DynamicVars['HawkValue'].IntValue
+ $low=$card.Amount
  $up=$card.ToMutable()
  if($card.Rarity.ToString() -ne 'Token'){
   $up.GetType().GetMethod('UpgradeInternal',52).Invoke($up,@($false))
   Assert-HawkTest ($card.Text.Contains('{HawkValue}')) $card.Label
  }
- if($k -ge 28){Assert-HawkTest ($defs.Contains("case ${k}: {")) "missing effect $k"}
+ if($k -ge 28 -and !$card.VariableCost){Assert-HawkTest ($defs.Contains("case ${k}: {")) "missing effect $k"}
  if($card.Type.ToString() -eq 'Power'){
   $e.Learn($k,2)
   $buff=$e.GetType().GetMethod('Buff',52)
@@ -102,7 +102,7 @@ $rows=foreach($card in $models){
   $e.ResetBattle()
   Assert-HawkTest ($buff.Invoke($e,@($k)) -eq 0) 'power leak'
  }
- [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=$card.EnergyCost.Canonical;costPlus=$up.EnergyCost.GetResolved();theme=$card.Theme;effect=$card.Text;bonus=$card.Bonus;bonusPlus=$up.Bonus;normal=$low;plus=$up.DynamicVars['HawkValue'].IntValue;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
+ [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=if($card.EnergyCost.CostsX){'X'}else{$card.EnergyCost.Canonical};costPlus=if($up.EnergyCost.CostsX){'X'}else{$up.EnergyCost.GetResolved()};theme=$card.Theme;effect=$card.Text;trap=$card.TrapAmount;trapPlus=$up.TrapAmount;bonus=$card.Bonus;bonusPlus=$up.Bonus;normal=$low;plus=$up.Amount;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
 }
 $rows |Where-Object {$_ -is [System.Collections.IDictionary]}|ConvertTo-Json -Depth 5 |Set-Content deck.json
 'PASS 16 decks, all 90 playable cards covered, powers reset, catalog exported'
@@ -181,3 +181,7 @@ foreach($a in 0..3){foreach($b in 0..3){
 
 . ./keyword-test.ps1
 . ./upgrade-test.ps1
+. ./hints-test.ps1
+. ./ambush-test.ps1
+. ./energy-test.ps1
+. ./feedback-test.ps1

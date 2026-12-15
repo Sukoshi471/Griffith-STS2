@@ -16,7 +16,7 @@ public record Duel(int Key,string Name,int[] Poses,float First,float Seconds,flo
  ];
  public static Duel Find(int key){foreach(var d in All)if(d.Key==key)return d;return null;}
  public float Contact(int i,int count)=> (Seconds*First+i*.115f)/(Seconds+(count-1)*.115f);
- public static float Lion(int i,int count)=>(.35f+i*.115f)/(.56f+(count-1)*.115f);
+ public static float Lion(int i,int count)=>LionRig.Hit(i)/(LionRig.Duration+(count-1)*LionRig.Beat);
 }
 public sealed partial class Motion {
  static float Contact(Track t,int i,bool ally)=>t.Style!=null?t.Style.Contact(i,t.Hits):
@@ -72,19 +72,37 @@ public sealed partial class Motion {
  void Lion(){
   float elapsed=U(chase)*chase.Duration;
   var aim=chase.HasAim?chase.Aim:V(370,-140);
-  float progress=Ease((elapsed-.06f)/.29f);
-  float height=167*Pulse((elapsed-.07f)/.28f);
-  var foot=V(Mathf.Lerp(48,Math.Clamp(aim.X-112,45,1900),progress),10-height+Math.Clamp(aim.Y+142,-110,0)*progress);
-  float age=elapsed-.35f;
-  int idx=elapsed switch{<.055f=>114,<.10f=>109,<.17f=>110,<.24f=>111,<.31f=>115,<.35f=>112,_=>age>(chase.Hits-1)*.115f+.11f?116:age%.115f<.058f?113:114};
+  float phase=LionRig.Phase(elapsed);
+  var center=LionRig.Anchor(elapsed,chase.Hits,aim);
+  int idx=LionRig.Frame(elapsed,chase.Hits);
   float a=Math.Clamp(Math.Min(elapsed*19,(chase.Duration-elapsed)*9),0,1);
-  Draw(idx,foot,323,a,height<5);
+  if(idx>=0)Draw(idx,center,323,a);
+  else{
+   int frame=-1-idx;
+   var batch=LionRig.Meshes[frame];
+   float shadow=1-LionRig.Lift(phase)/205;
+   canvas.DrawSetTransform(V(center.X,10),0,V(1,.13f));
+   canvas.DrawCircle(Vector2.Zero,84*shadow,Alpha(Colors.Black,.4f*shadow));
+   canvas.DrawSetTransform(Vector2.Zero);
+   // Sample actual blade tips rather than a stationary spinning circle.
+   var last=center+LionRig.Keys[frame].Tip;
+   for(int j=1;j<=Math.Min(frame,4);j++){
+    float past=LionRig.Takeoff+(LionRig.Contact-LionRig.Takeoff)*(frame-j)/LionRig.Samples;
+    var tail=LionRig.Center(past,aim)+LionRig.Keys[frame-j].Tip;
+    canvas.DrawLine(last,tail,Alpha(new Color("f04422"),(5-j)*.16f),14-j*2,true);
+    canvas.DrawLine(last,tail,Alpha(new Color("ffe8c1"),(5-j)*.19f),2,true);
+    last=tail;
+   }
+   canvas.DrawSetTransform(center);
+   RenderingServer.CanvasItemAddTriangleArray(canvas.GetCanvasItem(),batch.Indices,batch.Points,batch.Colors);
+   canvas.DrawSetTransform(Vector2.Zero);
+  }
   for(int i=0;i<chase.Hits;i++){
-   float t=(age-i*.115f)/.18f;
+   float t=(elapsed-LionRig.Hit(i))/.18f;
    if(t<-.3f||t>=1)continue;
    float alpha=1-Ease(t);
    var pivot=aim-V(116,0);
-   float end=Mathf.Lerp(-2.18f,1.12f,Ease((t+.3f)/.61f));
+   float end=t<0?-2.18f*(1-Ease((t+.3f)/.3f)):1.12f*Ease(t/.31f);
    canvas.DrawArc(pivot,116,end-1.68f,end,28,Alpha(new Color("fc3919"),.75f*alpha),18,true);
    canvas.DrawArc(pivot,116,end-1.45f,end,28,Alpha(Colors.White,alpha),5,true);
    if(t>=0)Burst(aim,new Color("ff6536"),t,Clips.Strike);

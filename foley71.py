@@ -52,10 +52,11 @@ def render(layers,length=.69):
 def write(p,x):
  with wave.open(str(p),'wb') as w:
   w.setparams((1,2,S,0,'NONE','NONE'));w.writeframes((x*32766).astype('<i2').tobytes())
-demo=[]
-for i in range(5):
- for k in [0,2,1]:
-  a=sounds[5*k+i] if k!=2 else [(sw,-57,-.58,.35),(hit,0,.52,.54),(rock,16,.77,.41)]+[(n,ms+162,r,v*.76) for n,ms,r,v in sounds[i+5]]
-  y=render(a,.89 if k==2 else .69)
-  write(out/f'Apostle{i+7}_{k}.wav',y);demo.extend([y,np.zeros(8000)])
-write(root/'使徒拟音.wav',np.concatenate(demo))
+if __name__=='__main__':
+ demo=[]
+ for i in range(5):
+  for k in [0,2,1]:
+   a=sounds[5*k+i] if k!=2 else [(sw,-57,-.58,.35),(hit,0,.52,.54),(rock,16,.77,.41)]+[(n,ms+162,r,v*.76) for n,ms,r,v in sounds[i+5]]
+   y=render(a,.89 if k==2 else .69)
+   write(out/f'Apostle{i+7}_{k}.wav',y);demo.extend([y,np.zeros(8000)])
+ write(root/'使徒拟音.wav',np.concatenate(demo))

@@ -29,7 +29,7 @@ using BaseLib.Patches.UI;
 namespace WhiteHawk;
 [ModInitializer(nameof(Init))]
 public static class Start {
- public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(AmbushReplay),typeof(EventArt),typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.7.2 loaded "+Practice.Names[Practice.Selected]);}
+ public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(AmbushReplay),typeof(DreamBackdrop),typeof(EventArt),typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.7.3 loaded "+Practice.Names[Practice.Selected]);}
  static void Register<T>(string name) where T:RelicModel{
   var p=Art.Path(name);RelicImageOverridePatch.AddOverride<T>(new RelicIconData(p,p,p));}
 }
@@ -53,7 +53,7 @@ public static class Art {
  }
 }
 public class Griffith : CustomCharacterModel, ISceneConversions {
- public override L Localization=>new CharacterLoc("格里菲斯","格里菲斯","连打两张攻击，格斯追击。调兵将牌顶送入弃牌堆，点击伏击免费发动。在商店招募同伴。第二幕，亲手决定是否献祭。","他","他","他的","他的","白鹰","该前进了。","还有谁记得那座城？","命运尚未写定。","离城堡又近了一步。","鹰之团","格里菲斯的卡牌");
+ public override L Localization=>new CharacterLoc("格里菲斯","格里菲斯","「唯有你一人，令我忘记了梦想。」","他","他","他的","他的","白鹰","该前进了。","还有谁记得那座城？","命运尚未写定。","离城堡又近了一步。","鹰之团","格里菲斯的卡牌");
  public override Color NameColor=>new("b3d9ff");
  public override CharacterGender Gender=>CharacterGender.Masculine;
  public override int StartingHp=>74;

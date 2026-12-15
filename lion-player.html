@@ -1,0 +1,62 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>狮子斩 · 动作回放</title>
+<style>
+body{color:#ead9bc;background:#141318;margin:4vh auto;padding:0 4%;max-width:1100px;font:16px system-ui}
+h1{font:600 30px serif}small,footer{color:#b4a99a}main{display:flex;align-items:center;flex-wrap:wrap;gap:12px}select,button{font:inherit;background:#29272b;border:1px solid #504c4c;color:inherit;padding:6px 10px;border-radius:5px}button{background:#eca766;color:#211712;min-width:90px}canvas{width:100%;margin:14px 0 0;border-radius:5px}input{width:100%;margin:10px 0 18px;accent-color:#eca766}output{font:16px monospace}footer{margin-top:20px;font-size:14px}
+</style>
+<small>白鹰 / 战斗动作研究</small><h1>狂战士铠甲 · 狮子斩</h1>
+<main><select id="dist"><option value="190">近身</option><option selected value="660">中距</option><option value="1480">远距</option></select>
+<select id="level"><option value="-105">低位</option><option selected value="-183">中位</option><option value="-261">高位</option></select>
+<select id="hits"><option>1</option><option>2</option><option selected>3</option><option>5</option></select> 段
+<select id="rate"><option>1</option><option selected>0.5</option><option>0.25</option></select> 倍速
+<select id="tone"><option value="">静音</option><option value="Body">命中</option><option value="Plate">格挡</option></select></main>
+<canvas id="stage" width="1500" height="710"></canvas>
+<input id="seek" aria-label="时间" type="range" min="0" step="5" value="0">
+<main><button id="toggle">播放</button><output id="label"></output></main>
+<footer>拖动时间轴逐帧检查。金色十字为目标，刻度为每段命中。动作从 C# 每 5 毫秒采样，浏览器简化了光效与场景。慢放时声音同步降速。</footer>
+<script>
+const data=/*timeline*/null;
+const el=id=>document.getElementById(id),c=el('stage').getContext('2d'),img=new Image(),seek=el('seek'),toggle=el('toggle');
+let scene,time=0,last=0,run=false,started=new Set(),voices=[];
+const v=id=>+el(id).value;
+function reset(){
+ scene=data.scenes.find(s=>s.x===v('dist')&&s.y===v('level')&&s.n===v('hits'));
+ seek.max=scene.duration;time=0;stopSound();paint()
+}
+function stopSound(){voices.forEach(a=>a.pause());voices=[];started.clear()}
+function zoom(s){return Math.min(1,1430/(s.x+540))} function paint(){
+ const s=scene,ms=Math.min(time,s.duration), [id,x,y]=s.track[Math.floor(ms/5)], k=zoom(s);
+ c.fillStyle='#26232a';c.fillRect(0,0,1500,710);
+ c.save();c.translate(750-s.x*k/2,610);c.scale(k,k);
+ const line=(a,b,d,e,color,w)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.strokeStyle=color;c.lineWidth=w;c.stroke()};
+ line(-1600,10,3000,10,'#74665d',1.5);
+ line(s.x,s.y-60,s.x,s.y+60,'#ffc77b',2);line(s.x-55,s.y,s.x+55,s.y,'#ffc77b',2);
+ if(id<0){
+ const f=data.keys[-1-id];c.save();c.translate(x,y);
+ for(const [ink,...p] of f.panels){c.beginPath();for(let j=0;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.fillStyle=ink;c.fill()}
+ c.restore();
+ }else{
+ const r=data.frames[id-108],w=r[2]*323/370,h=r[3]*323/370;
+ c.globalAlpha=Math.min(1,ms*.019,(s.duration-ms)*.009);c.drawImage(img,...r,x-w/2,y-h,w,h);c.globalAlpha=1
+ }
+ for(const [i,t] of s.hits.entries()){
+ const dt=ms-t;
+ if(dt>=0&&dt<130){c.strokeStyle='rgba(255,145,69,'+(1-dt/130)+')';c.lineWidth=6;c.beginPath();c.arc(s.x,s.y,10+dt*.65,0,Math.PI*2);c.stroke()}
+ const tone=el('tone').value;
+ if(run&&tone&&dt>=-120&&!started.has(i)){
+ started.add(i);if(dt<20){const a=new Audio('data:audio/wav;base64,'+data.waves[tone+'_'+(i===s.n-1?3:1+i%2)]);
+ a.preservesPitch=false;a.volume=.32;a.playbackRate=v('rate');a.currentTime=(120+dt)/1000;voices.push(a);a.play().catch(()=>{})}
+ }
+ }
+ c.restore();c.fillStyle='#edb770';for(const t of s.hits)c.fillRect(1500*t/s.duration,685,3,25);
+ seek.value=ms;el('label').textContent=Math.round(ms)+' ms  ·  '+(id<0?'腾空 '+(-id):'图集 '+id)+'  ·  命中 '+s.hits.filter(t=>ms>=t).length+'/'+s.n
+}
+function tick(now){
+ if(run){time+=(now-last)*v('rate');if(time>scene.duration+560){time=0;stopSound()}paint()}
+ last=now;requestAnimationFrame(tick)
+}
+function play(on){run=on;toggle.textContent=run?'暂停':'播放';if(!on)stopSound()}
+toggle.onclick=()=>play(!run);seek.oninput=()=>{play(false);time=v('seek');paint()};
+document.querySelectorAll('select').forEach(e=>e.onchange=reset);
+img.onload=()=>{reset();play(true);requestAnimationFrame(tick)};img.src='data:image/png;base64,'+data.atlas;
+</script></html>

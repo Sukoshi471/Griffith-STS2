@@ -2,8 +2,8 @@
   "id": "Griffith",
   "name": "白鹰 · Griffith",
   "author": "Project MIURA",
-  "description": "鹰之团 | 商店编队、伏击、剑技与使徒真身。含专属卡池、遗物、事件、三场首领遭遇。",
-  "version": "0.7.2",
+  "description": "率领鹰之团走向梦想中的城堡。蚀降临时，你会献出什么？",
+  "version": "0.7.3",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,
@@ -15,11 +15,3 @@
   ],
   "min_game_version": "0.115.0"
 }
-
-
-
-
-
-
-
-
