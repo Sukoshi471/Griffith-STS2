@@ -1,0 +1,86 @@
+namespace WhiteHawk;
+public class SnowHill:CustomEventModel{
+ public override string CustomInitialPortraitPath=>Art.Path("hill");
+ public override bool IsAllowed(IRunState run)=>run.Players.All(p=>p.Character is Griffith&&!p.Relics.Any(r=>r is HawkFlag));
+ public override L Localization=>new EventLoc("雪原的岔路",
+  new EventPageLoc("INITIAL","篝火将熄，雪地上只剩下两行脚印。有人想离开鹰之团。你打算如何回应？",
+   new EventOptionLoc("STAY","举起军旗","获得鹰之团军旗。每场战斗初始羁绊增加2。"),
+   new EventOptionLoc("LEAVE","目送他离开","恢复18点生命。")),
+  new EventPageLoc("FLAG","他们循着旗帜，回到你的身边。"),
+  new EventPageLoc("SNOW","雪落在肩上。这一次，你没有追上去。"));
+ protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Stay),Option(Leave)];
+ async Task Stay(){await RelicCmd.Obtain<HawkFlag>(Owner);SetEventFinished(PageDescription("FLAG"));}
+ async Task Leave(){await CreatureCmd.Heal(Owner.Creature,18,true);SetEventFinished(PageDescription("SNOW"));}
+}
+public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConversions{
+ protected abstract int ArtId{get;}
+ protected abstract string BossName{get;}
+ protected abstract (string name,int hit,int shield)[] Pattern{get;}
+ public string LocTable=>"monsters";
+ public L Localization=>new MonsterLoc(BossName,Pattern.Select((v,i)=>("MOVE_"+i,v.name)));
+ public override int MaxInitialHp=>MinInitialHp;
+ void ISceneConversions.RegisterSceneConversions(){}
+ public override NCreatureVisuals CreateCustomVisuals()=>Art.Actor(ArtId);
+ public override string CustomVisualPath=>(string)HarmonyLib.AccessTools.Property(typeof(MonsterModel),"VisualsPath").GetValue(ModelDb.Monster<MegaCrit.Sts2.Core.Models.Monsters.CeremonialBeast>());
+ protected override MonsterMoveStateMachine GenerateMoveStateMachine(){
+  int cycles=0;
+  var pattern=Pattern;
+  var moves=pattern.Select((entry,i)=>{
+   int Hit()=>entry.hit+cycles*(ArtId==3?3:2);
+   async Task Perform(IReadOnlyList<Creature> targets){
+    if(entry.shield>0)await CreatureCmd.GainBlock(Creature,entry.shield,ValueProp.Move,null,false);
+    if(entry.hit>0)await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);
+    if(i==pattern.Length-1)cycles++;
+   }
+   var intents=new List<AbstractIntent>();
+   if(entry.hit>0)intents.Add(new SingleAttackIntent(()=>Hit()));
+   if(entry.shield>0)intents.Add(new DefendIntent());
+   return new MoveState("MOVE_"+i,Perform,intents.ToArray());
+  }).ToArray();
+  for(int i=0;i<moves.Length;i++)moves[i].FollowUpState=moves[(i+1)%moves.Length];
+  return new MonsterMoveStateMachine(moves,moves[0]);
+ }
+}
+public class Zodd:Foe{
+ protected override int ArtId=>3;
+ protected override string BossName=>"不死的佐德";
+ public override int MinInitialHp=>202;
+ protected override (string,int,int)[] Pattern=>[("试探",11,0),("兽化",6,10),("不死者的咆哮",23,0)];
+}
+public class RoseKnight:Foe{
+ protected override int ArtId=>4;
+ protected override string BossName=>"骷髅骑士";
+ public override int MinInitialHp=>296;
+ protected override (string,int,int)[] Pattern=>[("蔷薇之盾",8,19),("因果反击",27,0),("幽骑",16,9),("断界",32,0)];
+}
+public class GodHand:Foe{
+ protected override int ArtId=>5;
+ protected override string BossName=>"神之手";
+ public override int MinInitialHp=>423;
+ protected override (string,int,int)[] Pattern=>[("尤比克 · 幻视",18,10),("康拉德 · 瘟疫",26,0),("斯兰 · 幽界",10,28),("波特 · 因果律",43,0)];
+}
+public abstract class EclipseBoss<T>:CustomEncounterModel,ILocalizationProvider where T:Foe{
+ protected EclipseBoss():base(RoomType.Boss,true){}
+ protected abstract string Caption{get;}
+ protected abstract string Badge{get;}
+ public string LocTable=>"encounters";
+ public L Localization=>new EncounterLoc(Caption,"被"+Caption+"拦在了城门之外。");
+ public override string BossNodePath=>"res://Griffith/"+Badge;
+ public override string CustomRunHistoryIconPath=>Art.Path(Badge);
+ public override string CustomRunHistoryIconOutlinePath=>Art.Path(Badge);
+ public override IEnumerable<MonsterModel> AllPossibleMonsters=>[ModelDb.Monster<T>()];
+ protected override IReadOnlyList<(MonsterModel,string)> GenerateMonsters()=>[(ModelDb.Monster<T>().ToMutable(),null)];
+}
+public class ZoddGate:EclipseBoss<Zodd>{
+ protected override string Caption=>"不死的佐德"; protected override string Badge=>"boss3";
+ public override bool IsValidForAct(ActModel a)=>a is Overgrowth or Underdocks;
+}
+public class RoseGate:EclipseBoss<RoseKnight>{
+ protected override string Caption=>"骷髅骑士";protected override string Badge=>"boss4";
+ public override bool IsValidForAct(ActModel a)=>a is Hive;
+}
+public class AbyssGate:EclipseBoss<GodHand>{
+ protected override string Caption=>"神之手";protected override string Badge=>"boss5";
+ public override bool IsValidForAct(ActModel a)=>a is Glory;
+}
+
