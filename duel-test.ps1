@@ -24,7 +24,7 @@ foreach($n in 1..5){foreach($i in 0..($n-1)){
 }}
 "PASS 12 sword timelines and 15 lion contacts"
 $loss=0;$total=0
-foreach($extra in 0..2){foreach($sword in 0,2,3){foreach($strength in 0..5){
+foreach($extra in 0..2){foreach($sword in 0,2,3,4){foreach($strength in 0..5){
  $a=([WhiteHawk.Flight]::Strike(1,$false,$sword)+$strength)*(1+$extra)
  $b=([WhiteHawk.Flight]::ChaseDamage(2,$false,$sword,(2+$extra),$strength)+$strength)*(2+$extra)
  $total++
@@ -32,14 +32,14 @@ foreach($extra in 0..2){foreach($sword in 0,2,3){foreach($strength in 0..5){
 }}}
 "rank regressions $loss / $total"
 Assert-Duel ($loss -eq 0) "rank regression"
-foreach($extra in 0..2){foreach($sword in 0,2,3){foreach($strength in 0..20){
+foreach($extra in 0..2){foreach($sword in 0,2,3,4){foreach($strength in 0..20){
  $hits=2+$extra
  $base=[WhiteHawk.Flight]::Strike(2,$false,$sword)
  $now=[WhiteHawk.Flight]::ChaseDamage(2,$false,$sword,$hits,$strength)
  if(($base+$strength)*$hits -ge (5+$sword+$strength)*($hits-1)){Assert-Duel ($now -eq $base) 'unneeded boost'}
  Assert-Duel ([WhiteHawk.Flight]::ChaseDamage(2,$true,$sword,$hits,$strength) -eq (4+$sword)) 'Zodd'
 }}}
-'PASS 189 bonus and Zodd comparisons'
+'PASS 252 bonus and Zodd comparisons'
 $frames=[WhiteHawk.LionRig]::Keys
 Assert-Duel ($frames.Count -eq 19 -and $frames[0].Head.Y -lt 0 -and $frames[9].Head.Y -gt 0 -and $frames[18].Head.Y -lt 0) 'flip inversion'
 foreach($mesh in [WhiteHawk.LionRig]::Meshes){
@@ -79,3 +79,49 @@ $tip=[WhiteHawk.LionRig]::Keys[18].Tip
 Assert-Duel ([math]::Abs($tip.X-178) -lt 3 -and [math]::Abs($tip.Y+8) -lt 3) 'tip continuity at atlas transition'
 Assert-Duel ([WhiteHawk.LionRig]::Frame(.349,3) -eq -19 -and [WhiteHawk.LionRig]::Frame(.350,3) -eq 112) 'air to contact'
 "PASS tip offset $tip"
+foreach($hits in 1..5){
+ $previous=0
+ foreach($ms in -10..600){
+  $offset=[WhiteHawk.Duel]::Recovery($ms/1000,$hits)
+  Assert-Duel ([math]::Abs($previous-$offset) -lt 1.45) 'recoil jump'
+  if($ms -le 0 -or $ms -ge 115*($hits-1) -or $ms%115 -eq 0){Assert-Duel ($offset -lt .001) 'recoil outside interval'}
+  $previous=$offset
+ }
+}
+'PASS 3055 recoil samples'
+# Measure both live atlas points, then sample the first rendered frame on or after each hit.
+$checked=0
+foreach($form in 0,2){
+ $idx=if($form){13}else{1}
+ $file=if($form){'forms'}else{'hawk'}
+ $atlas=[Drawing.Bitmap]::new("$pwd/art/motion/$file.png")
+ $anchor=[WhiteHawk.Motion]::SwordAnchor($form)
+ try{
+  $r=[WhiteHawk.Frames]::Regions[$idx]
+  $px=[int]($r.Position.X+$r.Size.X*.5+$anchor.X*355/310)
+  $py=[int]($r.Position.Y+$r.Size.Y+$anchor.Y*355/310)
+  Assert-Duel ($atlas.GetPixel($px,$py).A -gt 150) "blade pixel $form $px $py"
+ }finally{$atlas.Dispose()}
+ foreach($style in [WhiteHawk.Duel]::All){
+  if($style.Key -in 32,37){continue}
+  $counts=if($style.Key -in 31,89){2,3}else{1}
+  foreach($hits in $counts){
+   foreach($distance in 190,650,1520){foreach($height in -114,-172,-267){
+    $aim=[Godot.Vector2]::new($distance,$height)
+    $len=$style.Seconds+.115*($hits-1)
+    foreach($i in 0..($hits-1)){
+     $target=[WhiteHawk.Motion]::SwordTarget($form,$aim,$i)
+     foreach($fps in 30,60,120){
+      $at=$style.Contact($i,$hits)
+      $u=[math]::Ceiling($at*$len*$fps)/($len*$fps)
+      $frame=0;[single]$phase=0
+      $foot=[WhiteHawk.Motion]::SwordStep($style,$form,$u,$hits,$aim,[ref]$frame,[ref]$phase)
+      Assert-Duel ($frame -eq $idx -and [math]::Abs($foot.X+$anchor.X-$target.X) -lt .02 -and [math]::Abs($foot.Y+$anchor.Y-$target.Y) -lt .02) "blade $form $($style.Name) $i/$hits $fps $u $frame $foot $target"
+      $checked++
+     }
+    }
+   }}
+  }
+ }
+}
+"PASS $checked melee contacts at 30/60/120 fps"

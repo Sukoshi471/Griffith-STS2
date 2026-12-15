@@ -1,5 +1,5 @@
 extends SceneTree
-const names=["hawk","forms","guts","bandA","bandB","bandC","bandD","boss","hand","abyss","breath","fall","armor","ride","beasts","shroud"]
+const names=["hawk","forms","guts","bandA","bandB","bandC","bandD","boss","hand","abyss","breath","fall","armor","ride","beasts","shroud","thorn","omen"]
 func split(im,vertical,lo,hi,edge):
  var best=99999
  var cut=edge
@@ -54,7 +54,7 @@ func _init():
     var scale=138.0/maxi(tile.get_width(),tile.get_height())
     tile.resize(roundi(tile.get_width()*scale),roundi(tile.get_height()*scale),Image.INTERPOLATE_LANCZOS)
     proof.blend_rect(tile,Rect2i(Vector2i.ZERO,tile.get_size()),Vector2i(c*150+(150-tile.get_width())/2,r*150+145-tile.get_height()))
-  proof.save_png("res://proof-"+key+".png")
+  if key in ["thorn","omen"]: proof.save_png("res://../tmp/proof-"+key+".png")
  out.store_string(" ];\n}\n")
  out.close()
  print("Frames ",rects.size())

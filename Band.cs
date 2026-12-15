@@ -24,10 +24,16 @@ public partial class CrimsonEgg:CustomRelicModel {
  [SavedProperty] public int Apostles{get;set;}
  public void UpdateTeam()=>InvokeDisplayAmountChanged();
  public override int DisplayAmount=>TeamCount;
- bool guard,started;
- Creature redirect;
+ bool started;
+ int warpCharges;
+ Queue<Creature> aimedWarps=new();
+ public int WarpCharges=>Dark?warpCharges:0;
+ string WarpStatus(){
+  if(WarpCharges==0)return "扭曲 ×0";
+  return $"扭曲 ×{WarpCharges} → "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:"攻击者");
+ }
  Label panel;
- public void ResetBattle(){NewBattle();guard=started=false;redirect=null;panel=null;} public override Task BeforeCombatStart(){ResetBattle();
+ public void ResetBattle(){NewBattle();started=false;warpCharges=1;aimedWarps=new();warped=null;warpNote=null;panel=null;} public override Task BeforeCombatStart(){ResetBattle();
   if(Practice.Selected is 14 or 15&&!Dark){
    SacrificeBand();Apostles=Practice.Selected==14?(1<<8)|(1<<10):(1<<9)|(1<<11);
   }
@@ -45,13 +51,14 @@ public partial class CrimsonEgg:CustomRelicModel {
   int rank=Flight.Rank(Vanguard+1);
   var lines=new List<string>();
   if(lastMill!=null&&Pending==0)lines.Add(lastMill);
-  if(Pending>0)lines.Add("伏击 ×"+Pending+" · 点击伏击牌免费发动");
+  if(Pending>0)lines.Add("伏击 ×"+Pending+(Automatic?" · 自动发动":" · 点击发动"));
   for(int i=0;i<12;i++)if(Has(i)){
    string effect=i==0||i==7?"基础 "+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
    if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):" · 第三幕 · "+Flight.Requirement(i));
    lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+(i<7?" ":"")+effect);
   }
-  if(Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+(guard?"扭曲就绪":"扭曲已用"));
+  if(Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+WarpStatus());
+  if(Dark&&warpNote!=null)lines.Add(warpNote);
   if(Route==Road.Defiance)lines.Add("接力 "+Math.Min(manual,3)+"/3");
   if(Streak>=1&&CanAct(0))lines.Add("再打攻击 → 先锋追击");
   if(Sword(Previous))lines.Add($"剑技 {chain.Count} 连 · {Duel.Find(Previous).Name}"+(Buff(55)>0&&!Danced&&chain.Count==2?" · 舞蹈 2/3":""));
@@ -107,9 +114,8 @@ public partial class CrimsonEgg:CustomRelicModel {
 
   if(Dark)await Mill(1);
   await OnOrders(ctx);
-  guard=Route==Road.Femto;redirect=null;
   Refresh();
-  if(guard&&firstRound){
+  if(Dark&&firstRound){
    
    var draw=Owner.PlayerCombatState.DrawPile;
    var key=Space?await Choose(ctx,draw.Cards.Take(3+Flight.Rank(Scout)),ModelDb.Card<MiuraDestiny>()):null;
@@ -121,38 +127,60 @@ public partial class CrimsonEgg:CustomRelicModel {
    
    if(Captain>=3)await CreatureCmd.GainBlock(me,8,ValueProp.Move,null,false);
   }
+  if(Live){Tray();await DrainTraps(ctx);}
  }
- public void Aim(Creature c){if(Route==Road.Femto){redirect=c;guard=true;Refresh();}}
+ public void GainWarp(Creature target=null){
+  if(!Dark)return;
+  warpCharges++;
+  if(target!=null)aimedWarps.Enqueue(target);
+  Refresh();
+ }
  public override Task AfterDamageReceived(PlayerChoiceContext ctx,Creature target,DamageResult result,ValueProp props,Creature dealer,CardModel source){
   if(target==Owner.Creature)Motion.Hurt(target,result);
   return Task.CompletedTask;
  }
+ AttackCommand warped;
+ string warpNote;
+ // FromMonster uses a combat-state target set, even with just one player.
+ static readonly System.Reflection.FieldInfo targetSet=AccessTools.Field(typeof(AttackCommand),"_combatState");
+ public bool RedirectAttack(AttackCommand command){
+  if(WarpCharges<=0||command.Attacker is not {Monster:not null,IsAlive:true} attacker)return false;
+  var player=Owner.Creature;
+  if(attacker.Side==player.Side||!player.IsAlive||command.IsRandomlyTargeted)return false;
+  if(command.SingleTarget!=null){
+   if(command.SingleTarget!=player)return false;
+  }else{
+   if(!command.IsMultiTargeted||targetSet?.GetValue(command) is not MegaCrit.Sts2.Core.Combat.ICombatState state||
+      state.PlayerCreatures is not [var only]||only!=player)return false;
+  }
+  var dest=aimedWarps.TryPeek(out var aim)&&aim.IsAlive&&aim.Side==attacker.Side?aim:attacker;
+  if(command.IsMultiTargeted)targetSet.SetValue(command,null);
+  AccessTools.Property(typeof(AttackCommand),"SingleTarget").SetValue(command,dest);
+  AccessTools.Property(typeof(AttackCommand),"TargetSide").SetValue(command,dest.Side);
+  warpCharges--;aimedWarps.TryDequeue(out _);warped=command;
+  return true;
+ }
  public override Task BeforeAttack(AttackCommand command){
-  if(guard&&command.SingleTarget==Owner.Creature&&command.Attacker?.Monster!=null){
-   var dest=redirect?.IsAlive==true?redirect:command.Attacker;
-   // Targeting() rejects a second target. Keep the command's target and side in sync.
-   AccessTools.Property(typeof(AttackCommand),"SingleTarget").SetValue(command,dest);
-   AccessTools.Property(typeof(AttackCommand),"TargetSide").SetValue(command,dest.Side);
+  if(RedirectAttack(command)){
+   var dest=command.SingleTarget;
+   warpNote="扭曲 → "+dest.Name;
    Motion.Impact(command.Attacker,dest,dest.Block>0);
-   Motion.Hero(Owner.Creature,1,dest);
-   guard=false;redirect=null;Refresh();
+   Motion.Warp(Owner.Creature,dest);
+   Refresh();
+  }
+  return Task.CompletedTask;
+ }
+ public static string WarpResult(string name,IEnumerable<DamageResult> results){
+  int blocked=0,lost=0;
+  foreach(var r in results){blocked+=r.BlockedDamage;lost+=r.UnblockedDamage;}
+  return $"扭曲 → {name} · 伤害 {lost}"+(blocked>0?$" · 格挡 {blocked}":"");
+ }
+ public override Task AfterAttack(PlayerChoiceContext ctx,AttackCommand command){
+  if(warped==command){
+   warped=null;
+   warpNote="上次"+WarpResult(command.SingleTarget.Name,command.Results.SelectMany(hit=>hit));
+   Refresh();
   }
   return Task.CompletedTask;
  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -11,10 +11,13 @@ def save(name,b):
 def tile(b,r):return b.crop(r)
 a=Image.open(base/'art/actors.png');b=Image.open(base/'art/bosses.png');c=Image.open(base/'art/cards.png')
 bodies=[tile(a,r) for r in [(0,0,600,580),(627,0,1254,593),(0,580,610,1254),(630,594,1254,1254)]]+[tile(b,(0,0,880,887)),tile(b,(880,0,1774,887))]
+knight=Image.open(base/"art/knight.png")
+bodies[4]=knight
 for i,body in enumerate(bodies):
  body=body.crop(body.getbbox());save('body'+str(i),body)
 for i,r in enumerate([(733,650,1033,950),(124,0,414,290),(1120,0,1410,290)]):
- save('boss'+str(i+3),(a if not i else b).crop(r).resize((144,144)))
+ icon=knight.crop((378,0,721,343)) if i==1 else (a if not i else b).crop(r)
+ save('boss'+str(i+3),icon.resize((144,144),Image.Resampling.LANCZOS))
 for i in range(3):save('icon' if i==0 else 'icon'+str(i),Image.open(base/f'art/chibi{i}.png'))
 for i in range(9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
 files['Griffith/merchant.tscn']=(base/'merchant.tscn').read_bytes()

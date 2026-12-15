@@ -22,7 +22,40 @@ public partial class CrimsonEgg {
  HashSet<FalconCard> queued=new(ReferenceEqualityComparer.Instance);
  int turnId,page;
  string lastMill;
- bool milling;
+ bool milling,draining,autoQueued;
+ [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty] public int ManualAmbush{get;set;}
+ bool Automatic=>ManualAmbush==0;
+ bool LocalSolo=>Owner.RunState.Players.Count==1&&RunManager.Instance.NetService.Type==MegaCrit.Sts2.Core.Multiplayer.Game.NetGameType.Singleplayer;
+ Button modeButton;
+ Label recentTrap;
+ Queue<string> recentTraps=new();
+ int firedCount;
+ void RecordTrap(FalconCard card){
+  firedCount++;
+  if(recentTraps.Count>=5)recentTraps.Dequeue();
+  recentTraps.Enqueue(card.Label+(card.IsUpgraded?"+":"")+" · "+Trap(card.Key,card.TrapAmount));
+ }
+ void ClearButtons(){
+  if(!GodotObject.IsInstanceValid(row))return;
+  foreach(var child in row.GetChildren()){row.RemoveChild(child);child.QueueFree();}
+  row.Hide();
+ }
+ // Resolve inside the current command after hand/companion effects. Draws can register
+ // more traps, so consume the live list without recursively entering the dispatcher.
+ async Task DrainTraps(PlayerChoiceContext ctx){
+  if(draining||!CanDrain(turnId)||!LocalSolo)return;
+  int serial=turnId;
+  draining=true;
+  try{
+   while(CanDrain(serial)&&Live){
+    var card=waiting[0];waiting.RemoveAt(0);lastMill=null;
+    await Fire(ctx,card);
+   }
+  }finally{
+   draining=false;
+   if(serial==turnId&&Live){Tray();Refresh();}
+  }
+ }
  CanvasLayer layer;
  HBoxContainer row;
  public int Pending=>waiting.Count;
@@ -35,7 +68,7 @@ public partial class CrimsonEgg {
  public override Task AfterCardChangedPiles(CardModel card,PileType oldPileType,AbstractModel clonedBy){
   if(started&&card is FalconCard fc&&card.Owner==Owner&&card.Pile!=null&&
      ObserveMove(fc,oldPileType,card.Pile.Type)){
-   if(!milling){Tray();Refresh();}
+   if(!milling){QueueAutomatic();Tray();Refresh();}
   }
   return Task.CompletedTask;
  }
@@ -58,31 +91,61 @@ public partial class CrimsonEgg {
   Tray();Refresh();
  }
  void ClearTraps(){
-  turnId++;page=0;lastMill=null;registered.Clear();queued.Clear();waiting.Clear();
-  if(row!=null&&GodotObject.IsInstanceValid(row))row.Hide();
+  turnId++;autoQueued=false;page=0;firedCount=0;lastMill=null;registered.Clear();queued.Clear();waiting.Clear();
+  recentTraps.Clear();ClearButtons();
+  if(GodotObject.IsInstanceValid(modeButton))modeButton.GetParent<Control>().Hide();
  }
  void CloseTray(){
   if(layer!=null&&GodotObject.IsInstanceValid(layer))layer.QueueFree();
-  layer=null;row=null;
+  layer=null;row=null;modeButton=null;recentTrap=null;
  }
  bool Playing=>started&&Owner.PlayerCombatState?.Phase==PlayerTurnPhase.Play&&Live&&
   RunManager.Instance.ActionQueueSynchronizer.CombatState==ActionSynchronizerCombatState.PlayPhase;
  void Tray(){
-  if(Owner.RunState.Players.Count!=1||RunManager.Instance.NetService.Type!=MegaCrit.Sts2.Core.Multiplayer.Game.NetGameType.Singleplayer)return;
+  if(draining||!LocalSolo||MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn)return;
   if(!GodotObject.IsInstanceValid(layer)||!GodotObject.IsInstanceValid(row))CloseTray();
-  if(waiting.Count==0){row?.Hide();return;}
+
   if(layer==null){
    var node=Owner.Creature.GetCreatureNode();if(node==null)return;
    layer=new CanvasLayer{Name="AmbushTray",Layer=2};node.AddChild(layer);
    var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};layer.AddChild(root);
    root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-   row=new HBoxContainer{Name="AmbushCards"};root.AddChild(row);
-   row.AnchorLeft=row.AnchorRight=.025f;row.AnchorTop=row.AnchorBottom=.60f;
+   var stack=new VBoxContainer{MouseFilter=Control.MouseFilterEnum.Ignore};
+   root.AddChild(stack);
+   stack.AnchorLeft=stack.AnchorRight=.025f;stack.AnchorTop=stack.AnchorBottom=.545f;
+   var header=new HBoxContainer{MouseFilter=Control.MouseFilterEnum.Ignore};
+   stack.AddChild(header);
+   modeButton=new Button{FocusMode=Control.FocusModeEnum.None};
+   header.AddChild(modeButton);
+   recentTrap=new Label{MouseFilter=Control.MouseFilterEnum.Ignore,Modulate=new Color("ffe2a4")};
+   recentTrap.AddThemeFontSizeOverride("font_size",16);
+   recentTrap.AddThemeConstantOverride("outline_size",5);
+   recentTrap.AddThemeColorOverride("font_outline_color",Colors.Black);
+   header.AddChild(recentTrap);
+   modeButton.Pressed+=()=>{
+    if(!Playing)return;
+    ManualAmbush=Automatic?1:0;
+    if(Automatic)QueueAutomatic();
+    Tray();Refresh();
+   };
+   row=new HBoxContainer{Name="AmbushCards",MouseFilter=Control.MouseFilterEnum.Ignore};
+   stack.AddChild(row);
   }
-  foreach(var child in row.GetChildren()){row.RemoveChild(child);child.QueueFree();}
+  modeButton.GetParent<Control>().Show();
+  modeButton.Text=Automatic?"伏击 · 自动":"伏击 · 手动";
+  recentTrap.Text=firedCount==0?"":$"  已发动 {firedCount} 次   {recentTraps.Last()}";
+  modeButton.TooltipText=(Automatic?"点击切换手动，可逐张或全部发动。":"点击切换自动，按调兵顺序免费发动。")+
+   (firedCount==0?"":"\n本回合最近发动的伏击（卡面效果）\n"+string.Join("\n",recentTraps));
+  ClearButtons();
+  if(waiting.Count==0||Automatic)return;
   row.Show();page=Math.Min(page,(waiting.Count-1)/3);
   var head=new Button{Text="伏击 ×"+waiting.Count+(waiting.Count>3?"  ›":"")+"\n点击右侧发动",TooltipText="本回合免费发动。超过三张时点击这里翻页。"};
-  head.Pressed+=()=>{page=(page+1)%((waiting.Count+2)/3);Tray();};row.AddChild(head);
+  head.Pressed+=()=>{if(waiting.Count==0)return;page=(page+1)%((waiting.Count+2)/3);Tray();};row.AddChild(head);
+  if(waiting.Count>1){
+   var all=new Button{Disabled=queued.Count>=Pending,Text="全部发动",TooltipText="按调兵顺序发动当前伏击，保持手动模式。"};
+   all.Pressed+=()=>{if(Playing){QueueAll();Tray();}};
+   row.AddChild(all);
+  }
   foreach(var card in waiting.Skip(page*3).Take(3)){
    var b=new Button{Disabled=queued.Contains(card),CustomMinimumSize=new(118,62)};
    void UpdateTrap(){
@@ -104,27 +167,68 @@ public partial class CrimsonEgg {
     if(!Playing){head.Text="伏击 ×"+waiting.Count+"\n请在出牌阶段点击";return;}
     if(!waiting.Contains(card)||!queued.Add(card))return;
     b.Disabled=true;
-    try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,card,turnId));}
+    try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,[card],turnId));}
     catch(Exception ex){queued.Remove(card);b.Disabled=false;GD.PushError(ex.ToString());}
    };
   }
  }
- internal sealed class Trigger(CrimsonEgg egg,FalconCard card,int serial):GameAction {
+ // A draw from a potion or relic can trigger Irvine with no AfterCardPlayed.
+ // Queue a single fallback, leaving the actual cards available to the current
+ // action's drain. Switching to manual cancels this fallback without losing cards.
+ bool CanDrain(int serial)=>serial==turnId&&Automatic&&Pending>0&&queued.Count==0;
+ void QueueAutomatic(){
+  if(draining||autoQueued||!CanDrain(turnId)||!LocalSolo||!Playing)return;
+  autoQueued=true;
+  try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,null,turnId));}
+  catch(Exception ex){autoQueued=false;ManualAmbush=1;GD.PushError(ex.ToString());}
+ }
+ // Reserve only the visible turn's current set. Traps gained during resolution
+ // remain a player choice, and a prior individual click keeps its queue position.
+ FalconCard[] ReserveBatch()=>waiting.Where(queued.Add).ToArray();
+ void QueueAll(){
+  var batch=ReserveBatch();
+  if(batch.Length==0)return;
+  try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,batch,turnId));}
+  catch(Exception ex){queued.ExceptWith(batch);GD.PushError(ex.ToString());}
+ }
+ async Task ResolveBatch(PlayerChoiceContext ctx,FalconCard[] batch,int serial){
+  bool outer=draining;
+  draining=true;
+  try{
+   foreach(var card in batch){
+    if(serial!=turnId||!Playing)break;
+    if(!queued.Remove(card)||!waiting.Remove(card))continue;
+    lastMill=null;
+    await Fire(ctx,card);
+   }
+  }finally{
+   draining=outer;
+   if(serial==turnId){
+    queued.ExceptWith(batch);
+    if(Live){Tray();Refresh();}
+   }
+  }
+  if(serial==turnId&&Playing&&CanDrain(serial))await DrainTraps(ctx);
+ }
+ internal sealed class Trigger(CrimsonEgg egg,FalconCard[] batch,int serial):GameAction {
   public override ulong OwnerId=>egg.Owner.NetId;
   public override GameActionType ActionType=>GameActionType.CombatPlayPhaseOnly;
   public override bool RecordableToReplay=>false;
   public override INetAction ToNetAction()=>throw new NotSupportedException("Solo only");
   protected override async Task ExecuteAction(){
    if(serial!=egg.turnId)return;
-   egg.queued.Remove(card);
-   if(!egg.Playing||!egg.waiting.Remove(card)){egg.Tray();return;}
-   egg.lastMill=null;egg.Tray();egg.Refresh();await egg.Fire(new GameActionPlayerChoiceContext(this),card);
+   if(batch==null){
+    egg.autoQueued=false;
+    if(egg.CanDrain(serial)&&egg.Playing)await egg.DrainTraps(new GameActionPlayerChoiceContext(this));
+    return;
+   }
+   await egg.ResolveBatch(new GameActionPlayerChoiceContext(this),batch,serial);
   }
  }
  async Task Fire(PlayerChoiceContext ctx,FalconCard card){
-  bool first=firstTrap;firstTrap=false;Grow(10);
   var me=Owner.Creature;
   var enemy=me.CombatState.HittableEnemies.FirstOrDefault();if(enemy==null)return;
+  RecordTrap(card);bool first=firstTrap;firstTrap=false;Grow(10);
   Motion.Hero(me,card.Type==CardType.Attack?0:1,enemy,card.Key);
   int amount=card.TrapAmount;
   switch(card.Key){

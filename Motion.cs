@@ -15,6 +15,37 @@ public sealed partial class Motion {
  int form;
  bool broken;
  double clock;
+ double warpStart=-10;
+ Vector2 warpEnd;
+ public static void Warp(Creature actor,Creature to)=>Try(actor,m=>{
+  if(m.form>=3)return;
+  m.Play(m.main,Clips.Heroes[3*m.form+1],1,to);
+  m.warpStart=m.clock;
+  m.warpEnd=m.main.HasAim?m.main.Aim:V(290,-152);
+  m.PlayWave("Rift_Plate_3",0,-9);
+ });
+ void DrawWarp(){
+  float u=(float)((clock-warpStart)/.68);
+  if(u<0||u>=1)return;
+  var from=V(0,-152);
+  var ink=new Color("c88aff");
+  float a=1-Ease((u-.45f)/.55f);
+  for(int j=0;j<2;j++){
+   var pos=j==0?from:warpEnd;
+   float open=Ease((u-j*.17f)/.25f);
+   if(open<=0)continue;
+   canvas.DrawSetTransform(pos,-.22f,V(.42f,1));
+   canvas.DrawCircle(Vector2.Zero,86*open,Alpha(new Color("190c29"),a*.78f));
+   canvas.DrawArc(Vector2.Zero,88*open,u*7,u*7+Mathf.Tau,48,Alpha(ink,a),6,true);
+   canvas.DrawArc(Vector2.Zero,81*open,-u*9,-u*9+4,36,Alpha(Colors.White,a),3,true);
+   canvas.DrawSetTransform(Vector2.Zero);
+  }
+  for(int j=0;j<8;j++){
+   float t=(u-.12f-j*.016f)/.33f;
+   if(t<0||t>1)continue;
+   canvas.DrawCircle(from.Lerp(warpEnd,t)-V(0,52*Pulse(t)),9-j,Alpha(j==0?Colors.White:ink,a));
+  }
+ }
  double hurt=-10,dead=-10;
  bool blocked;
  sealed class Track {
@@ -50,7 +81,7 @@ public sealed partial class Motion {
    canvas.Scale=Vector2.One/body.Scale.X;
    if(form<3){Prepare("Rapier");Prepare("Falcon");Prepare("Rift");Warm(0,1,10,11);}
    else if(form==3)Warm(7);
-   else if(form==4)Warm(7,9,13);
+   else if(form==4)Warm(16,17);
    else Warm(8,9);
    if(form>=3)PrepareBoss(form);
    body.SelfModulate=Colors.Transparent;
@@ -162,7 +193,7 @@ public sealed partial class Motion {
    if(clock<next)return;
    Sound(main);Sound(chase);Sound(left);Sound(right);Expire(main);Expire(chase);Expire(left);Expire(right);
    if(revealing){revealing=false;foreach(var t in reveals){Expire(t);revealing|=t.Clip!=null;}}
-   bool moving=revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
+   bool moving=clock-warpStart<.72||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
    next=clock+(moving?0:.09);
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -171,6 +202,7 @@ public sealed partial class Motion {
  static Vector2 V(float x,float y)=>new(x,y);
  static Color Alpha(Color c,float a)=>new(c,Math.Clamp(a,0,1));
  void Draw(int idx,Vector2 foot,float height,float alpha=1,bool shade=true){
+  if(idx>=144){DrawKnight(idx,foot,alpha,shade);return;}
   var rect=Frames.Regions[idx];
   float ratio=height/rect.Size.Y;
   if(idx is >=18 and <=26 or >=108 and <=116)ratio=height/370;
@@ -201,14 +233,16 @@ public sealed partial class Motion {
    if(form==5)Council(origin,1-fall);
    else if(ending)LastPose(origin,(float)(clock-dead));else if(dead>=0&&form<3)Draw(99+form*3+Math.Min(2,(int)(fall*3)),origin,310);
    else if(main.Clip!=null&&dead<0)ActionPose(origin);
+   else if(recoil>.24f&&form==4)Draw(blocked?154:155,origin,380);
    else if(recoil>.24f&&form<3)Draw(blocked?Clips.Heroes[form*3+1].Keys[1]:99+form*3,origin,310);
    else Draw(idle,origin,form<3?310:380,1-fall);
-   if(dead<0)DrawReveals();
+   if(dead<0){DrawReveals();DrawWarp();}
    if(chase.Clip!=null)Follow();
    if(recoil>0)Burst(origin+V(0,-145),blocked?new Color("82dcff"):new Color("ffb994"),(float)(clock-hurt)/.21f,blocked?Clips.Ward:Clips.Strike);
   }catch(Exception ex){Fail(ex);}
  }
  void ActionPose(Vector2 p){
+  if(form==4){KnightAction(p);return;}
   if(main.Style!=null){SwordPose(p,main.Style);return;}var c=main.Clip;float u=U(main);float k=Pulse(u);
   float dir=form<3?1:-1;
   float distance=main.HasAim?Math.Clamp(Math.Abs(main.Aim.X)-137,0,1900):100;

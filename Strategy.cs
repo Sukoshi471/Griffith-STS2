@@ -33,7 +33,7 @@ public partial class CrimsonEgg {
   Danced=true;return true;
  }
  void BeginStrategy(){
-  War=new();Light=false;CloseTray();names=new();chain=new();waiting=new();registered=new(ReferenceEqualityComparer.Instance);queued=new(ReferenceEqualityComparer.Instance);
+  War=new();Light=false;CloseTray();recentTraps=new();names=new();chain=new();waiting=new();registered=new(ReferenceEqualityComparer.Instance);queued=new(ReferenceEqualityComparer.Instance);
  }
  void TurnStrategy(){
   Previous=-1;Streak=BladeCount=0;chain.Clear();Danced=thrustEcho=false;

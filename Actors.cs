@@ -29,7 +29,7 @@ using BaseLib.Patches.UI;
 namespace WhiteHawk;
 [ModInitializer(nameof(Init))]
 public static class Start {
- public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(AmbushReplay),typeof(DreamBackdrop),typeof(EventArt),typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.7.3 loaded "+Practice.Names[Practice.Selected]);}
+ public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(AmbushReplay),typeof(DreamBackdrop),typeof(EventArt),typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.7.4 loaded "+Practice.Names[Practice.Selected]);}
  static void Register<T>(string name) where T:RelicModel{
   var p=Art.Path(name);RelicImageOverridePatch.AddOverride<T>(new RelicIconData(p,p,p));}
 }

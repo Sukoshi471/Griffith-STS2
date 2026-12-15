@@ -48,7 +48,9 @@ public partial class CrimsonEgg {
  }
  public override async Task AfterCardDrawn(PlayerChoiceContext ctx,CardModel card,bool fromHandDraw){
   if(card.Owner!=Owner||fromHandDraw||active==null||!started)return;
+  int before=Pending;
   await TryAct(ctx,null,10);
+  if(Pending>before)QueueAutomatic();
  }
  public override async Task AfterCardExhausted(PlayerChoiceContext ctx,CardModel card,bool causedByEthereal){
   if(card.Owner!=Owner||active==null)return;
@@ -110,7 +112,7 @@ public partial class CrimsonEgg {
    }
    case 1: Captain++;await Armor(5+Flight.Rank(Captain),play);break;
    case 2: Scout++;await CardPileCmd.Draw(ctx,Scout>=3?2:1,Owner,false);var top=Owner.PlayerCombatState.Hand.Cards.FirstOrDefault();if(top!=null)await CardPileCmd.Add(top,PileType.Draw,CardPilePosition.Top);break;
-   case 3: await Armor(5,play);break;
+   case 3: await Armor(4,play);break;
    case 4: await PlayerCmd.GainEnergy(1,Owner);break;
    case 5: var smith=Owner.PlayerCombatState.Hand.Cards.FirstOrDefault(x=>x.IsUpgradable);if(smith!=null)CardCmd.Upgrade(smith);break;
    case 6: await CardPileCmd.Draw(ctx,1,Owner,false);break;
@@ -167,6 +169,7 @@ public partial class CrimsonEgg {
   if(play.Card.Type==CardType.Attack)Attacks++;
   await Respond(ctx,play,play.Card);
   if(Route==Road.Defiance&&!play.IsAutoPlay&&++manual==3)await All(ctx,play);
+  if(Live)await DrainTraps(ctx);
   Refresh();
  }
 }

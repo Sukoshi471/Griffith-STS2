@@ -5,7 +5,7 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public class FifthHand:CustomRelicModel {
- public override L Localization=>new RelicLoc("神之手 · 费蒙特","每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，扭曲首次单体攻击。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。","第五根手指，终于有了主人。");
+ public override L Localization=>new RelicLoc("神之手 · 费蒙特","每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。","第五根手指，终于有了主人。");
  public override string PackedIconPath=>Art.Path("hand");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Event;
@@ -46,7 +46,7 @@ public sealed class BlackSun:CustomEventModel {
   new EventPageLoc("ABYSS","「还记得那座城堡吗？」\n白色的尖塔就在前面。你又往上走了一级。\n脚下那个孩子，你认得。他说过，长大了也要当骑士。",
    new EventOptionLoc("TURN","回头","「格里菲斯！」")),
   new EventPageLoc("CHOICE","格斯正拼命往上爬。血从他攀住岩壁的指缝里渗出来。\n\n怎么偏偏是你啊，格斯。\n只有跟你在一起的时候，我才忘了那座城堡。",
-   new EventOptionLoc("SACRIFICE","献祭","本局永久失去旧团及后备。佐德接替格斯，可招募使徒。每回合额外1能量、调兵1，扭曲首次单体攻击。每战开局从牌顶选1张免费。第三幕解锁使徒真身。"),
+   new EventOptionLoc("SACRIFICE","献祭","本局永久失去旧团及后备。佐德接替格斯，可招募使徒。每回合额外1能量、调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。每战开局从牌顶选1张免费。第三幕解锁使徒真身。"),
    new EventOptionLoc("REFUSE","拒绝","保留鹰之团。下场战斗开始时获得20点格挡。此后每回合手动打出第3张牌时，全队再行动一次。")),
   new EventPageLoc("BIRTH","「我献祭。」\n\n第五根手指上，黑翼缓缓张开。\n底下还有人在喊团长。声音越来越远了。"),
   new EventPageLoc("DAWN","你用尽力气，把手朝格斯挪了一寸。\n他一把握住了。\n\n「这回可抓住你了。」\n\n格斯拔剑转身。断旗下，盾牌一面接一面地靠拢。"));

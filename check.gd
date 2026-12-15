@@ -67,7 +67,7 @@ func run():
     return
    count+=1
  print("Godot decoded ",count," textures and ",sounds," sounds")
- quit(0 if count==169 and sounds==84 else 3)
+ quit(0 if count==171 and sounds==84 else 3)
 
 
 

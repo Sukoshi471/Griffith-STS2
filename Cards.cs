@@ -45,7 +45,7 @@ public abstract partial class FalconCard:CustomCardModel {
  protected override bool IsPlayable=>Key is not (26 or 27);
  public override bool GainsBlock=>effect=='B'||Key is 2 or 33;
  public override IEnumerable<CardKeyword> CanonicalKeywords=>exhaust?[CardKeyword.Exhaust]:[];
-  const string MusterHelp="将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。若其中有伏击牌，本回合可在伏击区点击，免费发动其伏击效果，并触发同伴协同。";
+  const string MusterHelp="将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。伏击默认按顺序免费发动，可触发同伴协同。点击伏击区切换手动，可单选或全部发动，回合结束失效。";
  string BodyText=>rules.Replace("{HawkValue}","{"+ValueKey+"}");
  public override L Localization{
   get{
@@ -183,7 +183,7 @@ public sealed class MiuraRally:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSunBlade:FalconCard {
  public override string Theme=>"协同";
- public MiuraSunBlade():base(14,"破晓",1,CardRarity.Uncommon,6,0,'A',"造成{HawkValue}点伤害。获得1力量。",exhaust:true,cheaper:true){}
+ public MiuraSunBlade():base(14,"破晓",1,CardRarity.Uncommon,6,0,'A',"造成{HawkValue}点伤害。获得2点力量。",exhaust:true,cheaper:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraPennant:FalconCard {
@@ -208,7 +208,7 @@ public sealed class MiuraFalconia:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDescent:FalconCard {
  public override string Theme=>"先锋";
- public MiuraDescent():base(19,"黑翼降临",2,CardRarity.Rare,16,6,'A',"造成{HawkValue}点伤害。先锋额外追击一次。费蒙特重置扭曲并指定落点。"){}
+ public MiuraDescent():base(19,"黑翼降临",2,CardRarity.Rare,16,6,'A',"造成{HawkValue}点伤害。先锋额外追击一次。费蒙特获得1次扭曲，优先转向该目标。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraAmbush:FalconCard {
@@ -243,7 +243,7 @@ public sealed class MiuraOath:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraYes:FalconCard {
  public override string Theme=>"协同";
- public MiuraYes():base(26,"蚀 · 献祭",0,CardRarity.Token,0,0,'T',"献出旧团，佐德接替格斯。每回合开始额外获得1点能量，从下一场战斗开始。每轮扭曲首次单体攻击，每战从牌顶选一张免费。献祭后可招募使徒。"){}
+ public MiuraYes():base(26,"蚀 · 献祭",0,CardRarity.Token,0,0,'T',"献出旧团，佐德接替格斯。每回合开始额外获得1点能量，从下一场战斗开始。每战获得1次扭曲，反弹一次单体攻击。每战从牌顶选一张免费。献祭后可招募使徒。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraNo:FalconCard {

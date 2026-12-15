@@ -12,7 +12,7 @@ public sealed class AwakenedEgg:CrimsonEgg {
 public static class EggTransfer {
  public static void Prefix(RelicModel original,RelicModel replace){
   if(original is not CrimsonEgg from||replace is not AwakenedEgg to)return;
-  to.Reserves=from.Reserves;to.Fate=from.Fate;to.Vanguard=from.Vanguard;to.Captain=from.Captain;to.Scout=from.Scout;
+  to.ManualAmbush=from.ManualAmbush;to.Reserves=from.Reserves;to.Fate=from.Fate;to.Vanguard=from.Vanguard;to.Captain=from.Captain;to.Scout=from.Scout;
   to.Recruits=from.Recruits;to.Apostles=from.Apostles;to.DawnShield=from.DawnShield;
  }
 }

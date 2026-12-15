@@ -36,7 +36,7 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
     if(entry.shield>0)await CreatureCmd.GainBlock(Creature,entry.shield,ValueProp.Move,null,false);
     Motion.Enemy(Creature,i,targets.FirstOrDefault(),entry.hit>0?Hit():0);
     if(entry.hit>0){
-     if(targets.Count==1)await DamageCmd.Attack(Hit()).FromMonster(this).Targeting(targets[0]).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
+     if(targets.Count==1)await DamageCmd.Attack(Hit()).FromMonster(this).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
      else await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);
     }
     if(i==pattern.Length-1)cycles++;

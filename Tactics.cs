@@ -69,12 +69,12 @@ public abstract partial class FalconCard {
    case 11: {int count=e.RiftDraw(Bonus);if(count>0)await Draw(count);break;}
    case 12: {await e.Mill(3);break;}
    case 13: {if(e.Sorties>0)await Draw(Bonus);break;}
-   case 14: {await Strength(1);break;}
+   case 14: {await Strength(2);break;}
    case 15: {await e.Rally(ctx,play,0);break;}
    case 16: {await Energy(1);break;}
    case 17: {await e.Rally(ctx,play,0);if(e.Route==Road.Defiance)await Energy(1);break;}
    case 18: {await e.All(ctx,play);break;}
-   case 19: {e.Aim(play.Target);await e.Rally(ctx,play,0);break;}
+   case 19: {e.GainWarp(play.Target);await e.Rally(ctx,play,0);break;}
    case 20: {await e.Mill(2);break;}
    case 21: {await NextEnergy(1);break;}
    case 22: {e.Rearm(true);break;}
@@ -93,7 +93,14 @@ public abstract partial class FalconCard {
    case 35: {if(e.Link(Key))await Vuln(Bonus);break;}
    case 36: {if(e.Attacks>0)await Draw(Bonus);break;}
    case 37: {await Stack();break;}
-   case 38: {var c=await Burn();if(c?.Type is CardType.Status or CardType.Curse)await Energy(1);break;}
+   case 38: {
+    int before=e.Burned;
+    var c=await Burn();
+    var reward=MiuraOrder38.Result(c?.Type,e.Burned>before);
+    if(reward==MiuraOrder38.Report.Energy)await Energy(1);
+    else if(reward==MiuraOrder38.Report.Chase)await e.Rally(ctx,play,0);
+    break;
+   }
    case 39: {if(!e.Used(0))await PowerCmd.Apply<ThornsPower>(ctx,me,1,me,this);break;}
    case 40: {await Draw(n);if(e.Drops>0)await Energy(1);break;}
    case 41: {if((await Drop())?.Type==CardType.Skill)await Energy(1);break;}
@@ -106,7 +113,7 @@ public abstract partial class FalconCard {
    case 48: {if(play.Target.IsAlive)await Weak(Bonus);else await Energy(2);break;}
    case 49: {await Stack(true);await e.Mill(2);break;}
    case 50: {e.Learn(Key,n);break;}
-   case 51: {e.Learn(Key,n);break;}
+   case 51: {e.Learn(Key,n);if(e.TeamCount>1)await Strength(Math.Min(2,e.TeamCount-1));break;}
    case 52: {e.Learn(Key,n);await e.Rally(ctx,play,0);break;}
    case 53: {e.Learn(Key,n);break;}
    case 54: {e.Learn(Key,n);break;}
@@ -144,7 +151,7 @@ public abstract partial class FalconCard {
    case 88: {await Strength(n);await PowerCmd.Apply<DexterityPower>(ctx,me,n,me,this);if(e.Route!=Road.Hawk)await PowerCmd.Apply<BufferPower>(ctx,me,1,me,this);break;}
    case 89: {await Hit(n,e.Sorties==0?3:2);break;}
    case 90: {var hand=p.Hand.Cards.ToArray();if(hand.Length>0)await CardCmd.Discard(ctx,hand);await Draw(n);if(hand.Length>=3)await Energy(1);break;}
-   case 91: {await Energy(2);if(e.Route==Road.Femto)e.Aim(null);else await e.Rally(ctx,play,0);break;}
+   case 91: {await Energy(2);if(e.Route==Road.Femto)e.GainWarp();else await e.Rally(ctx,play,0);break;}
    default:throw new InvalidOperationException();
   }
  }
@@ -202,7 +209,13 @@ public sealed class MiuraOrder37:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder38:FalconCard {
  public override string Theme=>"消耗";
- public MiuraOrder38():base(38,"焚毁军报",1,CardRarity.Common,3,1,'D',"抽{HawkValue}张牌。消耗一张手牌。若是状态或诅咒，获得1能量。"){}
+ public enum Report { None,Energy,Chase }
+ public static Report Result(CardType? kind,bool exhausted)=>!exhausted?Report.None:kind switch{
+  CardType.Status or CardType.Curse=>Report.Energy,
+  CardType.Attack=>Report.Chase,
+  _=>Report.None
+ };
+ public MiuraOrder38():base(38,"焚毁军报",1,CardRarity.Common,3,1,'D',"抽{HawkValue}张牌。消耗一张手牌。消耗攻击牌时先锋额外追击一次。消耗状态或诅咒牌时获得1能量。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder39:FalconCard {
@@ -267,12 +280,12 @@ public sealed class MiuraOrder50:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder51:FalconCard {
  public override string Theme=>"成长";
- public MiuraOrder51():base(51,"千人长",1,CardRarity.Uncommon,3,1,'P',"每回合前两次同伴行动各获得{HawkValue}点格挡。"){}
+ public MiuraOrder51():base(51,"千人长",1,CardRarity.Uncommon,3,1,'P',"上阵同伴每超过1人，获得1点力量（最多2点）。每回合前两次同伴行动各获得{HawkValue}点格挡。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder52:FalconCard {
  public override string Theme=>"先锋";
- public MiuraOrder52():base(52,"斩龙剑",1,CardRarity.Uncommon,2,1,'P',"格斯或佐德每段追击伤害增加{HawkValue}。立刻额外追击一次。"){}
+ public MiuraOrder52():base(52,"斩龙剑",1,CardRarity.Uncommon,2,2,'P',"格斯或佐德每段追击伤害增加{HawkValue}。立刻额外追击一次。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder53:FalconCard {
@@ -467,6 +480,6 @@ public sealed class MiuraOrder90:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder91:FalconCard {
  public override string Theme=>"群攻";
- public MiuraOrder91():base(91,"天使长的降临",3,CardRarity.Rare,22,6,'M',"对所有敌人造成{HawkValue}点伤害。获得2能量。费蒙特重置扭曲，其他路线让先锋额外追击一次。",exhaust:true){}
+ public MiuraOrder91():base(91,"天使长的降临",3,CardRarity.Rare,22,6,'M',"对所有敌人造成{HawkValue}点伤害。获得2能量。费蒙特获得1次扭曲，其他路线让先锋额外追击一次。",exhaust:true){}
 }
 

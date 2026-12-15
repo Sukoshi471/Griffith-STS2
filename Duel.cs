@@ -16,29 +16,65 @@ public record Duel(int Key,string Name,int[] Poses,float First,float Seconds,flo
  ];
  public static Duel Find(int key){foreach(var d in All)if(d.Key==key)return d;return null;}
  public float Contact(int i,int count)=> (Seconds*First+i*.115f)/(Seconds+(count-1)*.115f);
+ // A complete recovery between contacts, independent of the nearest pose index.
+ public static float Recovery(float secondsSinceFirst,int hits){
+  if(hits<2||secondsSinceFirst<=0||secondsSinceFirst>=(hits-1)*.115f)return 0;
+  float phase=secondsSinceFirst/.115f;
+  float delta=(phase-MathF.Floor(phase))*.115f;
+  float wave=MathF.Sin(Mathf.Pi*Math.Clamp((delta-.034f)/.081f,0,1));
+  return 37*wave*wave;
+ }
  public static float Lion(int i,int count)=>LionRig.Hit(i)/(LionRig.Duration+(count-1)*LionRig.Beat);
 }
 public sealed partial class Motion {
  static float Contact(Track t,int i,bool ally)=>t.Style!=null?t.Style.Contact(i,t.Hits):
   ally?t.Id==12?Duel.Lion(i,t.Hits):.17f+.72f*(i+.55f)/t.Hits:.56f;
  static float Ease(float v){v=Math.Clamp(v,0,1);return v*v*(3-2*v);}
- void SwordPose(Vector2 p,Duel d){
-  float u=U(main),first=d.Contact(0,main.Hits),last=d.Contact(main.Hits-1,main.Hits);
-  float v=u<first?u/first:1+(Math.Max(0,u-last)/(1-last));
-  float inStep=Ease((v-(d.Key==68?.68f:.21f))/(d.Key==68?.32f:.79f));
+ // The point is measured on the opaque blade, before the atlas gutter and edge glow.
+ public static Vector2 SwordAnchor(int form)=>(form==2?V(861-639,513-758):V(858-635.5f,182-372))*(310f/355);
+ static float HitLevel(int i)=>i==0?0:i==1?-28:23;
+ public static Vector2 SwordTarget(int form,Vector2 aim,int i){
+  float y=aim.Y+HitLevel(i);
+  // A grounded lunge at a short enemy strikes higher on its silhouette.
+  return V(aim.X,Math.Min(y,SwordAnchor(form).Y+10));
+ }
+ public static Vector2 SwordStep(Duel d,int form,float u,int hits,Vector2 aim,out int frame,out float v){
+  float first=d.Contact(0,hits),last=d.Contact(hits-1,hits);
+  float duration=d.Seconds+(hits-1)*.115f;
+  float since=(u-first)*duration,after=(u-last)*duration;
+  v=u<first?u/first:1+(Math.Max(0,u-last)/(1-last));
+  int pose=d.Poses[Math.Min(d.Poses.Length-1,(int)(v*.5f*d.Poses.Length))];
+  bool guard=d.Key==37,far=form==1||d.Key==32;
+  float begin=d.Key switch{68=>.61f,30=>.04f,35=>.11f,29=>.36f,3=>.28f,_=>.19f};
+  float step=Ease((v-begin)/(1-begin));
   float back=1-Ease((v-1.39f)/.61f);
+  Vector2 foot;
+  if(guard||far)foot=V((guard?-42:29)*step*back,0);
+  else{
+   int beat=Math.Clamp((int)MathF.Floor(Math.Max(0,since)/.115f),0,hits-1);
+   float local=since-beat*.115f;
+   var contact=SwordTarget(form,aim,beat);
+   if(beat+1<hits)contact=contact.Lerp(SwordTarget(form,aim,beat+1),Ease((local-.034f)/.081f));
+   var landing=contact-SwordAnchor(form);
+   float through=d.Pass*Ease((after-.034f)/.067f);
+   float pull=0;
+   if(beat+1<hits&&local>.034f){
+    float f=(local-.034f)/.081f;
+    pull=Duel.Recovery(since,hits);
+    if(f<.80f)pose=d.Key==89?4:3;
+   }
+   float lift=d.Lift*Pulse((v-.06f)/.94f);
+   foot=(landing*step+V(through-pull,-lift))*back;
+   if(since>=-.012f&&after<=.034f&&(local<=.034f||local>=.099f))pose=1;
+  }
+  frame=form==0?pose:form==1?pose switch{1 or 2 or 7=>10,3 or 4 or 8=>11,_=>9}:pose switch{0=>12,1=>13,2 or 4=>14,3 or 5=>15,6 or 8=>16,_=>17};
+  return foot;
+ }
+ void SwordPose(Vector2 p,Duel d){
+  float u=U(main),first=d.Contact(0,main.Hits);
   var aim=main.HasAim?main.Aim:V(290,-152);
   bool guard=d.Key==37,far=form==1||d.Key==32;
-  float dx=guard?-42:far?29:Math.Clamp(aim.X-147,0,1900);
-  float pass=far?0:d.Pass*Ease((v-.94f)/.36f);
-  float lift=far?0:d.Lift*Pulse((v-.06f)/1.03f);
-  int beat=Math.Clamp((int)MathF.Round((u-first)*main.Duration/.115f),0,main.Hits-1);
-  float delta=(u-d.Contact(beat,main.Hits))*main.Duration;
-  float recoil=main.Hits>1?Pulse(delta/.115f)*37:0;
-  var foot=p+V((dx*inStep+pass-recoil)*back, -lift+(far||guard?0:Math.Clamp(aim.Y+166,-150,0)*inStep*back));
-  int pose=d.Poses[Math.Min(d.Poses.Length-1,(int)(v*.5f*d.Poses.Length))];
-  if(main.Hits>1&&u>=first&&v<1.2f)pose=delta<-.02f?3:beat%2==0?1:2;
-  int frame=form==0?pose:form==1?pose switch{1 or 2 or 7=>10,3 or 4 or 8=>11,_=>9}:pose switch{0=>12,1=>13,2 or 4=>14,3 or 5=>15,6 or 8=>16,_=>17};
+  var foot=p+SwordStep(d,form,u,main.Hits,aim,out int frame,out float v);
   if(v>.55f&&v<1.26f&&!far&&!guard)Draw(frame,foot-V(58,-8),310,.18f,false);
   Draw(frame,foot,310);
   var ink=new Color(main.Clip.Ink);
@@ -51,7 +87,7 @@ public sealed partial class Motion {
   for(int i=0;i<main.Hits;i++){
    float t=(u-d.Contact(i,main.Hits))*main.Duration;
    if(t<-.044f||t>.16f)continue;
-   var center=aim+V(0,i==0?0:i==1?-28:23);
+   var center=form==1||d.Key==32?aim+V(0,HitLevel(i)):SwordTarget(form,aim,i);
    float angle=d.Angle*(i%2==0?1:-1)+(i==2?-.75f:0);
    float opacity=1-Ease(t/.16f);
    var axis=Vector2.Right.Rotated(angle);

@@ -1,3 +1,4 @@
+param([switch]$NoMotionWrite)
 foreach($road in 0,1,2){
  $egg=$x.StartingRelics[0].ToMutable()
  $egg.Fate=$road;$egg.Vanguard=9;$egg.Scout=4;$egg.Captain=5;$egg.Recruits=6;$egg.Apostles=768;$egg.DawnShield=20
@@ -33,5 +34,7 @@ Assert-HawkTest ($clips.Count -eq 33) 'clips'
 $chase=@{}
 foreach($i in 0,7,12){foreach($h in 1..5){$chase["$i-$h"]=@(0..100|ForEach-Object {[WhiteHawk.Clips]::Chase($i,$h,$_ / 100.0)})}}
 $data=@{ascended=[WhiteHawk.Clips]::Ascended;clips=$clips;chase=$chase;sheets=[WhiteHawk.Frames]::Sheets;idle=[WhiteHawk.Clips]::Idle;areas=@([WhiteHawk.Frames]::Regions|ForEach-Object {,@($_.Position.X,$_.Position.Y,$_.Size.X,$_.Size.Y)})}
-$data|ConvertTo-Json -Depth 6 -Compress|Set-Content motion.json
+. ./knight-test.ps1
+$data['knight']=$knight
+if(!$NoMotionWrite){$data|ConvertTo-Json -Depth 6 -Compress|Set-Content motion.json}
 'PASS 3 routes, 36 hit counts, rearm, transfer, 12 layouts, 33 clips'

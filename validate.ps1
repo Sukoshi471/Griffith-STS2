@@ -1,3 +1,4 @@
+param([switch]$SkipMotionExport)
 . ./host.ps1
 
 function Assert-HawkTest($ok,$msg){if(!$ok){throw $msg}}
@@ -158,7 +159,7 @@ foreach($point in $types['MapPointType'].GetEnumValues()){foreach($room in $type
 }}
 'PASS 55 camp compositions, 6 pages, 5 event options, map eligibility'
 
-. ./motion-test.ps1
+. ./motion-test.ps1 -NoMotionWrite:$SkipMotionExport
 $closure=$types['PandorasBox'].GetNestedType('<>c',32)
 $test=$closure.GetMethods(62)|Where-Object {$_.Name -like '*AfterObtained*b*' -and $_.ReturnType -eq [bool]}|Select-Object -First 1
 $self=$closure.GetField('<>9',56).GetValue($null)
@@ -183,5 +184,8 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./upgrade-test.ps1
 . ./hints-test.ps1
 . ./ambush-test.ps1
+. ./auto-ambush-test.ps1
+. ./report-test.ps1
 . ./energy-test.ps1
 . ./feedback-test.ps1
+. ./warp-test.ps1
