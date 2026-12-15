@@ -17,8 +17,14 @@ func _init():
     printerr('FAILED: ',file)
     quit(2)
     return
+   if file.begins_with("card") and tex.get_size()!=Vector2(1000,760):
+    quit(5)
+    return
    count+=1
  print("Godot decoded ",count," textures")
- quit(0 if count==35 else 3)
+ quit(0 if count==141 else 3)
+
+
+
 
 

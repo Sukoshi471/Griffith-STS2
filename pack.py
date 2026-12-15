@@ -5,7 +5,7 @@ base=Path(__file__).resolve().parent
 files={}
 def save(name,b):
  b=b.convert("RGBA")
- buf=io.BytesIO();b.save(buf,format="WEBP",lossless=True,method=3)
+ buf=io.BytesIO();b.save(buf,format="WEBP",lossless=not name.startswith("card"),quality=94,method=3)
  data=buf.getvalue()
  files["Griffith/"+name+".ctex"]=struct.pack("<4s9IHHIII",b"GST2",1,*b.size,0,0xffffffff,0,0,0,2,*b.size,0,5,len(data))+data
 def tile(b,r):return b.crop(r)
@@ -23,8 +23,15 @@ save('hill',cells[7])
 last=Image.open(base/'art/final.png')
 new=[last.crop((x+4,y+4,x+832,y+466)) for y in (0,470) for x in (0,836)]
 portraits=cells[:15]+new[:2]+[cells[15]]+new[2:]
-for i,pic in enumerate(portraits):save('card'+str(i),pic)
+for i in range(92):
+ with Image.open(base/f"art/portraits/{i:02d}.png") as img:
+  assert img.size==(1000,760)
+  save("card"+str(i),img)
+for i in range(12):save('ally'+str(i),Image.open(base/f'art/shop/{i}.png'))
 save('sky',new[1])
+for key in ['hand']+['camp'+str(i) for i in range(15)]+['eclipse'+str(i) for i in range(6)]:
+ with Image.open(base/'art'/'story'/(key+'.png')) as im:
+  save(key,im)
 for i in range(3,6):
  for suffix in ['','_outline']:
   files[f'Griffith/boss{i}{suffix}.png.import']=f'[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="res://Griffith/boss{i}.ctex"\n'.encode()
@@ -80,3 +87,6 @@ with dst.open("rb") as f:
   if name.endswith('.ctex'):Image.open(io.BytesIO(data[56:])).load()
   f.seek(pos)
 print('Verified',count,'resources')
+
+
+

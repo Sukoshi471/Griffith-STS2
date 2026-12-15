@@ -4,7 +4,7 @@ public class SnowHill:CustomEventModel{
  public override bool IsAllowed(IRunState run)=>run.Players.All(p=>p.Character is Griffith&&!p.Relics.Any(r=>r is HawkFlag));
  public override L Localization=>new EventLoc("雪原的岔路",
   new EventPageLoc("INITIAL","篝火将熄，雪地上只剩下两行脚印。有人想离开鹰之团。你打算如何回应？",
-   new EventOptionLoc("STAY","举起军旗","获得鹰之团军旗。每场战斗初始羁绊增加2。"),
+   new EventOptionLoc("STAY","举起军旗","获得鹰之团军旗。每场战斗首回合额外抽一张牌。"),
    new EventOptionLoc("LEAVE","目送他离开","恢复18点生命。")),
   new EventPageLoc("FLAG","他们循着旗帜，回到你的身边。"),
   new EventPageLoc("SNOW","雪落在肩上。这一次，你没有追上去。"));
@@ -29,7 +29,10 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
    int Hit()=>entry.hit+cycles*(ArtId==3?3:2);
    async Task Perform(IReadOnlyList<Creature> targets){
     if(entry.shield>0)await CreatureCmd.GainBlock(Creature,entry.shield,ValueProp.Move,null,false);
-    if(entry.hit>0)await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);
+    if(entry.hit>0){
+     if(targets.Count==1)await DamageCmd.Attack(Hit()).FromMonster(this).Targeting(targets[0]).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
+     else await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);
+    }
     if(i==pattern.Length-1)cycles++;
    }
    var intents=new List<AbstractIntent>();
@@ -83,4 +86,6 @@ public class AbyssGate:EclipseBoss<GodHand>{
  protected override string Caption=>"神之手";protected override string Badge=>"boss5";
  public override bool IsValidForAct(ActModel a)=>a is Glory;
 }
+
+
 

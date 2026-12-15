@@ -29,7 +29,7 @@ using BaseLib.Patches.UI;
 namespace WhiteHawk;
 [ModInitializer(nameof(Init))]
 public static class Start {
- public static void Init(){Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.1 loaded");}
+ public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.5.1 loaded "+Practice.Names[Practice.Selected]);}
  static void Register<T>(string name) where T:RelicModel{
   var p=Art.Path(name);RelicImageOverridePatch.AddOverride<T>(new RelicIconData(p,p,p));}
 }
@@ -53,7 +53,7 @@ public static class Art {
  }
 }
 public class Griffith : CustomCharacterModel, ISceneConversions {
- public override L Localization=>new CharacterLoc("格里菲斯","格里菲斯","率领鹰之团，积累羁绊。以蚀换取力量，再于黎明重生。","他","他","他的","他的","白鹰","该前进了。","还有谁记得那座城？","命运尚未写定。","离城堡又近了一步。","鹰之团","格里菲斯的卡牌");
+ public override L Localization=>new CharacterLoc("格里菲斯","格里菲斯","格斯自动追击。在商店招募同伴。第二幕，亲手决定是否献祭。","他","他","他的","他的","白鹰","该前进了。","还有谁记得那座城？","命运尚未写定。","离城堡又近了一步。","鹰之团","格里菲斯的卡牌");
  public override Color NameColor=>new("b3d9ff");
  public override CharacterGender Gender=>CharacterGender.Masculine;
  public override int StartingHp=>74;
@@ -63,7 +63,7 @@ public class Griffith : CustomCharacterModel, ISceneConversions {
  static string F(string key)=>(string)AccessTools.Property(typeof(CharacterModel),key).GetValue(Host);
  public override PotionPoolModel PotionPool=>Host.PotionPool;
  public override List<string> GetArchitectAttackVfx()=>Host.GetArchitectAttackVfx();
- public override IEnumerable<CardModel> StartingDeck=>[ModelDb.Card<MiuraWingCut>(),ModelDb.Card<MiuraWingCut>(),ModelDb.Card<MiuraWingCut>(),ModelDb.Card<MiuraGuardLine>(),ModelDb.Card<MiuraGuardLine>(),ModelDb.Card<MiuraGuardLine>(),ModelDb.Card<MiuraMuster>(),ModelDb.Card<MiuraEclipse>(),ModelDb.Card<MiuraDawn>(),ModelDb.Card<MiuraReturn>()];
+ public override IEnumerable<CardModel> StartingDeck=>Practice.Deck(Practice.Selected);
  public override IReadOnlyList<RelicModel> StartingRelics=>[ModelDb.Relic<CrimsonEgg>()];
  void ISceneConversions.RegisterSceneConversions(){}
  public override NCreatureVisuals CreateCustomVisuals()=>Art.Actor(0);
@@ -75,7 +75,7 @@ public class Griffith : CustomCharacterModel, ISceneConversions {
  public override string CustomCharacterSelectBg=>"res://Griffith/selection.tscn";
  public override string CustomVisualPath=>F("VisualsPath");
  public override string CustomIconPath=>F("IconPath");
- public override Control CustomIcon=>new TextureRect{Texture=Art.Tex("icon"),CustomMinimumSize=new(68,68),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered};
+ public override Control CustomIcon=>new TextureRect{Texture=Art.Tex("icon"),CustomMinimumSize=new(46,46),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered};
  public override string CustomCharacterSelectTransitionPath=>Host.CharacterSelectTransitionPath;
  public override string CustomMerchantAnimPath=>Host.MerchantAnimPath;
  public override string CustomRestSiteAnimPath=>Host.RestSiteAnimPath;
@@ -93,6 +93,14 @@ public class FalconCards : CustomCardPoolModel {
  public override string EnergyColorName=>"ironclad";
 }
 public class FalconRelics : CustomRelicPoolModel { public override string EnergyColorName=>"ironclad"; }
+
+
+
+
+
+
+
+
 
 
 
