@@ -6,13 +6,15 @@
     "rarity": "Basic",
     "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。",
-    "normal": 8,
-    "plus": 12,
+    "effect": "剑技。造成{HawkValue}点伤害。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
       0,
       3,
-      11
+      11,
+      13,
+      15
     ]
   },
   {
@@ -22,14 +24,15 @@
     "rarity": "Basic",
     "cost": 1,
     "theme": "防守",
-    "effect": "获得{HawkValue}点格挡。",
-    "normal": 7,
-    "plus": 10,
+    "effect": "获得{HawkValue}点格挡。伏击：获得4点格挡。",
+    "normal": 5,
+    "plus": 8,
     "presets": [
       0,
       1,
       10,
-      11
+      11,
+      13
     ]
   },
   {
@@ -39,13 +42,15 @@
     "rarity": "Basic",
     "cost": 1,
     "theme": "过牌",
-    "effect": "抽{HawkValue}张牌，获得5点格挡。",
-    "normal": 2,
-    "plus": 3,
+    "effect": "获得{HawkValue}点格挡。调兵3（牌顶3张进弃牌堆，伏击可点击发动）。",
+    "normal": 5,
+    "plus": 8,
     "presets": [
       0,
       1,
-      11
+      11,
+      12,
+      14
     ]
   },
   {
@@ -55,14 +60,16 @@
     "rarity": "Basic",
     "cost": 1,
     "theme": "先锋",
-    "effect": "造成{HawkValue}点伤害。若本回合首攻追击已用，再追击一次。",
-    "normal": 10,
-    "plus": 14,
+    "effect": "剑技。造成{HawkValue}点伤害。接不同剑技时获得1能量。伏击：造成6点伤害。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
       0,
       1,
       10,
-      11
+      11,
+      13,
+      15
     ]
   },
   {
@@ -72,9 +79,9 @@
     "rarity": "Basic",
     "cost": 0,
     "theme": "过牌",
-    "effect": "抽{HawkValue}张牌。第二幕起额外获得1能量。消耗。",
-    "normal": 2,
-    "plus": 3,
+    "effect": "抽{HawkValue}张牌。可将一张手牌放到牌顶。消耗。",
+    "normal": 1,
+    "plus": 2,
     "presets": [
       0,
       3,
@@ -89,12 +96,14 @@
     "rarity": "Basic",
     "cost": 0,
     "theme": "先锋",
-    "effect": "抽{HawkValue}张牌。让先锋恢复本回合的首次追击。消耗。",
-    "normal": 1,
-    "plus": 2,
+    "effect": "调兵{HawkValue}。恢复先锋行动。消耗。",
+    "normal": 2,
+    "plus": 3,
     "presets": [
       0,
-      6
+      6,
+      12,
+      14
     ]
   },
   {
@@ -104,11 +113,13 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。若本回合已打过技能，施加2层易伤。",
-    "normal": 10,
-    "plus": 14,
+    "effect": "造成{HawkValue}点伤害。已打过技能时施加1易伤。伏击：施加1易伤。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
-      1
+      1,
+      12,
+      14
     ]
   },
   {
@@ -118,11 +129,13 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "防守",
-    "effect": "获得{HawkValue}点格挡。抽两张牌。",
-    "normal": 9,
-    "plus": 12,
+    "effect": "获得{HawkValue}点格挡。调兵2，抽1张。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
-      5
+      5,
+      12,
+      14
     ]
   },
   {
@@ -133,8 +146,8 @@
     "cost": 2,
     "theme": "协同",
     "effect": "造成{HawkValue}点伤害。全队额外行动一次。",
-    "normal": 16,
-    "plus": 22,
+    "normal": 10,
+    "plus": 14,
     "presets": [
       2,
       11
@@ -147,9 +160,9 @@
     "rarity": "Common",
     "cost": 0,
     "theme": "过牌",
-    "effect": "抽{HawkValue}张牌。获得1能量。消耗。",
-    "normal": 2,
-    "plus": 3,
+    "effect": "抽{HawkValue}张牌。本回合已有两人行动时获得1能量。消耗。",
+    "normal": 1,
+    "plus": 2,
     "presets": [
       3,
       7
@@ -176,11 +189,13 @@
     "rarity": "Common",
     "cost": 0,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。若先锋已行动，施加1层易伤。",
-    "normal": 7,
-    "plus": 10,
+    "effect": "剑技。造成{HawkValue}点伤害。接不同剑技时抽1张。",
+    "normal": 3,
+    "plus": 5,
     "presets": [
-      8
+      8,
+      13,
+      15
     ]
   },
   {
@@ -190,11 +205,13 @@
     "rarity": "Uncommon",
     "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。抽两张牌。",
-    "normal": 12,
-    "plus": 16,
+    "effect": "造成{HawkValue}点伤害。调兵3。",
+    "normal": 8,
+    "plus": 11,
     "presets": [
-      1
+      1,
+      12,
+      14
     ]
   },
   {
@@ -204,9 +221,9 @@
     "rarity": "Uncommon",
     "cost": 1,
     "theme": "防守",
-    "effect": "获得{HawkValue}点格挡。若已有同伴行动，抽一张牌。",
-    "normal": 10,
-    "plus": 14,
+    "effect": "获得{HawkValue}点格挡。已有同伴行动时抽1张。伏击：首位就绪同伴行动。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
       8
     ]
@@ -216,11 +233,11 @@
     "name": "破晓",
     "type": "Attack",
     "rarity": "Uncommon",
-    "cost": 2,
+    "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。获得2点力量。",
-    "normal": 22,
-    "plus": 29,
+    "effect": "造成{HawkValue}点伤害。获得1力量。消耗。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
       3
     ]
@@ -247,9 +264,9 @@
     "rarity": "Rare",
     "cost": 1,
     "theme": "过牌",
-    "effect": "抽{HawkValue}张牌。获得2能量。消耗。",
-    "normal": 4,
-    "plus": 5,
+    "effect": "抽{HawkValue}张牌。获得1能量。消耗。",
+    "normal": 3,
+    "plus": 4,
     "presets": [
       3
     ]
@@ -261,9 +278,9 @@
     "rarity": "Rare",
     "cost": 0,
     "theme": "过牌",
-    "effect": "抽{HawkValue}张牌。先锋额外追击一次。拒绝献祭后再获得2能量。消耗。",
-    "normal": 2,
-    "plus": 3,
+    "effect": "抽{HawkValue}张牌。先锋额外追击。拒绝献祭后获得1能量。消耗。",
+    "normal": 1,
+    "plus": 2,
     "presets": [
       6
     ]
@@ -290,8 +307,8 @@
     "cost": 2,
     "theme": "先锋",
     "effect": "造成{HawkValue}点伤害。先锋额外追击一次。费蒙特重置扭曲并指定落点。",
-    "normal": 26,
-    "plus": 34,
+    "normal": 16,
+    "plus": 22,
     "presets": [
       7
     ]
@@ -303,11 +320,12 @@
     "rarity": "Common",
     "cost": 0,
     "theme": "防守",
-    "effect": "获得{HawkValue}点格挡。抽1张牌，弃1张牌。消耗。",
-    "normal": 6,
-    "plus": 9,
+    "effect": "获得{HawkValue}点格挡。调兵2。消耗。",
+    "normal": 4,
+    "plus": 6,
     "presets": [
-      6
+      6,
+      15
     ]
   },
   {
@@ -329,7 +347,7 @@
     "name": "临阵换将",
     "type": "Skill",
     "rarity": "Uncommon",
-    "cost": 0,
+    "cost": 1,
     "theme": "过牌",
     "effect": "抽{HawkValue}张牌。重置全队的首次协同。消耗。",
     "normal": 2,
@@ -360,8 +378,8 @@
     "cost": 2,
     "theme": "协同",
     "effect": "造成{HawkValue}点伤害。全队额外行动一次，抽两张牌。消耗。",
-    "normal": 22,
-    "plus": 28,
+    "normal": 13,
+    "plus": 18,
     "presets": [
       2
     ]
@@ -388,7 +406,7 @@
     "rarity": "Token",
     "cost": 0,
     "theme": "协同",
-    "effect": "献出旧团，佐德接替格斯。每回合开始额外获得2点能量，从下一场战斗开始。每轮扭曲首次单体攻击，每战从牌顶选一张免费。献祭后可招募使徒。",
+    "effect": "献出旧团，佐德接替格斯。每回合开始额外获得1点能量，从下一场战斗开始。每轮扭曲首次单体攻击，每战从牌顶选一张免费。献祭后可招募使徒。",
     "normal": 0,
     "plus": 0,
     "presets": []
@@ -412,11 +430,12 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。若本回合已出击，抽2张牌。",
-    "normal": 11,
-    "plus": 14,
+    "effect": "剑技。造成{HawkValue}点伤害。接不同剑技时抽2张。",
+    "normal": 8,
+    "plus": 11,
     "presets": [
-      1
+      1,
+      13
     ]
   },
   {
@@ -426,11 +445,14 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。施加2层虚弱。若先锋已出手，再施加1层易伤。",
-    "normal": 9,
-    "plus": 13,
+    "effect": "剑技。造成{HawkValue}点伤害并施加1虚弱。伏击：施加1虚弱。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
-      9
+      9,
+      12,
+      13,
+      14
     ]
   },
   {
@@ -440,11 +462,13 @@
     "rarity": "Common",
     "cost": 0,
     "theme": "弃牌",
-    "effect": "造成{HawkValue}点伤害。抽1张牌，再弃1张牌。",
-    "normal": 5,
-    "plus": 8,
+    "effect": "剑技。造成{HawkValue}点伤害。抽1张牌，再弃1张牌。",
+    "normal": 3,
+    "plus": 5,
     "presets": [
-      4
+      4,
+      13,
+      15
     ]
   },
   {
@@ -454,9 +478,9 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害两次。若先锋已出手，改为三次。",
-    "normal": 5,
-    "plus": 7,
+    "effect": "剑技。造成{HawkValue}点伤害两次。若先锋已出手，改为三次。",
+    "normal": 4,
+    "plus": 5,
     "presets": [
       1
     ]
@@ -468,9 +492,9 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "群攻",
-    "effect": "对所有敌人造成{HawkValue}点伤害。若已打过技能，抽1张牌。",
-    "normal": 10,
-    "plus": 14,
+    "effect": "剑技。对所有敌人造成{HawkValue}点伤害。若已打过技能，抽1张牌。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
       9
     ]
@@ -496,11 +520,12 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "弃牌",
-    "effect": "获得{HawkValue}点格挡。弃1张牌，随后抽2张牌。",
-    "normal": 10,
-    "plus": 14,
+    "effect": "获得{HawkValue}点格挡。弃1张牌，调兵3。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
-      4
+      4,
+      15
     ]
   },
   {
@@ -510,11 +535,13 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "先锋",
-    "effect": "造成{HawkValue}点伤害。若击中易伤目标，先锋额外追击一次。",
-    "normal": 9,
-    "plus": 13,
+    "effect": "剑技。造成{HawkValue}点伤害。接不同剑技时施加1易伤。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
-      2
+      2,
+      13,
+      15
     ]
   },
   {
@@ -522,11 +549,11 @@
     "name": "营地轮值",
     "type": "Skill",
     "rarity": "Common",
-    "cost": 0,
+    "cost": 1,
     "theme": "防守",
-    "effect": "获得{HawkValue}点格挡。若已打过攻击，抽1张牌。",
-    "normal": 5,
-    "plus": 8,
+    "effect": "获得{HawkValue}点格挡。本回合打过攻击时抽1张。伏击：格挡6。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
       2,
       10
@@ -537,11 +564,11 @@
     "name": "斥候回报",
     "type": "Skill",
     "rarity": "Common",
-    "cost": 1,
+    "cost": 0,
     "theme": "选牌",
-    "effect": "抽{HawkValue}张牌。将一张手牌放至抽牌堆顶。",
+    "effect": "剑技。获得{HawkValue}点格挡。将一张手牌放至牌顶。",
     "normal": 3,
-    "plus": 4,
+    "plus": 5,
     "presets": [
       5
     ]
@@ -568,8 +595,8 @@
     "cost": 1,
     "theme": "防守",
     "effect": "获得{HawkValue}点格挡。若先锋还未出手，获得1层荆棘。",
-    "normal": 12,
-    "plus": 16,
+    "normal": 8,
+    "plus": 11,
     "presets": [
       3
     ]
@@ -599,7 +626,8 @@
     "normal": 2,
     "plus": 3,
     "presets": [
-      4
+      4,
+      15
     ]
   },
   {
@@ -653,8 +681,8 @@
     "cost": 2,
     "theme": "群攻",
     "effect": "对所有敌人造成{HawkValue}点伤害。若先锋已出手，再攻击全体一次。",
-    "normal": 16,
-    "plus": 22,
+    "normal": 10,
+    "plus": 13,
     "presets": [
       2
     ]
@@ -666,9 +694,9 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "弃牌",
-    "effect": "造成{HawkValue}点伤害。施加1层易伤。本回合弃过牌则再施加1层。",
-    "normal": 11,
-    "plus": 14,
+    "effect": "造成{HawkValue}点伤害并施加1易伤。伏击：对全体造成4点伤害。",
+    "normal": 6,
+    "plus": 9,
     "presets": [
       4
     ]
@@ -708,11 +736,13 @@
     "rarity": "Common",
     "cost": 1,
     "theme": "选牌",
-    "effect": "获得{HawkValue}点格挡。可将一张弃牌放到抽牌堆顶。",
-    "normal": 12,
-    "plus": 15,
+    "effect": "获得{HawkValue}点格挡。可将一张弃牌置顶，随后调兵2。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
-      5
+      5,
+      12,
+      14
     ]
   },
   {
@@ -720,9 +750,9 @@
     "name": "冲锋队长",
     "type": "Power",
     "rarity": "Uncommon",
-    "cost": 1,
+    "cost": 2,
     "theme": "先锋",
-    "effect": "每回合首次同伴行动后，抽{HawkValue}张牌。",
+    "effect": "每回合每名不同同伴首次行动时抽{HawkValue}张。",
     "normal": 1,
     "plus": 2,
     "presets": [
@@ -738,8 +768,8 @@
     "cost": 1,
     "theme": "成长",
     "effect": "每回合前两次同伴行动各获得{HawkValue}点格挡。",
-    "normal": 5,
-    "plus": 7,
+    "normal": 3,
+    "plus": 4,
     "presets": [
       2
     ]
@@ -752,8 +782,8 @@
     "cost": 1,
     "theme": "先锋",
     "effect": "格斯或佐德每段追击伤害增加{HawkValue}。立刻额外追击一次。",
-    "normal": 5,
-    "plus": 8,
+    "normal": 2,
+    "plus": 3,
     "presets": [
       3,
       11
@@ -781,24 +811,26 @@
     "cost": 1,
     "theme": "成长",
     "effect": "每次洗牌获得{HawkValue}点格挡。",
-    "normal": 8,
-    "plus": 12,
+    "normal": 4,
+    "plus": 6,
     "presets": [
       8
     ]
   },
   {
     "id": 55,
-    "name": "鹰之眼",
+    "name": "剑尖上的舞蹈",
     "type": "Power",
     "rarity": "Uncommon",
     "cost": 1,
     "theme": "成长",
-    "effect": "每回合开始时抽{HawkValue}张牌。",
+    "effect": "每回合首次连续打出3种不同剑技时，抽{HawkValue}张并获得1能量。",
     "normal": 1,
     "plus": 2,
     "presets": [
-      5
+      5,
+      13,
+      15
     ]
   },
   {
@@ -837,8 +869,8 @@
     "cost": 2,
     "theme": "先锋",
     "effect": "造成{HawkValue}点伤害4次。若同伴已行动，改为6次。",
-    "normal": 6,
-    "plus": 8,
+    "normal": 4,
+    "plus": 5,
     "presets": [
       9,
       11
@@ -880,8 +912,8 @@
     "cost": 1,
     "theme": "弃牌",
     "effect": "抽{HawkValue}张牌，弃1张牌。若先锋已行动，获得1能量。",
-    "normal": 3,
-    "plus": 4,
+    "normal": 2,
+    "plus": 3,
     "presets": [
       4
     ]
@@ -921,9 +953,9 @@
     "rarity": "Uncommon",
     "cost": 2,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。每名在队同伴追加一次5点伤害。",
-    "normal": 18,
-    "plus": 24,
+    "effect": "造成{HawkValue}点伤害。每名上阵同伴追加一次4点伤害。",
+    "normal": 10,
+    "plus": 14,
     "presets": [
       10
     ]
@@ -949,11 +981,13 @@
     "rarity": "Uncommon",
     "cost": 1,
     "theme": "弃牌",
-    "effect": "造成{HawkValue}点伤害。本回合每弃一张牌多攻击一次，最多追加四次。",
-    "normal": 7,
-    "plus": 9,
+    "effect": "造成{HawkValue}点伤害。调兵2。伏击：造成9点伤害。",
+    "normal": 8,
+    "plus": 11,
     "presets": [
-      4
+      4,
+      12,
+      14
     ]
   },
   {
@@ -977,11 +1011,12 @@
     "rarity": "Uncommon",
     "cost": 1,
     "theme": "选牌",
-    "effect": "造成{HawkValue}点伤害。若本回合未打过技能，从弃牌堆取回一张技能。",
-    "normal": 13,
-    "plus": 17,
+    "effect": "剑技。造成{HawkValue}点伤害。接不同剑技时，拿回最近弃入弃牌堆的另一种剑技。",
+    "normal": 8,
+    "plus": 11,
     "presets": [
-      6
+      6,
+      13
     ]
   },
   {
@@ -992,8 +1027,8 @@
     "cost": 1,
     "theme": "防守",
     "effect": "获得{HawkValue}点格挡。每有一名已行动的同伴抽1张牌。",
-    "normal": 12,
-    "plus": 16,
+    "normal": 8,
+    "plus": 11,
     "presets": [
       6
     ]
@@ -1009,7 +1044,8 @@
     "normal": 2,
     "plus": 3,
     "presets": [
-      4
+      4,
+      15
     ]
   },
   {
@@ -1019,9 +1055,9 @@
     "rarity": "Uncommon",
     "cost": 0,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害。若本回合出击过，改为三次。",
-    "normal": 5,
-    "plus": 6,
+    "effect": "造成{HawkValue}点伤害。若本回合出击过，改为三次。伏击：抽1张。",
+    "normal": 3,
+    "plus": 4,
     "presets": [
       8
     ]
@@ -1034,8 +1070,8 @@
     "cost": 1,
     "theme": "协同",
     "effect": "下回合获得{HawkValue}点能量。抽2张牌。消耗。",
-    "normal": 2,
-    "plus": 3,
+    "normal": 1,
+    "plus": 2,
     "presets": [
       5
     ]
@@ -1047,12 +1083,14 @@
     "rarity": "Uncommon",
     "cost": 1,
     "theme": "选牌",
-    "effect": "获得{HawkValue}点格挡。从弃牌堆取回一张攻击并保留一回合。",
-    "normal": 9,
-    "plus": 13,
+    "effect": "获得{HawkValue}点格挡。从弃牌堆取回一张攻击并保留。伏击：格挡8。",
+    "normal": 7,
+    "plus": 10,
     "presets": [
       2,
-      10
+      10,
+      12,
+      14
     ]
   },
   {
@@ -1090,9 +1128,9 @@
     "rarity": "Rare",
     "cost": 2,
     "theme": "先锋",
-    "effect": "获得{HawkValue}点力量。先锋每次追击多打1段。每回合第二张攻击再触发一次追击。",
-    "normal": 3,
-    "plus": 5,
+    "effect": "获得{HawkValue}力量。先锋追击多打1段，每回合第3张攻击再追击一次。",
+    "normal": 1,
+    "plus": 2,
     "presets": [
       3,
       11
@@ -1132,9 +1170,9 @@
     "name": "命运的螺旋",
     "type": "Power",
     "rarity": "Rare",
-    "cost": 2,
+    "cost": 1,
     "theme": "成长",
-    "effect": "每回合首次洗牌获得{HawkValue}能量。每次洗牌获得1点力量。",
+    "effect": "每回合首次洗牌获得{HawkValue}能量和1力量。",
     "normal": 1,
     "plus": 2,
     "presets": [
@@ -1149,8 +1187,8 @@
     "cost": 2,
     "theme": "先锋",
     "effect": "每次先锋追击后，获得{HawkValue}点格挡。",
-    "normal": 5,
-    "plus": 8,
+    "normal": 3,
+    "plus": 5,
     "presets": [
       6
     ]
@@ -1191,8 +1229,8 @@
     "cost": 2,
     "theme": "消耗",
     "effect": "造成{HawkValue}点伤害。本场每真正消耗一张牌额外攻击一次，最多追加八次。",
-    "normal": 7,
-    "plus": 9,
+    "normal": 5,
+    "plus": 7,
     "presets": [
       7
     ]
@@ -1219,8 +1257,8 @@
     "cost": 2,
     "theme": "防守",
     "effect": "获得{HawkValue}点格挡。获得1层缓冲，抽2张牌。消耗。",
-    "normal": 20,
-    "plus": 25,
+    "normal": 14,
+    "plus": 18,
     "presets": [
       3
     ]
@@ -1228,15 +1266,17 @@
   {
     "id": 86,
     "name": "多尔多雷攻略战",
-    "type": "Attack",
+    "type": "Power",
     "rarity": "Rare",
-    "cost": 3,
-    "theme": "群攻",
-    "effect": "对所有敌人造成{HawkValue}点伤害。全队额外行动一次。消耗。",
-    "normal": 30,
-    "plus": 38,
+    "cost": 1,
+    "theme": "伏击",
+    "effect": "每回合首次发动伏击时抽{HawkValue}张并获得1能量。",
+    "normal": 1,
+    "plus": 2,
     "presets": [
-      2
+      2,
+      12,
+      14
     ]
   },
   {
@@ -1244,11 +1284,11 @@
     "name": "离别的清晨",
     "type": "Skill",
     "rarity": "Rare",
-    "cost": 0,
+    "cost": 1,
     "theme": "选牌",
     "effect": "抽{HawkValue}张牌。本回合下一次打出这些新牌各免能量。消耗。",
-    "normal": 3,
-    "plus": 4,
+    "normal": 2,
+    "plus": 3,
     "presets": [
       6
     ]
@@ -1261,8 +1301,8 @@
     "cost": 2,
     "theme": "协同",
     "effect": "获得{HawkValue}点力量与敏捷。蚀后再获得1层缓冲。消耗。",
-    "normal": 3,
-    "plus": 4,
+    "normal": 2,
+    "plus": 3,
     "presets": [
       9
     ]
@@ -1274,9 +1314,9 @@
     "rarity": "Rare",
     "cost": 2,
     "theme": "协同",
-    "effect": "造成{HawkValue}点伤害两次。若本回合没有同伴出手，改为三次。",
-    "normal": 15,
-    "plus": 20,
+    "effect": "剑技。造成{HawkValue}点伤害两次。若本回合没有同伴出手，改为三次。",
+    "normal": 10,
+    "plus": 13,
     "presets": [
       9
     ]
@@ -1303,8 +1343,8 @@
     "cost": 3,
     "theme": "群攻",
     "effect": "对所有敌人造成{HawkValue}点伤害。获得2能量。费蒙特重置扭曲，其他路线让先锋额外追击一次。消耗。",
-    "normal": 30,
-    "plus": 38,
+    "normal": 22,
+    "plus": 28,
     "presets": [
       5
     ]

@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>白鹰 · 演出预览</title>
+<style>
+*{box-sizing:border-box}body{background:#101215;color:#f2dfc1;font:16px/1.6 system-ui;width:min(1100px,94%);margin:40px auto 8vh}h1,h2{font-family:serif;font-weight:400;margin:10px 0}small{color:#dcb274;letter-spacing:3px}section{padding:18px 0;border-top:1px solid #594634;margin-top:22px}button,select{padding:8px 15px;margin:3px 6px 3px 0;border:1px solid #675236;color:inherit;font:inherit;background:#22252a;border-radius:5px;cursor:pointer}button[aria-pressed=true],button:hover{color:#211d1a;background:#d8b77e}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.cell{position:relative;text-align:center;background:radial-gradient(ellipse at 50% 82%,#725543,#342e30 42%,#20212a 74%);border:1px solid #544637;border-radius:10px;overflow:hidden}.cell img.main,.cell canvas{width:100%;display:block}.cell .head{width:20%;position:absolute;left:4%;top:4%;background:#14191e;border-radius:12px;padding:3px}.cell strong{display:block;padding:8px;background:#1e1f23;font-weight:400}#stage{position:relative;aspect-ratio:1.85;background-size:cover;background-position:center;margin-top:18px;container-type:inline-size}#plate{position:absolute;outline:1px solid #c6a272;box-shadow:0 0 12px #000}article{position:absolute;left:49%;top:18%;width:41%;text-align:center;color:#ffeecf;font-size:1.42cqw;white-space:pre-line}article h2{font-size:2.2cqw}p{color:#b7aa98}#sounds>div{display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid #35343a;padding:5px}b{width:125px}.bar{display:flex;align-items:center;flex-wrap:wrap}#stage:before{content:"";position:absolute;inset:0;background:#0b090ad6}#option{border:1px solid #87908c;background:#1d343bcf;padding:1cqw;margin:2cqw 0}.cell canvas{display:none} @media(max-width:680px){.trio{gap:3px}button,b{font-size:13px;padding:6px}b{width:100%}}
+</style>
+<small>GRIFFITH　/　0.7.1</small><h1>白鹰 · 演出预览</h1>
+<p>图像与声音取自测试包。以下为网页模拟，游戏中会沿用原生场景与交互。</p>
+<section><div class=bar><button id=shop>商店待机</button><button id=end>建筑师 · 终局重播</button></div><div class=trio id=cast></div></section>
+<section><h2>使徒拟音</h2><div id=sounds></div></section>
+<section><h2>事件画幅</h2><div class=bar><select id=ratio><option value="1.85">3658 × 1978</option><option value="1.77777778">1920 × 1080</option><option value="1.33333333">1280 × 960</option><option value="2.37037">2560 × 1080</option></select><div id=pages></div></div>
+<div id=stage><img id=plate><article><h2 id=title></h2><div id=copy></div><div id=option></div></article></div></section>
+<script>
+const data=ASSETS,boxes=FALLBOX,texts=STORY,$=id=>document.getElementById(id),fall=new Image();fall.src=data.anim_fall;
+let mode=false,time=0,step=-1;
+['白鹰','费蒙特','光之鹰'].forEach((name,i)=>{$('cast').insertAdjacentHTML('beforeend','<div class=cell><img class=main><canvas width=512 height=512></canvas><img class=head><strong>'+name+'</strong></div>');document.querySelectorAll('.head')[i].src=data['icon'+(i||'')]});
+const cells=[...document.querySelectorAll('.cell')];
+function show(b){mode=b;time=performance.now();step=-1;for(let c of cells){c.querySelector('.main').style.display=b?'none':'block';c.querySelector('canvas').style.display=b?'block':'none'}$('shop').setAttribute('aria-pressed',!b);$('end').setAttribute('aria-pressed',b)}
+$('shop').onclick=()=>show(false);$('end').onclick=()=>show(true);show(false);
+function frame(now){let t=Math.max(0,(now-time)/1000),u=t%4.23,k=u<1.8?0:u<2.65?1:u<3.77?2:1;
+if(mode&&fall.complete)cells.forEach((c,i)=>{let g=c.querySelector('canvas').getContext('2d'),[x,y,w,h]=boxes[i*3+(t<.18?0:t<.5?1:2)];g.clearRect(0,0,512,512);g.globalAlpha=i===1?Math.max(0,Math.min(1,(1.29-t)/.61)):1;g.drawImage(fall,x,y,w,h,256-w*.5,480-h,w,h)});
+else if(k!==step){cells.forEach((c,i)=>c.querySelector('.main').src=data['stall'+(3*i+k)]);step=k}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+let a=new Audio();a.volume=.52;
+function btn(parent,name,cb){let b=document.createElement('button');b.textContent=name;b.onclick=cb;parent.append(b);return b}
+['佐德','古伦贝尔德','洛克斯','欧文','罗刹'].forEach((n,i)=>{let row=document.createElement('div');row.innerHTML='<b>'+n+'</b>';$('sounds').append(row);[0,2,1].forEach(k=>btn(row,['人形出手','真身出手','解放'][k],e=>{a.pause();a.src=data['Apostle'+(7+i)+'_'+k];a.play();document.querySelectorAll('#sounds button').forEach(b=>b.setAttribute('aria-pressed',b===e.target))}))});
+let page=2;
+function display(i){page=i;let pic=data[i===6?'hill':'eclipse'+i],r=+$('ratio').value,stage=$('stage'),im=$('plate');stage.style.aspectRatio=r;stage.style.backgroundImage='url('+pic+')';im.onload=()=>{const w=Math.min(.425,.61*im.naturalWidth/im.naturalHeight/r),h=w*r*im.naturalHeight/im.naturalWidth;Object.assign(im.style,{width:100*w+'%',left:100*(.241-w/2)+'%',top:100*(.483-h/2)+'%'})};im.src=pic;
+$('title').textContent=i===6?'雪原的岔路':'蚀';$('copy').textContent=texts[i].split(String.fromCharCode(92)+'n').join(String.fromCharCode(10));$('option').textContent=['听','抬头','回头','献祭　／　拒绝','继续','继续','举起军旗　／　目送他离开'][i];document.querySelectorAll('#pages button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
+;['哭泣','日蚀','神之手','抉择','献祭','拒绝','雪原'].forEach((n,i)=>btn($('pages'),n,()=>display(i)));$('ratio').onchange=()=>display(page);display(page)
+</script></html>

@@ -9,41 +9,49 @@ public static class Recruit {
   var ui=__instance;
   var player=ui.Inventory?.Player;
   var egg=player?.Relics.OfType<CrimsonEgg>().FirstOrDefault();
-  if(egg==null||player.RunState.Players.Count!=1||Test()||ui.HasNode("FalconHire"))return;
-  var toggle=new Button{Name="FalconHire",Text="鹰之团 · 招募",Position=new(28,138),CustomMinimumSize=new(190,54)};
+  if(egg==null||player.RunState.Players.Count!=1||MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn||ui.HasNode("FalconHire"))return;
+  var toggle=new Button{Name="FalconHire",Text="鹰之团 · 编队",Position=new(28,138),CustomMinimumSize=new(190,54)};
   ui.AddChild(toggle);
   var box=new PanelContainer{Name="FalconRoster",Visible=false,Position=new(225,145)};
   ui.AddChild(box);
   var col=new VBoxContainer();box.AddChild(col);
   var title=new Label();col.AddChild(title);
   var buttons=new List<(int id,Button button)>();
-  bool busy=false;
-  bool permitted(int id)=>!busy&&Flight.CanHire(egg.Dark,egg.Team,id,player.Gold);
+  bool busy=false;int pending=-1;
   void redraw(){
-   title.Text=$"  {(egg.Dark?"新生鹰之团":"鹰之团")}   {egg.TeamCount}/3   金币 {player.Gold}   本局固定入队  ";
+   title.Text=$"  {(egg.Dark?"新生鹰之团":"鹰之团")}   上阵 {egg.TeamCount}/3   金币 {player.Gold}   "+
+    (pending>=0?"选择由 "+Flight.Names[pending]+" 替换谁":"点击上阵或退至后备 · 满员时新兵进入后备");
    foreach(var (i,b) in buttons){
-    b.Disabled=!permitted(i);
-    b.Text=Flight.Names[i]+"  ·  "+Flight.Traits[i]+"   "+(egg.Has(i)?"已加入":Flight.Cost(i)+" 金");
+    bool active=egg.Has(i),owned=egg.Owns(i);
+    b.Disabled=busy||(pending>=0?!active&&i!=pending:owned?active&&egg.TeamCount==1:!Flight.CanHire(egg.Dark,egg.Owned,i,player.Gold));
+    string state=i==pending?"取消":pending>=0&&active?"替换":active?"上阵中":owned?"后备":Flight.Cost(i)+" 金";
+    b.Text=$"【{state}】 {Flight.Names[i]}   {Flight.Traits[i]}";
+    b.Modulate=active?new Color("ffdf9f"):Colors.White;
    }
   }
-  for(int j=egg.Dark?8:1;j<(egg.Dark?12:7);j++){
+  for(int j=egg.Dark?7:0;j<(egg.Dark?12:7);j++){
    int id=j;
-   var b=new Button{CustomMinimumSize=new(590,85),Icon=Art.Tex("ally"+id),ExpandIcon=true,Alignment=HorizontalAlignment.Left};
+   var b=new Button{CustomMinimumSize=new(730,69),Icon=Art.Tex("ally"+id),ExpandIcon=true,Alignment=HorizontalAlignment.Left};
+   b.AddThemeConstantOverride("icon_max_width",60);
+   b.TooltipText=Flight.Hint(id);
    buttons.Add((id,b));col.AddChild(b);
    b.Pressed+=async ()=>{
-    if(!permitted(id))return;
-    busy=true;redraw();
-    try{
-     await PlayerCmd.LoseGold(Flight.Cost(id),player,GoldLossType.Spent);
-     if(egg.Dark)egg.Apostles|=1<<id;else egg.Recruits|=1<<id;
-     egg.UpdateTeam();
-    }catch(Exception ex){GD.PushError(ex.ToString());}
-    finally{busy=false;if(GodotObject.IsInstanceValid(box))redraw();}
+    if(busy)return;
+    if(pending>=0){if(id!=pending)egg.Change(pending,id);pending=-1;}
+    else if(egg.Owns(id)){
+     if(!egg.Has(id)&&egg.TeamCount==3)pending=id;else egg.Change(id);
+    }else{
+     if(!Flight.CanHire(egg.Dark,egg.Owned,id,player.Gold))return;
+     busy=true;redraw();
+     try{await PlayerCmd.LoseGold(Flight.Cost(id),player,GoldLossType.Spent);egg.Hire(id);}
+     catch(Exception ex){GD.PushError(ex.ToString());}
+     finally{busy=false;}
+    }
+    egg.UpdateTeam();if(GodotObject.IsInstanceValid(box))redraw();
    };
   }
   var close=new Button{Text="返回商店"};col.AddChild(close);
   close.Pressed+=()=>box.Hide();
-  toggle.Pressed+=()=>{redraw();box.Visible=!box.Visible;box.MoveToFront();};
+  toggle.Pressed+=()=>{pending=-1;redraw();box.Visible=!box.Visible;box.MoveToFront();};
  }
- static bool Test()=>MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn;
 }

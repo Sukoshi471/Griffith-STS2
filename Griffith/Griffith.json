@@ -2,8 +2,8 @@
   "id": "Griffith",
   "name": "白鹰 · Griffith",
   "author": "Project MIURA",
-  "description": "鹰之团 | 自动协同、商店招募与蚀的抉择。含专属卡池、遗物、事件、三场首领遭遇。",
-  "version": "0.5.1",
+  "description": "鹰之团 | 商店编队、伏击、剑技与使徒真身。含专属卡池、遗物、事件、三场首领遭遇。",
+  "version": "0.7.1",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,
@@ -15,6 +15,8 @@
   ],
   "min_game_version": "0.115.0"
 }
+
+
 
 
 

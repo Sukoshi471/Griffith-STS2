@@ -3,7 +3,7 @@
 function Assert-HawkTest($ok,$msg){if(!$ok){throw $msg}}
 Assert-HawkTest ($x.StartingDeck.Count -eq 10) 'start size'
 Assert-HawkTest ($x.CardPool.AllCards.Count -eq 92) 'pool size'
-Assert-HawkTest (@($x.RelicPool.AllRelics).Count -eq 4) 'relic count'
+Assert-HawkTest (@($x.RelicPool.AllRelics).Count -eq 5) 'relic count'
 Assert-HawkTest (@($game.GetExportedTypes()|Where-Object {$_.Name -in $all.Name}).Count -eq 0) 'name collision'
 $reg=$types['CustomContentDictionary']
 foreach($pair in @(@('CustomEncounters',3),@('SharedCustomEvents',2),@('CustomCharacters',1))){Assert-HawkTest ($reg.GetField($pair[0],58).GetValue($null).Count -eq $pair[1]) $pair[0]}
@@ -51,14 +51,14 @@ foreach($i in 0..11){foreach($dark in $false,$true){foreach($gold in 64,65,84,85
  Assert-HawkTest ([WhiteHawk.Flight]::CanHire($dark,$mask,$i,$gold) -eq $want) 'hire'
  Assert-HawkTest (-not [WhiteHawk.Flight]::CanHire($dark,($mask -bor (1 -shl $i)),$i,$gold)) 'duplicate'
 }}}
-Assert-HawkTest (-not [WhiteHawk.Flight]::CanHire($false,7,4,100)) 'team cap'
+Assert-HawkTest ([WhiteHawk.Flight]::CanHire($false,7,4,100)) 'team cap'
 foreach($i in 0..8){
  $rank=[WhiteHawk.Flight]::Rank($i)
  $base=[WhiteHawk.Flight]::Strike($rank,$false,0)*[WhiteHawk.Flight]::Hits($rank,$false,0)
  $equip=([WhiteHawk.Flight]::Strike($rank,$false,5)+3)*[WhiteHawk.Flight]::Hits($rank,$false,3)
  $full=([WhiteHawk.Flight]::Strike($rank,$false,8)+5)*[WhiteHawk.Flight]::Hits($rank,$false,5)
  $j=[int]($i -ge 3)+[int]($i -ge 7)
- Assert-HawkTest ($base -eq @(12,16,21)[$j] -and $equip -eq @(40,48,60)[$j] -and $full -eq @(50,63,80)[$j]) 'strike'
+ Assert-HawkTest ($base -eq @(4,5,6)[$j] -and $equip -eq @(24,26,33)[$j] -and $full -eq @(34,36,48)[$j]) 'strike'
  "$i orders: $base / $equip / $full"
 }
 $e.Recruits=6
@@ -78,7 +78,7 @@ foreach($act in 0..2){foreach($floor in 1..16){foreach($hp in 1..74){
 $models=$x.CardPool.AllCards|Sort-Object Key
 Assert-HawkTest (($models.Key|Sort-Object -Unique).Count -eq 92) 'duplicate key'
 Assert-HawkTest (($models.Label|Sort-Object -Unique).Count -eq 92) 'duplicate title'
-$coverage=foreach($i in 0..11){
+$coverage=foreach($i in 0..15){
  $deck=[WhiteHawk.Practice]::Deck($i)
  Assert-HawkTest ($deck.Length -eq 10) 'preset size'
  Assert-HawkTest (@($deck|Where-Object Rarity -eq Token).Count -eq 0) 'token leak'
@@ -102,10 +102,10 @@ $rows=foreach($card in $models){
   $e.ResetBattle()
   Assert-HawkTest ($buff.Invoke($e,@($k)) -eq 0) 'power leak'
  }
- [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=$card.EnergyCost.Canonical;theme=$card.Theme;effect=$card.Text;normal=$low;plus=$up.DynamicVars['HawkValue'].IntValue;presets=@(foreach($i in 0..11){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
+ [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=$card.EnergyCost.Canonical;theme=$card.Theme;effect=$card.Text;normal=$low;plus=$up.DynamicVars['HawkValue'].IntValue;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
 }
 $rows |Where-Object {$_ -is [System.Collections.IDictionary]}|ConvertTo-Json -Depth 5 |Set-Content deck.json
-'PASS 12 decks, all 90 playable cards covered, powers reset, catalog exported'
+'PASS 16 decks, all 90 playable cards covered, powers reset, catalog exported'
 
 
 foreach($route in 0,1,2){
@@ -115,7 +115,7 @@ foreach($route in 0,1,2){
   foreach($battle in 1..2){
    $e.ResetBattle()
    foreach($turn in 1..4){
-    $expected=if($route -ne 1){0}elseif($turn -eq 1 -and $v -ge 3){3}else{2}
+    $expected=if($route -ne 1){0}elseif($turn -eq 1 -and $v -ge 3){2}else{1}
     Assert-HawkTest ($e.SacrificeEnergy(($turn -eq 1)) -eq $expected) "energy $route $v $battle $turn"
    }
   }
@@ -125,9 +125,9 @@ $e.Fate=0
 $e.Vanguard=7
 Assert-HawkTest ($e.SacrificeEnergy($true) -eq 0) 'before sacrifice'
 $e.Fate=1
-Assert-HawkTest ($e.SacrificeEnergy($false) -eq 2) 'mid-battle sacrifice'
+Assert-HawkTest ($e.SacrificeEnergy($false) -eq 1) 'mid-battle sacrifice'
 $e.ResetBattle()
-Assert-HawkTest ($e.SacrificeEnergy($true) -eq 3) 'following battle'
+Assert-HawkTest ($e.SacrificeEnergy($true) -eq 2) 'following battle'
 'PASS 99 sacrifice energy cases'
 
 $black=[MegaCrit.Sts2.Core.Models.ModelDb]::Event[WhiteHawk.BlackSun]()
@@ -157,3 +157,24 @@ foreach($point in $types['MapPointType'].GetEnumValues()){foreach($room in $type
  Assert-HawkTest ([WhiteHawk.EclipseRoomPatch]::Eligible($point,$room) -eq $want) 'protected room'
 }}
 'PASS 55 camp compositions, 6 pages, 5 event options, map eligibility'
+
+. ./motion-test.ps1
+$closure=$types['PandorasBox'].GetNestedType('<>c',32)
+$test=$closure.GetMethods(62)|Where-Object {$_.Name -like '*AfterObtained*b*' -and $_.ReturnType -eq [bool]}|Select-Object -First 1
+$self=$closure.GetField('<>9',56).GetValue($null)
+function Test-HawkPandora($card){$test.Invoke($self,@($card.PSObject.BaseObject))}
+$start=@($x.StartingDeck|ForEach-Object {$_.ToMutable()})
+foreach($card in $x.CardPool.AllCards){
+ $mutable=$card.ToMutable()
+ Assert-HawkTest ((Test-HawkPandora $mutable) -eq ($mutable.Key -in 0,1)) "Pandora $($card.Label)"
+}
+foreach($card in $start){$card.GetType().GetMethod('UpgradeInternal',52).Invoke($card,@($false))}
+foreach($a in 0..3){foreach($b in 0..3){
+ $deck=@($start|Where-Object Key -eq 0|Select-Object -First $a)+@($start|Where-Object Key -eq 1|Select-Object -First $b)+@($start|Where-Object Key -gt 1)
+ $got=@($deck|Where-Object {Test-HawkPandora $_})
+ Assert-HawkTest ($got.Count -eq ($a+$b) -and @($got|Where-Object {$_.Tags -contains 'Strike'}).Count -eq $a -and @($got|Where-Object {$_.Tags -contains 'Defend'}).Count -eq $b) 'starter transformation'
+}}
+'PASS PandorasBox native filter, 92 cards, 16 upgraded and trimmed decks'
+
+. ./campaign-test.ps1
+. ./scene-test.ps1

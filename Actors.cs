@@ -29,7 +29,7 @@ using BaseLib.Patches.UI;
 namespace WhiteHawk;
 [ModInitializer(nameof(Init))]
 public static class Start {
- public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.5.1 loaded "+Practice.Names[Practice.Selected]);}
+ public static void Init(){Practice.Load();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(EventArt),typeof(Camp),typeof(EclipseRoomPatch)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] 0.7.1 loaded "+Practice.Names[Practice.Selected]);}
  static void Register<T>(string name) where T:RelicModel{
   var p=Art.Path(name);RelicImageOverridePatch.AddOverride<T>(new RelicIconData(p,p,p));}
 }
@@ -40,7 +40,7 @@ public static class Art {
   var v=new NCreatureVisuals{Name="GriffithActor"};
   void Add(Node c,string name){c.Name=name;v.AddChild(c);c.Owner=v;c.UniqueNameInOwner=true;}
   float height=i<3?310:380;
-  var body=new Sprite2D();Add(body,"Visuals");Set(body,i,height);
+  var body=new Sprite2D();Add(body,"Visuals");Set(body,i,height);Motion.Mount(body,i);
   Add(new Control{Position=new(-height*.39f,-height),Size=new(height*.78f,height),MouseFilter=Control.MouseFilterEnum.Ignore},"Bounds");
   Add(new Marker2D{Position=new(0,-height-34)},"IntentPos");
   Add(new Marker2D{Position=new(0,-height*.55f)},"CenterPos");
@@ -49,11 +49,11 @@ public static class Art {
  }
  public static void Set(Sprite2D body,int i,float h=310){
   var t=Tex("body"+i);if(t==null)return;
-  body.Texture=t;body.Scale=Vector2.One*h/t.GetHeight();body.Position=new(0,-h*.5f);
+  body.Texture=t;body.Scale=Vector2.One*h/t.GetHeight();body.Position=new(0,-h*.5f);Motion.Form(body,i);
  }
 }
 public class Griffith : CustomCharacterModel, ISceneConversions {
- public override L Localization=>new CharacterLoc("格里菲斯","格里菲斯","格斯自动追击。在商店招募同伴。第二幕，亲手决定是否献祭。","他","他","他的","他的","白鹰","该前进了。","还有谁记得那座城？","命运尚未写定。","离城堡又近了一步。","鹰之团","格里菲斯的卡牌");
+ public override L Localization=>new CharacterLoc("格里菲斯","格里菲斯","连打两张攻击，格斯追击。调兵将牌顶送入弃牌堆，点击伏击免费发动。在商店招募同伴。第二幕，亲手决定是否献祭。","他","他","他的","他的","白鹰","该前进了。","还有谁记得那座城？","命运尚未写定。","离城堡又近了一步。","鹰之团","格里菲斯的卡牌");
  public override Color NameColor=>new("b3d9ff");
  public override CharacterGender Gender=>CharacterGender.Masculine;
  public override int StartingHp=>74;
@@ -74,10 +74,10 @@ public class Griffith : CustomCharacterModel, ISceneConversions {
  public override string CustomMapMarkerPath=>Art.Path("icon");
  public override string CustomCharacterSelectBg=>"res://Griffith/selection.tscn";
  public override string CustomVisualPath=>F("VisualsPath");
- public override string CustomIconPath=>F("IconPath");
- public override Control CustomIcon=>new TextureRect{Texture=Art.Tex("icon"),CustomMinimumSize=new(46,46),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered};
+ public override string CustomIconPath=>"res://Griffith/head.tscn";
+ public override Control CustomIcon=>Identity.Portrait();
  public override string CustomCharacterSelectTransitionPath=>Host.CharacterSelectTransitionPath;
- public override string CustomMerchantAnimPath=>Host.MerchantAnimPath;
+ public override string CustomMerchantAnimPath=>"res://Griffith/merchant.tscn";
  public override string CustomRestSiteAnimPath=>Host.RestSiteAnimPath;
  public override string CustomEnergyCounterPath=>Host.EnergyCounterPath;
  public override string CustomTrailPath=>Host.TrailPath;
@@ -93,6 +93,11 @@ public class FalconCards : CustomCardPoolModel {
  public override string EnergyColorName=>"ironclad";
 }
 public class FalconRelics : CustomRelicPoolModel { public override string EnergyColorName=>"ironclad"; }
+
+
+
+
+
 
 
 

@@ -10,7 +10,7 @@ public partial class CrimsonEgg {
  public int Skills {get;private set;}
  public int Attacks {get;private set;}
  public bool Dark=>Route==Road.Femto;
- public int Team=>Dark?(128|Apostles):(1|Recruits);
+ HashSet<string> names=new();
  public int TeamCount=>Flight.Count(Team);
  public int Active=>Flight.Count(acted);
  public bool Has(int id)=>(Team&(1<<id))!=0;
@@ -19,9 +19,9 @@ public partial class CrimsonEgg {
  public void Rearm(bool all=false){spent=all?0:spent&~(1<<Lead(0));Refresh();}
  public void NewTurn(){
   spent=acted=manual=Sorties=Drops=Attacks=Skills=0;
-  firstBurn=firstShuffle=true;
+  firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
  }
- void NewBattle(){active=new int[92];Burned=0;NewTurn();}
+ void NewBattle(){active=new int[92];Burned=0;BeginStrategy();NewTurn();}
  int Buff(int id)=>active?[id]??0;
  public void Learn(int id,int n){active[id]+=n;Refresh();}
  async Task Armor(int n,CardPlay play=null){
@@ -33,16 +33,20 @@ public partial class CrimsonEgg {
  async Task OnOrders(PlayerChoiceContext ctx){
   await Power(ctx,Buff(81));
   if(Buff(81)>0)await PowerCmd.Apply<DexterityPower>(ctx,Owner.Creature,Buff(81),Owner.Creature,null);
-  if(Buff(55)>0)await CardPileCmd.Draw(ctx,Buff(55),Owner,false);
+
  }
  public override async Task AfterCardDiscarded(PlayerChoiceContext ctx,CardModel card){
   if(card.Owner!=Owner||active==null)return;
   if(++Drops==1&&Buff(53)>0)await CardPileCmd.Draw(ctx,Buff(53),Owner,false);
+  Grow(11);
   await TryAct(ctx,null,4);await TryAct(ctx,null,11);
+  if(firstDrop&&War.Changed(11)&&card.Type==CardType.Attack&&Live&&Owner.PlayerCombatState.DiscardPile.Cards.Contains(card)){
+   firstDrop=false;await CardCmd.AutoPlay(ctx,card,Owner.Creature.CombatState.HittableEnemies.First());
+  }
  }
  public override async Task AfterCardDrawn(PlayerChoiceContext ctx,CardModel card,bool fromHandDraw){
   if(card.Owner!=Owner||fromHandDraw||active==null||!started)return;
-  await TryAct(ctx,null,2);await TryAct(ctx,null,10);
+  await TryAct(ctx,null,10);
  }
  public override async Task AfterCardExhausted(PlayerChoiceContext ctx,CardModel card,bool causedByEthereal){
   if(card.Owner!=Owner||active==null)return;
@@ -56,7 +60,7 @@ public partial class CrimsonEgg {
   bool gain=firstShuffle;firstShuffle=false;
   await Armor(Buff(54));
   if(Buff(79)>0){
-   if(gain)await PlayerCmd.GainEnergy(Buff(79),Owner);
+   if(!gain)return;await PlayerCmd.GainEnergy(Buff(79),Owner);
    await Power(ctx,1);
   }
  }
@@ -68,61 +72,84 @@ public partial class CrimsonEgg {
   acted|=1<<id;Sorties++;
   return true;
  }
+ public bool CanAct(int id)=>Has(Lead(id))&&!Used(id);
  async Task TryAct(PlayerChoiceContext ctx,CardPlay play,int id){
-  if(!Used(id)&&Has(id))await Rally(ctx,play,id,false);
+  if(CanAct(id))await Rally(ctx,play,id,false);
  }
  public async Task All(PlayerChoiceContext ctx,CardPlay play){
   for(int i=Dark?7:0;i<(Dark?12:7);i++)if(Has(i))await Rally(ctx,play,i);
  }
  public async Task Rally(PlayerChoiceContext ctx,CardPlay play,int id,bool extra=true){
   id=Lead(id);
+  bool fresh=(acted&(1<<id))==0;
   if(!Live||!Take(id,extra))return;
   int index=Sorties;
+  if(id!=0&&id!=7)Motion.Ally(Owner.Creature,id,beast:War.Changed(id));
   switch(id){
    case 0:case 7:{
     if(id==0)Vanguard++;
     int rank=Flight.Rank(Vanguard);
     var enemies=Owner.Creature.CombatState.HittableEnemies;
-    var dest=play.Target!=null&&enemies.Contains(play.Target)?play.Target:enemies.First();
+    var dest=play?.Target!=null&&enemies.Contains(play.Target)?play.Target:enemies.First();
     int amount=Flight.Strike(rank,Dark,Buff(52));
-    int hits=Flight.Hits(rank,Dark,Buff(76));
-    await DamageCmd.Attack(amount).FromCard(play.Card,play).Targeting(dest).WithHitCount(hits).WithNoAttackerAnim().Execute(ctx);
+    int hits=ChaseHits(rank);
+    Motion.Ally(Owner.Creature,id==0&&Buff(76)>0?12:id,dest,hits,War.Changed(id));
+    bool area=id==7&&War.Changed(7);
+    var targets=area?enemies.ToArray():new[]{dest};
+    if(play!=null){
+     var cmd=DamageCmd.Attack(amount).FromCard(play.Card,play);
+     if(area)cmd.TargetingAllOpponents(Owner.Creature.CombatState);else cmd.Targeting(dest);
+     await cmd.WithHitCount(hits).WithNoAttackerAnim().Execute(ctx);
+    }else for(int h=0;h<hits&&Live;h++)
+      await CreatureCmd.Damage(ctx,targets.Where(t=>t.IsAlive).ToArray(),amount,ValueProp.Move,Owner.Creature);
+    if(area&&targets.Any(t=>!t.IsAlive))Rearm();
     if(Live)await Armor(Buff(80),play);
     break;
    }
-   case 1: Captain++;await Armor(10+3*Flight.Rank(Captain),play);if(Captain>=7)await CardPileCmd.Draw(ctx,1,Owner,false);break;
-   case 2: Scout++;await CardPileCmd.Draw(ctx,Scout>=3?2:1,Owner,false);if(Scout>=7)await PlayerCmd.GainEnergy(1,Owner);break;
-   case 3: await Armor(10,play);break;
+   case 1: Captain++;await Armor(5+Flight.Rank(Captain),play);break;
+   case 2: Scout++;await CardPileCmd.Draw(ctx,Scout>=3?2:1,Owner,false);var top=Owner.PlayerCombatState.Hand.Cards.FirstOrDefault();if(top!=null)await CardPileCmd.Add(top,PileType.Draw,CardPilePosition.Top);break;
+   case 3: await Armor(5,play);break;
    case 4: await PlayerCmd.GainEnergy(1,Owner);break;
-   case 5: await Power(ctx,2);break;
-   case 6: await CardPileCmd.Draw(ctx,2,Owner,false);break;
-   case 8: await Armor(22,play);break;
-   case 9: await Power(ctx,2);break;
-   case 10:await CardPileCmd.Draw(ctx,3,Owner,false);break;
-   case 11:await PlayerCmd.GainEnergy(2,Owner);break;
+   case 5: var smith=Owner.PlayerCombatState.Hand.Cards.FirstOrDefault(x=>x.IsUpgradable);if(smith!=null)CardCmd.Upgrade(smith);break;
+   case 6: await CardPileCmd.Draw(ctx,1,Owner,false);break;
+   case 8: await Armor(8,play);break;
+   case 9: await Power(ctx,1);break;
+   case 10:await Mill(2);break;
+   case 11:await PlayerCmd.GainEnergy(1,Owner);break;
   }
   if(!Live)return;
+  if(id!=3)await TryAct(ctx,play,3);
+  if(fresh&&Buff(50)>0)await CardPileCmd.Draw(ctx,Buff(50),Owner,false);
   if(index<=2)await Armor(Buff(51),play);
   if(index==1){
    int energy=Buff(77)+(Owner.Relics.Any(x=>x is MoonSeal)?1:0);
    if(energy>0)await PlayerCmd.GainEnergy(energy,Owner);
-   if(Buff(50)>0)await CardPileCmd.Draw(ctx,Buff(50),Owner,false);
+
   }
   Refresh();
  }
  public override async Task AfterCardPlayed(PlayerChoiceContext ctx,CardPlay play){
   if(play.Player!=Owner||!play.IsLastInSeries||!Live)return;
+  int key=play.Card is FalconCard fc?fc.Key:-1;
+  names.Add(play.Card.Id.ToString());
+  await BladeTurn(ctx,play,key,play.Card.Type==CardType.Attack);
+  if(!Live)return;
   if(play.Card.Type==CardType.Skill)Skills++;
+  if(play.Card.Type==CardType.Power)await TryAct(ctx,play,5);
+  if(names.Count>=3)await TryAct(ctx,play,6);
+  if(Sword(key))await TryAct(ctx,play,9);
   if(play.Card.Type==CardType.Attack){
    Attacks++;
-   await TryAct(ctx,play,0);
-   if(Attacks==2&&Buff(76)>0)await Rally(ctx,play,0);
-   await TryAct(ctx,play,3);await TryAct(ctx,play,9);
+   if(Streak>=2)await TryAct(ctx,play,0);
+   if(Attacks==3&&Buff(76)>0)await Rally(ctx,play,0);
+
   }
   if(play.Card.GainsBlock){
-   await TryAct(ctx,play,1);await TryAct(ctx,play,6);await TryAct(ctx,play,8);
+   await TryAct(ctx,play,1);await TryAct(ctx,play,8);
   }
   if(Route==Road.Defiance&&!play.IsAutoPlay&&++manual==3)await All(ctx,play);
   Refresh();
  }
 }
+
+

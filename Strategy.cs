@@ -1,0 +1,74 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Models.Powers;
+namespace WhiteHawk;
+public sealed class Campaign {
+ public static readonly int[] Limits=[6,40,4,4,5];
+ public readonly int[] Counts=new int[5];
+ public int Forms{get;private set;}
+ public int Record(int id,int amount,int team,bool light){
+  if(!light||id<7||id>11||(team&(1<<id))==0||amount<=0)return 0;
+  int k=id-7;
+  Counts[k]=Math.Min(Limits[k],Counts[k]+amount);
+  if(Counts[k]<Limits[k]||Changed(id))return 0;
+  Forms|=1<<id;return id;
+ }
+ public bool Changed(int id)=>(Forms&(1<<id))!=0;
+}
+public partial class CrimsonEgg {
+ public Campaign War{get;private set;}=new();
+ public bool Light{get;private set;}
+ public int Previous{get;private set;}=-1;
+ public int Streak{get;private set;}
+ public int BladeCount{get;private set;}
+ public bool Danced{get;private set;}
+ List<int> chain=new();
+ bool thrustEcho,firstTrap,firstDrop;
+ public bool Link(int key)=>Sword(Previous)&&Previous!=key;
+ public static bool Sword(int k)=>k is 0 or 3 or 11 or 28 or 29 or 30 or 31 or 32 or 35 or 37 or 68 or 89;
+ public bool Advance(int key,bool attack){
+  Streak=attack?Streak+1:0;Previous=key;
+  if(!Sword(key)){chain.Clear();return false;}
+  BladeCount++;int prior=chain.IndexOf(key);if(prior>=0)chain.RemoveRange(0,prior+1);chain.Add(key);if(chain.Count>3)chain.RemoveAt(0);
+  if(chain.Count<3||Danced)return false;
+  Danced=true;return true;
+ }
+ void BeginStrategy(){
+  War=new();Light=false;CloseTray();names=new();chain=new();waiting=new();registered=new(ReferenceEqualityComparer.Instance);queued=new(ReferenceEqualityComparer.Instance);
+ }
+ void TurnStrategy(){
+  Previous=-1;Streak=BladeCount=0;chain.Clear();Danced=thrustEcho=false;
+  firstTrap=firstDrop=true;ClearTraps();
+ }
+ void Grow(int id,int amount=1){
+  if(War.Record(id,amount,Team,Light)==0)return;
+  Motion.Ally(Owner.Creature,id,beast:true,changing:true);Refresh();
+ }
+ public override Task AfterBlockGained(Creature creature,decimal amount,ValueProp props,CardModel source){
+  if(active!=null&&creature==Owner.Creature)Grow(8,(int)amount);
+  return Task.CompletedTask;
+ }
+ public override async Task BeforeSideTurnEnd(PlayerChoiceContext ctx,CombatSide side,IEnumerable<Creature> creatures){
+  if(active==null||side!=CombatSide.Player)return;
+  ClearTraps();
+  if(War.Changed(8)&&Live&&Owner.Creature.Block>=2)
+   await CreatureCmd.Damage(ctx,Owner.Creature.CombatState.HittableEnemies.ToArray(),Math.Floor(Owner.Creature.Block/2m),ValueProp.Unpowered,Owner.Creature);
+ }
+ async Task BladeTurn(PlayerChoiceContext ctx,CardPlay play,int key,bool attack){
+  bool dance=Advance(key,attack);
+  if(attack)Grow(7);
+  if(!Sword(key))return;
+  if(BladeCount<=4)Grow(9);
+  if(dance&&Buff(55)>0){
+   await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(55),Owner,false);
+  }
+  if(War.Changed(9)&&BladeCount>=3&&!thrustEcho&&attack&&play.Target?.IsAlive==true){
+   thrustEcho=true;
+   if(play.Card is FalconCard fc)
+    await CreatureCmd.Damage(ctx,play.Target,fc.DynamicVars["HawkValue"].IntValue,ValueProp.Move,Owner.Creature);
+  }
+ }
+ public string Progress(int id){
+  if(!Light||id<7)return "";
+  return War.Changed(id)?" · 真身":$" · {Flight.Tasks[id-7]} {War.Counts[id-7]}/{Campaign.Limits[id-7]}";
+ }
+}

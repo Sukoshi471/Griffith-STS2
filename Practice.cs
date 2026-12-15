@@ -2,7 +2,7 @@ using System.IO;
 namespace WhiteHawk;
 // Optional local single-player testing. Practice has no effect unless enabled before startup.
 public static class Practice {
- public static readonly string[] Names=["白鹰","冲锋","攻城","黑剑士","弃牌","控顶","反击","消耗","运转","破阵","接力","格斯装备"];
+ public static readonly string[] Names=["白鹰","冲锋","攻城","黑剑士","弃牌","控顶","反击","消耗","运转","破阵","接力","格斯装备","伏击","剑技","炎龙与魔弓","月光与夜幕"];
  public static int Selected {get;private set;}
  public static void Load(){
   try{
@@ -24,6 +24,10 @@ public static class Practice {
   9=>[ModelDb.Card<MiuraOrder29>(),ModelDb.Card<MiuraOrder32>(),ModelDb.Card<MiuraOrder44>(),ModelDb.Card<MiuraOrder48>(),ModelDb.Card<MiuraOrder57>(),ModelDb.Card<MiuraOrder58>(),ModelDb.Card<MiuraOrder65>(),ModelDb.Card<MiuraOrder84>(),ModelDb.Card<MiuraOrder88>(),ModelDb.Card<MiuraOrder89>()],
   10=>[ModelDb.Card<MiuraGuardLine>(),ModelDb.Card<MiuraEclipse>(),ModelDb.Card<MiuraDawn>(),ModelDb.Card<MiuraFalconia>(),ModelDb.Card<MiuraOath>(),ModelDb.Card<MiuraOrder36>(),ModelDb.Card<MiuraOrder42>(),ModelDb.Card<MiuraOrder64>(),ModelDb.Card<MiuraOrder73>(),ModelDb.Card<MiuraOrder77>()],
   11=>[ModelDb.Card<MiuraOrder52>(),ModelDb.Card<MiuraOrder76>(),ModelDb.Card<MiuraOrder58>(),ModelDb.Card<MiuraWingCut>(),ModelDb.Card<MiuraGuardLine>(),ModelDb.Card<MiuraMuster>(),ModelDb.Card<MiuraEclipse>(),ModelDb.Card<MiuraDawn>(),ModelDb.Card<MiuraOrder50>(),ModelDb.Card<MiuraFalconCharge>()],
+  12=>[ModelDb.Card<MiuraMuster>(),ModelDb.Card<MiuraReturn>(),ModelDb.Card<MiuraLancer>(),ModelDb.Card<MiuraWatchHill>(),ModelDb.Card<MiuraScout>(),ModelDb.Card<MiuraOrder29>(),ModelDb.Card<MiuraOrder49>(),ModelDb.Card<MiuraOrder66>(),ModelDb.Card<MiuraOrder73>(),ModelDb.Card<MiuraOrder86>()],
+  13=>[ModelDb.Card<MiuraWingCut>(),ModelDb.Card<MiuraGuardLine>(),ModelDb.Card<MiuraEclipse>(),ModelDb.Card<MiuraRift>(),ModelDb.Card<MiuraOrder28>(),ModelDb.Card<MiuraOrder29>(),ModelDb.Card<MiuraOrder30>(),ModelDb.Card<MiuraOrder35>(),ModelDb.Card<MiuraOrder55>(),ModelDb.Card<MiuraOrder68>()],
+  14=>[ModelDb.Card<MiuraMuster>(),ModelDb.Card<MiuraReturn>(),ModelDb.Card<MiuraLancer>(),ModelDb.Card<MiuraWatchHill>(),ModelDb.Card<MiuraScout>(),ModelDb.Card<MiuraOrder29>(),ModelDb.Card<MiuraOrder49>(),ModelDb.Card<MiuraOrder66>(),ModelDb.Card<MiuraOrder73>(),ModelDb.Card<MiuraOrder86>()],
+  15=>[ModelDb.Card<MiuraWingCut>(),ModelDb.Card<MiuraEclipse>(),ModelDb.Card<MiuraRift>(),ModelDb.Card<MiuraAmbush>(),ModelDb.Card<MiuraOrder30>(),ModelDb.Card<MiuraOrder34>(),ModelDb.Card<MiuraOrder35>(),ModelDb.Card<MiuraOrder41>(),ModelDb.Card<MiuraOrder55>(),ModelDb.Card<MiuraOrder70>()],
   _=>throw new ArgumentOutOfRangeException(nameof(id))
  };
 }

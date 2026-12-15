@@ -1,0 +1,23 @@
+using System;
+using System.Reflection;
+using System.IO;
+public class Probe {
+ public static void Main(string[] args){
+  Console.WriteLine(Environment.Version);
+  AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{
+    var n=new AssemblyName(e.Name).Name+".dll";
+    foreach(var dir in args){var path=Path.Combine(dir,n);if(File.Exists(path))return Assembly.LoadFrom(path);}
+    return null;
+  };
+  Verify();
+ }
+ [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+ static void Verify(){
+  foreach(var t in new[]{typeof(WhiteHawk.Stall),typeof(WhiteHawk.StallInteraction),typeof(WhiteHawk.PortraitRefresh),typeof(WhiteHawk.Curtain),typeof(WhiteHawk.EventArt)}){
+   var h=new HarmonyLib.Harmony("WhiteHawk.Verify."+t.Name);
+   var methods=h.CreateClassProcessor(t).Patch();
+   if(methods.Count!=1)throw new Exception(t.Name);
+   Console.WriteLine("PASS "+t.Name);
+  }
+ }
+}

@@ -1,7 +1,7 @@
 import json, pathlib, collections
 base=pathlib.Path(__file__).parent
 rows=json.loads((base/'deck.json').read_text(encoding='utf-8-sig'))
-decks=[["白鹰",0,0,0,1,1,1,2,3,4,5],["冲锋",1,2,3,6,12,28,31,42,47,50],["攻城",8,15,24,35,36,45,51,73,77,86],["黑剑士",0,4,9,14,16,39,40,52,76,85],["弃牌",30,34,41,46,53,61,66,70,74,90],["控顶",7,23,37,43,49,55,59,72,75,91],["反击",5,10,17,20,33,62,68,69,80,87],["消耗",9,15,19,38,56,60,63,78,82,83],["运转",11,13,21,22,25,54,67,71,79,81],["破阵",29,32,44,48,57,58,65,84,88,89],["接力",1,3,4,18,25,36,42,64,73,77],["格斯装备",52,76,58,0,1,2,3,4,50,8]]
+decks=[["白鹰",0,0,0,1,1,1,2,3,4,5],["冲锋",1,2,3,6,12,28,31,42,47,50],["攻城",8,15,24,35,36,45,51,73,77,86],["黑剑士",0,4,9,14,16,39,40,52,76,85],["弃牌",30,34,41,46,53,61,66,70,74,90],["控顶",7,23,37,43,49,55,59,72,75,91],["反击",5,10,17,20,33,62,68,69,80,87],["消耗",9,15,19,38,56,60,63,78,82,83],["运转",11,13,21,22,25,54,67,71,79,81],["破阵",29,32,44,48,57,58,65,84,88,89],["接力",1,3,4,18,25,36,42,64,73,77],["格斯装备",52,76,58,0,1,2,3,4,50,8],["伏击", 2, 5, 6, 7, 12, 29, 49, 66, 73, 86],["剑技", 0, 1, 3, 11, 28, 29, 30, 35, 55, 68],["炎龙与魔弓", 2, 5, 6, 7, 12, 29, 49, 66, 73, 86],["月光与夜幕", 0, 3, 11, 20, 30, 34, 35, 41, 55, 70]]
 assert len(rows)==92 and all(r['id']==i for i,r in enumerate(rows))
 for i,d in enumerate(decks):
  assert set(d[1:])=={r['id'] for r in rows if i in r['presets']}
@@ -11,7 +11,7 @@ for c in rows:
  c['rarity']=dict(Basic='基础',Common='普通',Uncommon='罕见',Rare='稀有',Token='抉择')[c['rarity']]
 def effect(c,k):return c['effect'].replace('{HawkValue}',str(c[k]))
 with (base/'全部卡牌.md').open('w',encoding='utf8') as f:
- print('# 白鹰之梦 · 全卡表 0.5.1\n\n共 90 张可构筑牌和 2 张剧情抉择。编号对应 practice.txt。\n',file=f)
+ print('# 白鹰之梦 · 全卡表 0.7.1\n\n共 90 张可构筑牌和 2 张剧情抉择。编号对应 practice.txt。\n',file=f)
  for i,d in enumerate(decks):print(f"- {i} {d[0]}　"+'、'.join(rows[j]['name'] for j in d[1:]),file=f)
  for group in ['基础','普通','罕见','稀有','抉择']:
   print(f'\n## {group}\n\n牌名 | 费用 | 类型 | 效果 | 升级后 | 试玩编号\n---|---|---|---|---|---',file=f)
@@ -20,8 +20,8 @@ with (base/'全部卡牌.md').open('w',encoding='utf8') as f:
 page="""<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>鹰之团 · 全卡表</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f2e8;color:#212938;font:16px/1.65 system-ui}main,header div{max-width:1220px;margin:auto;padding:22px}header{background:#182539;color:#fdf8ee}header small{color:#dfbc82;letter-spacing:3px}h1,h2,p{margin:5px 0}h1{font: bold 34px/1.55 serif}h2{font: bold 21px/1.6 serif}nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;position:sticky;top:0;background:#f6f2e8;z-index:2}button,select,input{font:inherit;background:white;color:inherit;border:1px solid #ccbea5;padding:7px 10px;border-radius:5px;max-width:100%}button{cursor:pointer}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}article{background:#fffdf8;border-top:4px solid var(--c);padding:15px 18px;border-radius:4px;box-shadow:0 2px 6px #2423330b;display:flex;flex-direction:column}article small{color:var(--c)}article i{float:right;font:600 17px/34px system-ui}b{color:#15724b}footer{font-size:13px;color:#685d51;margin-top:auto;padding-top:14px}summary{cursor:pointer}#count{margin:12px 0}#info{color:#855331}article p{margin-bottom:10px}#tip{font-size:14px}abbr{text-decoration:none}</style>
-<header><div><small>PROJECT MIURA　/　0.5.1</small><h1>鹰之团 · 全卡表</h1>90 张牌　·　30 攻击　/　47 技能　/　13 能力　·　另有 2 张蚀的抉择</div></header>
-<main><details><summary>怎么试牌与阅读卡表</summary><p>绿色数字为基础 → 升级。试玩前关闭游戏，将 mods/Griffith/practice.txt 改为对应编号并新开单人局。0 为正常模式，11 为格斯装备组，10 首个普通战斗或事件节点触发蚀。请勿在续局时换号。</p>
+<header><div><small>PROJECT MIURA　/　0.7.1</small><h1>鹰之团 · 全卡表</h1>90 张牌　·　29 攻击　/　47 技能　/　14 能力　·　另有 2 张蚀的抉择</div></header>
+<main><details><summary>怎么试牌与阅读卡表</summary><p>绿色数字为基础 → 升级。试玩前关闭游戏，将 mods/Griffith/practice.txt 改为对应编号并新开单人局。0 为正常模式，11 为格斯装备组，10 首个普通战斗或事件节点触发蚀。12 伏击，13 剑技，14 和 15 为使徒真身测试。请勿在续局时换号。</p>
 <p>每回合首次攻击触发追击。号令额外行动，不占首次追击。能力持续到战斗结束。</p></details>
 <nav><input id=q placeholder="搜索牌名、效果、机制"><select id=d><option value="-1">全部配置</option></select><select id=t><option value="">全部类型</option></select><select id=r><option value="">全部稀有度</option></select><select id=f><option value="">全部费用</option></select><button id=clear>重置</button></nav><p id=info></p><div id=count></div><section id=grid></section></main>
 <script>
@@ -65,6 +65,7 @@ for row in rows:row['img']=art[row['id']]
 page=page.replace(""""><small>'+c.rarity""",""""><img alt="'+c.name+'" loading="lazy" src="'+c.img+'"><small>'+c.rarity""").replace('</style>', 'article img{display:block;width:100%;aspect-ratio:25/19;margin-bottom:12px;border-radius:3px}</style>')
 assert 'src="' in page
 (base/'插画图鉴.html').write_text(page.replace('CARDDATA',json.dumps(rows,ensure_ascii=False)).replace('DECKDATA',json.dumps(decks,ensure_ascii=False)),encoding='utf8')
+
 
 
 

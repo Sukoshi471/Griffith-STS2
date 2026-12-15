@@ -1,4 +1,4 @@
-param([string]$Previous="$PSScriptRoot/../Griffith-0.5/Griffith/Griffith.pck")
+param([string]$Previous="$PSScriptRoot/../Griffith-0.7/Griffith/Griffith.pck")
 $ErrorActionPreference='Stop'
 function Read-HawkPack([string]$path){
  $r=[IO.BinaryReader]::new([IO.File]::OpenRead($path))
@@ -24,5 +24,8 @@ function Read-HawkPack([string]$path){
 $old=Read-HawkPack $Previous
 $new=Read-HawkPack "$PSScriptRoot/Griffith/Griffith.pck"
 $changes=@($new.Keys|Where-Object {$old[$_] -ne $new[$_]}|Sort-Object)
-if($new.Count -ne $old.Count -or $new.Count -ne 148 -or ($changes -join ',') -ne 'Griffith/eclipse2.ctex,Griffith/eclipse5.ctex'){throw "Unexpected changes $changes"}
-"PASS 146 identical resources. Updated $changes"
+if($old.Count -ne 201 -or $new.Count -ne 229 -or $changes.Count -ne 30 -or @($old.Keys|Where-Object {$_ -notin "Griffith/icon.ctex","Griffith/selection.tscn" -and $new[$_] -ne $old[$_]}).Count){throw "Unexpected changes $changes"}
+"PASS 199 identical resources, updated icon and selection scene, 28 additions"
+
+
+
