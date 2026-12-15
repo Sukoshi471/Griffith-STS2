@@ -5,6 +5,13 @@ public static class Flight {
   route==Road.Hawk && act>=1 && (act>=2 || floor>=5 || hp*3<=max);
  public static int Rank(int orders)=>orders>=7?2:orders>=3?1:0;
  public static int Strike(int rank,bool apostle,int sword)=>sword+(apostle?4:rank==0?4:rank==1?5:3);
+ public static int ChaseDamage(int rank,bool apostle,int sword,int hits,int strength){
+  int normal=Strike(rank,apostle,sword);
+  if(apostle||rank!=2)return normal;
+  // Preserve the previous rank's total including positive strength at whole damage per hit.
+  int previous=Strike(1,false,sword)*(hits-1)-Math.Max(0,strength);
+  return Math.Max(normal,(previous+hits-1)/hits);
+ }
  public static int Hits(int rank,bool apostle,int armor)=>(apostle?2:rank==2?2:1)+(armor>0?1:0);
  public static string[] Names={"格斯","卡思嘉","捷度","比宾","柯尔卡斯","里基特","加斯顿","佐德","古伦贝尔德","洛克斯","欧文","罗刹"};
  public static string[] Traits={"连续两张攻击后追击","格挡牌追加5～7格挡","伏击后抽牌，将手牌最左放回牌顶","其他同伴出击后获得5格挡","弃牌后获得1能量","打能力牌升级最左可升级手牌","打出3种牌名后抽1","连续两张攻击后追击4×2","格挡牌追加8格挡","剑技后获得1点力量","额外抽牌后调兵2","弃牌后获得1能量"};

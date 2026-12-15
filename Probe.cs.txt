@@ -13,10 +13,18 @@ public class Probe {
  }
  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
  static void Verify(){
-  foreach(var t in new[]{typeof(WhiteHawk.Stall),typeof(WhiteHawk.StallInteraction),typeof(WhiteHawk.PortraitRefresh),typeof(WhiteHawk.Curtain),typeof(WhiteHawk.EventArt)}){
+  foreach(var t in new[]{typeof(WhiteHawk.Stall),typeof(WhiteHawk.StallInteraction),typeof(WhiteHawk.PortraitRefresh),typeof(WhiteHawk.Curtain),typeof(WhiteHawk.AmbushReplay),typeof(WhiteHawk.EventArt)}){
    var h=new HarmonyLib.Harmony("WhiteHawk.Verify."+t.Name);
    var methods=h.CreateClassProcessor(t).Patch();
    if(methods.Count!=1)throw new Exception(t.Name);
+   if(t==typeof(WhiteHawk.AmbushReplay)){
+    var type=typeof(WhiteHawk.CrimsonEgg).GetNestedType("Trigger",BindingFlags.NonPublic);
+    var action=(MegaCrit.Sts2.Core.GameActions.GameAction)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+    var wt=typeof(MegaCrit.Sts2.Core.Multiplayer.Replay.CombatReplayWriter);var writer=System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(wt);
+    wt.GetMethod("RecordGameAction",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance).Invoke(writer,new object[]{action});
+    var other=(MegaCrit.Sts2.Core.GameActions.GameAction)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.GameActions.PlayCardAction));
+    if(WhiteHawk.AmbushReplay.Prefix(action)||!WhiteHawk.AmbushReplay.Prefix(other))throw new Exception("replay filter");
+   }
    Console.WriteLine("PASS "+t.Name);
   }
  }

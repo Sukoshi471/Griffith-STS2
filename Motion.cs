@@ -18,7 +18,7 @@ public sealed partial class Motion {
  double hurt=-10,dead=-10;
  bool blocked;
  sealed class Track {
-  public Clip Clip;
+  public Clip Clip;public Duel Style;public readonly List<Vector2> Targets=new();
   public int Id,Hits,Next;public string Tag;public bool Metal;
   public double Start;
   public float Duration;
@@ -79,8 +79,16 @@ public sealed partial class Motion {
    }
   }catch(Exception ex){Warn(ex);}
  }
- public static void Hero(Creature actor,int kind,Creature to)=>Try(actor,m=>{
-  if(m.form<3)m.Play(m.main,Clips.Heroes[3*m.form+kind],kind,to);
+ public static void Hero(Creature actor,int kind,Creature to,int key=-1,int hits=1)=>Try(actor,m=>{
+  if(m.form<3)m.Play(m.main,Clips.Heroes[3*m.form+kind],kind,to,hits,Duel.Find(key));
+  if(key==32&&m.form<3&&actor.CombatState!=null){
+   foreach(var enemy in actor.CombatState.HittableEnemies){
+    if(enemy.GetCreatureNode() is NCreature target&&target.IsInsideTree()){
+     var at=m.canvas.ToLocal(target.VfxSpawnPosition);
+     if(at.IsFinite()&&at.Length()<2600)m.main.Targets.Add(at);
+    }
+   }
+  }
  });
  public static void Enemy(Creature actor,int id,Creature to)=>Try(actor,m=>{
   if(m.form>=3)m.Play(m.main,Clips.Bosses[m.form-3][id],id,to);
@@ -96,13 +104,13 @@ public sealed partial class Motion {
   m.blocked=r.WasFullyBlocked;m.hurt=m.clock;
   if(r.WasTargetKilled)m.dead=m.clock;
  });
- void Play(Track tr,Clip clip,int id,Creature to,int hits=1){
+ void Play(Track tr,Clip clip,int id,Creature to,int hits=1,Duel style=null){
   if(dead>=0)return;
-  bool repeat=tr.Clip!=null&&tr.Id==id;
+  bool repeat=tr.Clip!=null&&tr.Id==id&&style==null&&id!=12;tr.Style=style;
   tr.Clip=clip;tr.Id=id;tr.Hits=Math.Clamp(hits,1,5);
-  tr.Duration=clip.Seconds+(tr.Hits-1)*.115f;
+  tr.Duration=(style?.Seconds??(tr==chase&&id==12?.56f:clip.Seconds))+(tr.Hits-1)*.115f;
   tr.Start=clock-(repeat?.14:0)*tr.Duration;
-  tr.HasAim=false;tr.Metal=to!=null&&to.Block>0;tr.Next=0;
+  tr.Targets.Clear();tr.HasAim=false;tr.Metal=to!=null&&to.Block>0;tr.Next=0;
   tr.Tag=tr==chase?id==7?"Zodd":id==12?"Berserker":"Greatsword":
    tr==main&&form<3&&id==0?form==0?"Rapier":form==1?"Rift":"Falcon":null;
   if(to!=null&&to.GetCreatureNode() is NCreature node&&node.IsInsideTree()){
@@ -166,7 +174,7 @@ public sealed partial class Motion {
   }catch(Exception ex){Fail(ex);}
  }
  void ActionPose(Vector2 p){
-  var c=main.Clip;float u=U(main);float k=Pulse(u);
+  if(main.Style!=null){SwordPose(p,main.Style);return;}var c=main.Clip;float u=U(main);float k=Pulse(u);
   float dir=form<3?1:-1;
   float distance=main.HasAim?Math.Clamp(Math.Abs(main.Aim.X)-137,0,1900):100;
   bool dash=form<3?main.Id==0&&form!=1:c.Fx is Clips.Cut or Clips.Thrust;
@@ -197,7 +205,7 @@ public sealed partial class Motion {
   Draw(c.At(u),p,c.Height,a);
   if(u>.32f)Burst(p+V(78,-c.Height*.52f),new Color(c.Ink),(u-.32f)/.68f,c.Fx);
  }
- void Follow(){
+ void Follow(){if(chase.Id==12){Lion();return;}
   var c=chase.Clip;float u=U(chase);
   float reach=chase.HasAim?Math.Clamp(chase.Aim.X-120,50,1900):220;
   float x=Mathf.Lerp(55,reach,1-MathF.Pow(1-Math.Min(1,u/.34f),3));

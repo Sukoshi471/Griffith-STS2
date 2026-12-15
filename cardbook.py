@@ -91,9 +91,9 @@ for key,label,num,col in groups:
    txt(kind+'   /   '+label,x,t+24,13,{'攻击':'#9C3D31','技能':'#235980','能力':'#705083'}[kind],'bd')
    txt(str(row['cost'])+' 费',514,t+24,14,ink,'bd',True)
    txt(row['name'],x,t+58,22,ink,'bd')
-   y=body(row['effect'].replace('{HawkValue}',str(row['normal'])),x,t+88,251,15)
+   y=body(row['effect'].replace('{HawkValue}',str(row['normal'])).replace('{HawkBonus}',str(row.get('bonus',0))),x,t+88,251,15)
    assert y<t+168,(row,y-t)
-   txt('升级    '+str(row['normal'])+' → '+str(row['plus']),x,t+191,14,teal,'bd')
+   txt((f"费用    {row['cost']} → {row['costPlus']}" if row.get('costPlus',row['cost'])!=row['cost'] else '升级    '+str(row['normal'])+' → '+str(row['plus'])+(f"    {row['bonus']} → {row['bonusPlus']}" if row.get('bonus') else '')),x,t+191,14,teal,'bd')
    if h!=2:box(24,t+206,492,.65,'#D5CCBB')
   c.showPage();n+=1
 assert n==32

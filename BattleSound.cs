@@ -26,7 +26,7 @@ public sealed partial class Motion {
   if(muted||track.Clip==null||track.Tag==null)return;
   var u=U(track);
   while(track.Next<track.Hits){
-   float contact=track==chase?.17f+.72f*(track.Next+.55f)/track.Hits:.56f;
+   float contact=Contact(track,track.Next,track==chase);
    if((contact-u)*track.Duration>.12f)break;
    var k=track.Next++;
    if((u-contact)*track.Duration>.075f)continue;

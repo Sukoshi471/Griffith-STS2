@@ -22,6 +22,7 @@ public partial class CrimsonEgg {
   firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
  }
  void NewBattle(){active=new int[92];Burned=0;BeginStrategy();NewTurn();}
+ int ChaseBase(int rank)=>Flight.ChaseDamage(rank,Dark,Buff(52),ChaseHits(rank),Owner?.Creature?.Powers.OfType<StrengthPower>().FirstOrDefault()?.Amount??0);
  int Buff(int id)=>active?[id]??0;
  public void Learn(int id,int n){active[id]+=n;Refresh();}
  async Task Armor(int n,CardPlay play=null){
@@ -91,7 +92,7 @@ public partial class CrimsonEgg {
     int rank=Flight.Rank(Vanguard);
     var enemies=Owner.Creature.CombatState.HittableEnemies;
     var dest=play?.Target!=null&&enemies.Contains(play.Target)?play.Target:enemies.First();
-    int amount=Flight.Strike(rank,Dark,Buff(52));
+    int amount=ChaseBase(rank);
     int hits=ChaseHits(rank);
     Motion.Ally(Owner.Creature,id==0&&Buff(76)>0?12:id,dest,hits,War.Changed(id));
     bool area=id==7&&War.Changed(7);

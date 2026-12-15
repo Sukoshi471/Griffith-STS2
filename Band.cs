@@ -44,8 +44,10 @@ public partial class CrimsonEgg:CustomRelicModel {
  public string BandReadout(){
   int rank=Flight.Rank(Vanguard+1);
   var lines=new List<string>();
+  if(lastMill!=null&&Pending==0)lines.Add(lastMill);
+  if(Pending>0)lines.Add("伏击 ×"+Pending+" · 点击伏击牌免费发动");
   for(int i=0;i<12;i++)if(Has(i)){
-   string effect=i==0||i==7?"基础 "+Flight.Strike(rank,Dark,Buff(52))+"×"+ChaseHits(rank):Flight.Traits[i];
+   string effect=i==0||i==7?"基础 "+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
    lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+" "+effect+Progress(i));
   }
   if(Buff(76)>0&&Attacks<3)lines.Add(Attacks==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+(guard?"扭曲就绪":"扭曲已用"));

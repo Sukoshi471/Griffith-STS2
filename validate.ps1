@@ -14,7 +14,7 @@ $checks=0
 foreach($card in ($x.CardPool.AllCards |Where-Object Rarity -ne Token)){
  $u=$card.ToMutable()
  $u.GetType().GetMethod('UpgradeInternal',52).Invoke($u,@($false))
- Assert-HawkTest ($u.IsUpgraded -and $u.DynamicVars['HawkValue'].IntValue -gt $card.DynamicVars['HawkValue'].IntValue) $card.Label
+ Assert-HawkTest ($u.IsUpgraded -and ($u.ResolvedText -ne $card.ResolvedText -or $u.EnergyCost.GetResolved() -lt $card.EnergyCost.Canonical)) $card.Label
  $checks++
 }
 $acts=@([MegaCrit.Sts2.Core.Models.ModelDb]::Act[MegaCrit.Sts2.Core.Models.Acts.Overgrowth](),[MegaCrit.Sts2.Core.Models.ModelDb]::Act[MegaCrit.Sts2.Core.Models.Acts.Underdocks](),[MegaCrit.Sts2.Core.Models.ModelDb]::Act[MegaCrit.Sts2.Core.Models.Acts.Hive](),[MegaCrit.Sts2.Core.Models.ModelDb]::Act[MegaCrit.Sts2.Core.Models.Acts.Glory]())
@@ -102,7 +102,7 @@ $rows=foreach($card in $models){
   $e.ResetBattle()
   Assert-HawkTest ($buff.Invoke($e,@($k)) -eq 0) 'power leak'
  }
- [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=$card.EnergyCost.Canonical;theme=$card.Theme;effect=$card.Text;normal=$low;plus=$up.DynamicVars['HawkValue'].IntValue;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
+ [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=$card.EnergyCost.Canonical;costPlus=$up.EnergyCost.GetResolved();theme=$card.Theme;effect=$card.Text;bonus=$card.Bonus;bonusPlus=$up.Bonus;normal=$low;plus=$up.DynamicVars['HawkValue'].IntValue;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
 }
 $rows |Where-Object {$_ -is [System.Collections.IDictionary]}|ConvertTo-Json -Depth 5 |Set-Content deck.json
 'PASS 16 decks, all 90 playable cards covered, powers reset, catalog exported'
@@ -178,3 +178,6 @@ foreach($a in 0..3){foreach($b in 0..3){
 
 . ./campaign-test.ps1
 . ./scene-test.ps1
+
+. ./keyword-test.ps1
+. ./upgrade-test.ps1
