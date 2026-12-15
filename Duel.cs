@@ -27,8 +27,9 @@ public record Duel(int Key,string Name,int[] Poses,float First,float Seconds,flo
  public static float Lion(int i,int count)=>LionRig.Hit(i)/(LionRig.Duration+(count-1)*LionRig.Beat);
 }
 public sealed partial class Motion {
+ public static float AttackContact(int i,int hits)=>hits<=1?.56f:.36f+.44f*i/(hits-1);
  static float Contact(Track t,int i,bool ally)=>t.Style!=null?t.Style.Contact(i,t.Hits):
-  ally?t.Id==12?Duel.Lion(i,t.Hits):.17f+.72f*(i+.55f)/t.Hits:.56f;
+  ally?t.Id==12?Duel.Lion(i,t.Hits):.17f+.72f*(i+.55f)/t.Hits:AttackContact(i,t.Hits);
  static float Ease(float v){v=Math.Clamp(v,0,1);return v*v*(3-2*v);}
  // The point is measured on the opaque blade, before the atlas gutter and edge glow.
  public static Vector2 SwordAnchor(int form)=>(form==2?V(861-639,513-758):V(858-635.5f,182-372))*(310f/355);

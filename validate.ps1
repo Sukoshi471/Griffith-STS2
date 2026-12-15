@@ -7,7 +7,7 @@ Assert-HawkTest ($x.CardPool.AllCards.Count -eq 92) 'pool size'
 Assert-HawkTest (@($x.RelicPool.AllRelics).Count -eq 5) 'relic count'
 Assert-HawkTest (@($game.GetExportedTypes()|Where-Object {$_.Name -in $all.Name}).Count -eq 0) 'name collision'
 $reg=$types['CustomContentDictionary']
-foreach($pair in @(@('CustomEncounters',3),@('SharedCustomEvents',2),@('CustomCharacters',1))){Assert-HawkTest ($reg.GetField($pair[0],58).GetValue($null).Count -eq $pair[1]) $pair[0]}
+foreach($pair in @(@('CustomEncounters',4),@('SharedCustomEvents',4),@('CustomCharacters',1))){Assert-HawkTest ($reg.GetField($pair[0],58).GetValue($null).Count -eq $pair[1]) $pair[0]}
 $opts=[System.Text.Json.JsonSerializerOptions]::new();$opts.IncludeFields=$true
 $manifest=[System.Text.Json.JsonSerializer]::Deserialize([IO.File]::ReadAllText((Resolve-Path Griffith/Griffith.json)),$types['ModManifest'],$opts)
 Assert-HawkTest ($manifest.hasDll -and $manifest.hasPck -and $manifest.dependencies[0].id -eq 'BaseLib') "manifest"
@@ -24,10 +24,10 @@ foreach($e in $reg.GetField('CustomEncounters',58).GetValue($null)){
  $state=$a.GetType().GetMethod('GenerateMoveStateMachine',52).Invoke($a,@())
  $cursor=$state.States['MOVE_0']
  $seen=@()
- foreach($i in 1..$state.States.Count){$seen+=$cursor.Id;$cursor=$cursor.FollowUpState}
- Assert-HawkTest ($cursor.Id -eq 'MOVE_0' -and ($seen|Sort-Object -Unique).Count -eq $state.States.Count) 'move loop'
+ foreach($i in 1..$(if($a -is [WhiteHawk.GodHand]){4}else{$state.States.Count})){$seen+=$cursor.Id;$cursor=$cursor.FollowUpState}
+ Assert-HawkTest ($cursor.Id -eq 'MOVE_0' -and ($seen|Sort-Object -Unique).Count -eq $(if($a -is [WhiteHawk.GodHand]){4}else{$state.States.Count})) 'move loop'
  $valid=@($acts|Where-Object {$e.IsValidForAct($_)})
- Assert-HawkTest ($valid.Count -ge 1) 'act match'
+ Assert-HawkTest ($valid.Count -eq 0) 'no shared boss pool'
  "$($a.Id.Entry): $($a.MinInitialHp) HP, $($seen.Count) moves, $($valid.Id.Entry -join ',')"
 }
 Assert-HawkTest ($checks -eq 90) 'upgrades'
@@ -189,3 +189,6 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./energy-test.ps1
 . ./feedback-test.ps1
 . ./warp-test.ps1
+
+. ./vows-test.ps1
+. ./fourth-test.ps1

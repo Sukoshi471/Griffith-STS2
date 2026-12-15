@@ -6,7 +6,7 @@ namespace WhiteHawk;
 [HarmonyPatch(typeof(NEventLayout),nameof(NEventLayout.SetPortrait))]
 public static class EventArt {
  static void Postfix(NEventLayout __instance,EventModel ____event,TextureRect ____portrait,VBoxContainer ____optionsContainer,Texture2D portrait){
-  if(____event is not (BlackSun or SnowHill)||____portrait==null||portrait==null)return;
+  if(____event is not (BlackSun or SnowHill or SwordHill or HillDawn)||____portrait==null||portrait==null)return;
   try{
    var bg=____portrait;
    bg.ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize;

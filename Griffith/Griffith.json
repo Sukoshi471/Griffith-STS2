@@ -3,7 +3,7 @@
   "name": "白鹰 · Griffith",
   "author": "Project MIURA",
   "description": "率领鹰之团走向梦想中的城堡。蚀降临时，你会献出什么？",
-  "version": "0.7.4",
+  "version": "0.8.0-preview.3",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,

@@ -5,7 +5,7 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public class FifthHand:CustomRelicModel {
- public override L Localization=>new RelicLoc("神之手 · 费蒙特","每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。","第五根手指，终于有了主人。");
+ public override L Localization=>new RelicLoc("神之手 · 费蒙特","每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。里基特大帝每回合赏你一巴掌（不扣血）。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。","第五根手指，终于有了主人。");
  public override string PackedIconPath=>Art.Path("hand");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Event;
@@ -26,10 +26,41 @@ public static class EclipseRoomPatch {
   if(run==null||run.Players.Count!=1)return true;
   var player=run.Players[0];
   var egg=player.Relics.OfType<CrimsonEgg>().FirstOrDefault();
+  if(egg?.OfferHill(run.CurrentActIndex,run.ActFloor)==true){
+   __result=new EventRoom(ModelDb.Event<SwordHill>());return false;
+  }
   if(egg==null||egg.Route!=Road.Hawk)return true;
   if(Practice.Selected!=10&&!Flight.Eclipse(run.CurrentActIndex,run.ActFloor,player.Creature.CurrentHp,player.Creature.MaxHp,egg.Route))return true;
   __result=new EventRoom(ModelDb.Event<BlackSun>());
   return false;
+ }
+}
+
+public sealed class HillGate:EclipseBoss<GodHand>{
+ public HillGate():base(RoomType.Monster){}
+ protected override string Caption=>"剑之丘";
+ protected override string Badge=>"boss5";
+ public override bool IsValidForAct(ActModel a)=>false;
+}
+public sealed class SwordHill:CustomEventModel {
+ public override string CustomInitialPortraitPath=>Art.Path("gate");
+ public override bool IsAllowed(IRunState run)=>false;
+ CrimsonEgg Egg=>Owner.Relics.OfType<CrimsonEgg>().Single();
+ public override L Localization=>new EventLoc("剑之丘",
+  new EventPageLoc("INITIAL","风吹过山丘，成千上万柄剑在响。第五根手指依然空着。\n\n「团长，这回往哪儿走？」\n你握紧缰绳。身后，马蹄声停了。",
+   new EventOptionLoc("FIGHT","并肩上山","下一站迎战神之手。")),
+  new EventPageLoc("MARCH","你拨转马头，与他们站在同一排。\n\n「这次，我们一起走。」"),
+  new EventPageLoc("TOMORROW","天亮了。鹰之团的每一个人，都还有明天。"));
+ protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Fight)];
+ Task Fight(){
+  Egg.HillSeen=1;
+  SetEventFinished(PageDescription("MARCH"));
+  return Task.CompletedTask;
+ }
+ // Keep resume support for saves already inside the legacy event combat.
+ public override Task Resume(AbstractRoom exitedRoom){
+  Egg.HillSeen=Egg.HillWon=1;SetEventFinished(PageDescription("TOMORROW"));
+  NEventRoom.Instance?.SetPortrait(Art.Tex("tomorrow"));return Task.CompletedTask;
  }
 }
 
@@ -46,8 +77,8 @@ public sealed class BlackSun:CustomEventModel {
   new EventPageLoc("ABYSS","「还记得那座城堡吗？」\n白色的尖塔就在前面。你又往上走了一级。\n脚下那个孩子，你认得。他说过，长大了也要当骑士。",
    new EventOptionLoc("TURN","回头","「格里菲斯！」")),
   new EventPageLoc("CHOICE","格斯正拼命往上爬。血从他攀住岩壁的指缝里渗出来。\n\n怎么偏偏是你啊，格斯。\n只有跟你在一起的时候，我才忘了那座城堡。",
-   new EventOptionLoc("SACRIFICE","献祭","本局永久失去旧团及后备。佐德接替格斯，可招募使徒。每回合额外1能量、调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。每战开局从牌顶选1张免费。第三幕解锁使徒真身。"),
-   new EventOptionLoc("REFUSE","拒绝","保留鹰之团。下场战斗开始时获得20点格挡。此后每回合手动打出第3张牌时，全队再行动一次。")),
+   new EventOptionLoc("SACRIFICE","献祭","里基特留在蚀外。其余旧团成员与后备永久离去。佐德接替格斯，可招募使徒。每回合额外1能量、调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。每战开局从牌顶选1张免费。第三幕解锁使徒真身。"),
+   new EventOptionLoc("REFUSE","拒绝","保留鹰之团，解锁全员誓约。下场战斗开始时获得20点格挡。此后每回合手动打出第3张牌时，全队再行动一次。")),
   new EventPageLoc("BIRTH","「我献祭。」\n\n第五根手指上，黑翼缓缓张开。\n底下还有人在喊团长。声音越来越远了。"),
   new EventPageLoc("DAWN","你用尽力气，把手朝格斯挪了一寸。\n他一把握住了。\n\n「这回可抓住你了。」\n\n格斯拔剑转身。断旗下，盾牌一面接一面地靠拢。"));
  protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Listen)];

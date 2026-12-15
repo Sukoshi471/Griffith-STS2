@@ -1,5 +1,5 @@
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 import io,struct,hashlib
 base=Path(__file__).resolve().parent
 files={}
@@ -15,24 +15,34 @@ knight=Image.open(base/"art/knight.png")
 bodies[4]=knight
 for i,body in enumerate(bodies):
  body=body.crop(body.getbbox());save('body'+str(i),body)
-for i,r in enumerate([(733,650,1033,950),(124,0,414,290),(1120,0,1410,290)]):
- icon=knight.crop((378,0,721,343)) if i==1 else (a if not i else b).crop(r)
- save('boss'+str(i+3),icon.resize((144,144),Image.Resampling.LANCZOS))
+for i in range(4):
+ pic=Image.open(base/f'art/council/{i}.png')
+ save('herald'+str(i),pic)
+ if i<2:save(['keep','vermin'][i],ImageOps.fit(pic,(1000,750),centering=(0.1 if i==0 else 0.75,0.5)))
+for i in range(3,6):
+ for suffix in ('','_outline'):
+  name=f'boss{i}{suffix}'
+  with Image.open(base/f'art/map/{name}.png') as icon:
+   assert icon.size==(350,298) and icon.mode=='RGBA'
+   save(name,icon)
 for i in range(3):save('icon' if i==0 else 'icon'+str(i),Image.open(base/f'art/chibi{i}.png'))
 for i in range(9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
 files['Griffith/merchant.tscn']=(base/'merchant.tscn').read_bytes()
 cells=[c.crop((418*(i%4)+3,235*(i//4)+3,418*(i%4)+415,235*(i//4)+232)) for i in range(16)]
-for name,i,x in [('egg',15,85),('flag',2,35),('moon',7,180)]:
+for name,i,x in [('flag',2,35),('moon',7,180)]:
  save(name,cells[i].crop((x,0,x+225,225)).resize((128,128)))
 save('hill',cells[7])
-save('awakened',Image.open(base/'art/awakened.png'))
+for relic in ('egg','awakened'):
+ with Image.open(base/'art'/(relic+'.png')) as icon:
+  assert icon.mode=='RGBA' and icon.width==icon.height
+  save(relic,icon.resize((256,256),Image.Resampling.LANCZOS))
 last=Image.open(base/'art/final.png')
 new=[last.crop((x+4,y+4,x+832,y+466)) for y in (0,470) for x in (0,836)]
 portraits=cells[:15]+new[:2]+[cells[15]]+new[2:]
 for i in range(92):
  with Image.open(base/f"art/portraits/{i:02d}.png") as img:
-  assert img.size==(1000,760)
-  save("card"+str(i),img)
+  assert img.width>=1000 and img.height>=760 and 1.25<img.width/img.height<1.55, (i,img.size)
+  save("card"+str(i),ImageOps.fit(img,(1000,760),method=Image.Resampling.LANCZOS))
 for i in range(12):save('ally'+str(i),Image.open(base/f'art/shop/{i}.png'))
 save('sky',Image.open(base/'art/kingdom.png'))
 for f in (base/"art/FoleyMix").glob("*.wav"):files["Griffith/"+f.name]=f.read_bytes()
@@ -45,9 +55,12 @@ for key in ['hand']+['camp'+str(i) for i in range(15)]+['eclipse'+str(i) for i i
   save(key,im)
 for i in range(3,6):
  for suffix in ['','_outline']:
-  files[f'Griffith/boss{i}{suffix}.png.import']=f'[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="res://Griffith/boss{i}.ctex"\n'.encode()
+  files[f'Griffith/boss{i}{suffix}.png.import']=f'[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="res://Griffith/boss{i}{suffix}.ctex"\n'.encode()
 files['Griffith/selection.tscn']=(base/'selection.tscn').read_bytes()
 files['Griffith/head.tscn']=(base/'head.tscn').read_bytes()
+for key in ('gate','tomorrow','rider','slap','vows'):
+ with Image.open(base/'art'/'oath'/(key+'.png')) as im:
+  save(key,im)
 dst=base/'Griffith/Griffith.pck'
 def pad(f):f.write(bytes(-f.tell()%16))
 with dst.open('wb') as f:

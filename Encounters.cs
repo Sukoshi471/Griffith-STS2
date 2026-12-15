@@ -62,35 +62,35 @@ public class RoseKnight:Foe{
  public override int MinInitialHp=>296;
  protected override (string,int,int)[] Pattern=>[("蔷薇之盾",8,19),("因果反击",27,0),("幽骑",16,9),("断界",32,0)];
 }
-public class GodHand:Foe{
+public partial class GodHand:Foe{
  protected override int ArtId=>5;
  protected override string BossName=>"神之手";
- public override int MinInitialHp=>423;
- protected override (string,int,int)[] Pattern=>[("尤比克 · 幻视",18,10),("康拉德 · 瘟疫",26,0),("斯兰 · 幽界",10,28),("波特 · 因果律",43,0)];
+ public override int MinInitialHp=>FirstHp;
+ protected override (string,int,int)[] Pattern=>[("尤比克 · 幻视",BaseHit[0],0),("康拉德 · 瘟疫",BaseHit[1],0),("斯兰 · 幽界",BaseHit[2],0),("波特 · 因果律",BaseHit[3],0),("命定之死",0,0),("逆流",0,0),("逆流",0,0),("命定之死",999,0)];
 }
 public abstract class EclipseBoss<T>:CustomEncounterModel,ILocalizationProvider where T:Foe{
- protected EclipseBoss():base(RoomType.Boss,true){}
+ protected EclipseBoss(RoomType type=RoomType.Boss):base(type,true){}
  protected abstract string Caption{get;}
  protected abstract string Badge{get;}
  public string LocTable=>"encounters";
  public L Localization=>new EncounterLoc(Caption,"被"+Caption+"拦在了城门之外。");
  public override string BossNodePath=>"res://Griffith/"+Badge;
  public override string CustomRunHistoryIconPath=>Art.Path(Badge);
- public override string CustomRunHistoryIconOutlinePath=>Art.Path(Badge);
+ public override string CustomRunHistoryIconOutlinePath=>Art.Path(Badge+"_outline");
  public override IEnumerable<MonsterModel> AllPossibleMonsters=>[ModelDb.Monster<T>()];
  protected override IReadOnlyList<(MonsterModel,string)> GenerateMonsters()=>[(ModelDb.Monster<T>().ToMutable(),null)];
 }
 public class ZoddGate:EclipseBoss<Zodd>{
  protected override string Caption=>"不死的佐德"; protected override string Badge=>"boss3";
- public override bool IsValidForAct(ActModel a)=>a is Overgrowth or Underdocks;
+ public override bool IsValidForAct(ActModel a)=>false;
 }
 public class RoseGate:EclipseBoss<RoseKnight>{
  protected override string Caption=>"骷髅骑士";protected override string Badge=>"boss4";
- public override bool IsValidForAct(ActModel a)=>a is Hive;
+ public override bool IsValidForAct(ActModel a)=>false;
 }
 public class AbyssGate:EclipseBoss<GodHand>{
  protected override string Caption=>"神之手";protected override string Badge=>"boss5";
- public override bool IsValidForAct(ActModel a)=>a is Glory;
+ public override bool IsValidForAct(ActModel a)=>false;
 }
 
 

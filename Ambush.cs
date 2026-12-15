@@ -66,6 +66,9 @@ public partial class CrimsonEgg {
  public bool ObserveMove(FalconCard card,PileType from,PileType to)=>
   from==PileType.Draw&&to==PileType.Discard&&Register(card);
  public override Task AfterCardChangedPiles(CardModel card,PileType oldPileType,AbstractModel clonedBy){
+  if(started&&bargain!=null&&ReferenceEquals(card,bargain)&&card.Pile?.Type==PileType.Hand){
+   bargain=null;card.EnergyCost.SetThisTurnOrUntilPlayed(0);
+  }
   if(started&&card is FalconCard fc&&card.Owner==Owner&&card.Pile!=null&&
      ObserveMove(fc,oldPileType,card.Pile.Type)){
    if(!milling){QueueAutomatic();Tray();Refresh();}
@@ -80,7 +83,8 @@ public partial class CrimsonEgg {
   try{
    foreach(var card in state.DrawPile.Cards.Take(count).ToArray()){
     if(!state.DrawPile.Cards.Contains(card))continue;
-    await CardPileCmd.Add(card,PileType.Discard);
+    if(card is MidlandRat){await CardCmd.Exhaust(new ThrowingPlayerChoiceContext(),card);moved++;continue;}
+     await CardPileCmd.Add(card,PileType.Discard);
     if(!state.DiscardPile.Cards.Contains(card))continue;
     moved++;
     if(card is FalconCard fc)Register(fc);
@@ -97,7 +101,7 @@ public partial class CrimsonEgg {
  }
  void CloseTray(){
   if(layer!=null&&GodotObject.IsInstanceValid(layer))layer.QueueFree();
-  layer=null;row=null;modeButton=null;recentTrap=null;
+  layer=null;row=null;modeButton=null;recentTrap=null;oathBar=null;
  }
  bool Playing=>started&&Owner.PlayerCombatState?.Phase==PlayerTurnPhase.Play&&Live&&
   RunManager.Instance.ActionQueueSynchronizer.CombatState==ActionSynchronizerCombatState.PlayPhase;
@@ -131,6 +135,7 @@ public partial class CrimsonEgg {
    row=new HBoxContainer{Name="AmbushCards",MouseFilter=Control.MouseFilterEnum.Ignore};
    stack.AddChild(row);
   }
+  VowBar();
   modeButton.GetParent<Control>().Show();
   modeButton.Text=Automatic?"伏击 · 自动":"伏击 · 手动";
   recentTrap.Text=firedCount==0?"":$"  已发动 {firedCount} 次   {recentTraps.Last()}";
@@ -231,7 +236,10 @@ public partial class CrimsonEgg {
   RecordTrap(card);bool first=firstTrap;firstTrap=false;Grow(10);
   Motion.Hero(me,card.Type==CardType.Attack?0:1,enemy,card.Key);
   int amount=card.TrapAmount;
-  switch(card.Key){
+  int copies=first&&ClaimVow(2)?2:1;
+  for(int pass=0;pass<copies&&Live;pass++){
+   if(pass!=0)enemy=me.CombatState.HittableEnemies.First();
+   switch(card.Key){
    case 1:case 36:case 73:await Armor(amount);break;
    case 3:case 66:await CreatureCmd.Damage(ctx,enemy,amount,ValueProp.Move,me);break;
    case 46:await CreatureCmd.Damage(ctx,me.CombatState.HittableEnemies.ToArray(),amount,ValueProp.Move,me);break;
@@ -242,8 +250,10 @@ public partial class CrimsonEgg {
     foreach(int i in RallyTargets(amount)){if(!Live)break;await Rally(ctx,null,i,false);}
     break;
   }
+  }
   if(!Live)return;
   await Respond(ctx,null,card);
+  if(Live)await CaptainVow(ctx);
   if(!Live)return;
   if(first&&Buff(86)>0){await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(86),Owner,false);}
   if(first&&War.Changed(10)&&Space&&Owner.PlayerCombatState.DiscardPile.Cards.Contains(card)){

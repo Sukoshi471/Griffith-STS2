@@ -50,8 +50,9 @@ public abstract partial class FalconCard:CustomCardModel {
  public override L Localization{
   get{
    L extra=new();
+   if(Type==CardType.Attack)extra.Add(("mirror.title","因果逆转"));
    if(Muster){extra.Add(("muster.title","调兵"));extra.Add(("muster.description",MusterHelp));}
-   if(HintCard)extra.Add(("link.title",CrimsonEgg.Sword(Key)?"剑技连携":"条件已满足"));
+   if(HintCard)extra.Add(("link.title",Key==31?"鹰爪":CrimsonEgg.Sword(Key)?"剑技连携":"条件已满足"));
    if(Key is 0 or 1){
     string tag=Key==0?"打击":"防御";
     extra.Add(("basic.title","基础"+tag));
@@ -63,6 +64,8 @@ public abstract partial class FalconCard:CustomCardModel {
  protected override IEnumerable<IHoverTip> ExtraHoverTips{
   get{
    foreach(var tip in base.ExtraHoverTips)yield return tip;
+   if(Type==CardType.Attack&&HandEgg?.Mirrors==true)
+    yield return new HoverTip(new LocString("cards",Id.Entry+".mirror.title"),"现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。",null);
    if(HintCard&&HandHint() is string hint)
     yield return new HoverTip(new LocString("cards",Id.Entry+".link.title"),hint,null);
    if(Key is 0 or 1)yield return new HoverTip(new LocString("cards",Id.Entry+".basic.title"),new LocString("cards",Id.Entry+".basic.description"),null);
@@ -84,11 +87,15 @@ public abstract partial class FalconCard:CustomCardModel {
   if(CrimsonEgg.TrapBase(Key)>0)DynamicVars["HawkTrap"].UpgradeValueBy(Key==46?2:3);
   if(bonus>0)DynamicVars["HawkBonus"].UpgradeValueBy(1);
  }
+ public static int AttackBeats(int key,bool acted,int sorties,int allies,bool wounded)=>key switch{
+  31=>acted?3:2,45=>acted?2:1,57=>wounded?4:2,64=>1+allies,
+  71=>sorties>0?3:1,89=>sorties==0?3:2,_=>1
+ };
  protected override async Task OnPlay(PlayerChoiceContext ctx,CardPlay play){
   var egg=Owner.Relics.OfType<CrimsonEgg>().FirstOrDefault();
   int repeats=VariableCost?Repetitions(ResolveEnergyXValue(),egg?.Sorties??0,egg?.Burned??0):0;
   if(!VariableCost||repeats>0||Key==10&&egg?.Active>0)
-   Motion.Hero(Owner.Creature,Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,VariableCost&&Type==CardType.Attack?repeats:Key==31?(egg?.Used(0)==true?3:2):Key==89?(egg?.Sorties==0?3:2):1);
+   Motion.Hero(Owner.Creature,Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,VariableCost&&Type==CardType.Attack?repeats:AttackBeats(Key,egg?.VanguardActed==true,egg?.Sorties??0,egg?.TeamCount??0,Owner.Creature.CurrentHp*2<=Owner.Creature.MaxHp));
   int n=Amount;
   if(VariableCost){
    if(Key==10){
@@ -243,12 +250,12 @@ public sealed class MiuraOath:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraYes:FalconCard {
  public override string Theme=>"协同";
- public MiuraYes():base(26,"蚀 · 献祭",0,CardRarity.Token,0,0,'T',"献出旧团，佐德接替格斯。每回合开始额外获得1点能量，从下一场战斗开始。每战获得1次扭曲，反弹一次单体攻击。每战从牌顶选一张免费。献祭后可招募使徒。"){}
+ public MiuraYes():base(26,"蚀 · 献祭",0,CardRarity.Token,0,0,'T',"献出旧团。里基特幸存，佐德接替格斯。每回合开始额外获得1点能量，从下一场战斗开始。每战获得1次扭曲，反弹一次单体攻击。每战从牌顶选一张免费。献祭后可招募使徒。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraNo:FalconCard {
  public override string Theme=>"协同";
- public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',"保留鹰之团。下一战开局获得20格挡。每回合第三张手打牌让全队额外行动一次。"){}
+ public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',"保留鹰之团，解锁全员誓约。下一战开局获得20格挡。每回合第三张手打牌让全队额外行动一次。"){}
 }
 
 

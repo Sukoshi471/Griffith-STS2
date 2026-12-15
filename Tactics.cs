@@ -80,13 +80,13 @@ public abstract partial class FalconCard {
    case 22: {e.Rearm(true);break;}
    case 23: {await ScoutTop(3);break;}
    case 24: {await e.All(ctx,play);await Draw(Bonus);break;}
-   case 25: {if(e.Used(0))await e.Rally(ctx,play,0);break;}
+   case 25: {if(e.VanguardActed)await e.Rally(ctx,play,0);break;}
    case 26: {break;}
    case 27: {break;}
    case 28: {if(e.Link(Key))await Draw(Bonus);break;}
    case 29: {await Weak(Bonus);break;}
    case 30: {await Draw(Bonus);await Drop();break;}
-   case 31: {await Hit(n,e.Used(0)?3:2);break;}
+   case 31: {await Hit(n,e.VanguardActed?3:2);break;}
    case 32: {if(e.Skills>0)await Draw(Bonus);break;}
    case 33: {await Block(8);break;}
    case 34: {await Drop();await e.Mill(3);break;}
@@ -101,13 +101,13 @@ public abstract partial class FalconCard {
     else if(reward==MiuraOrder38.Report.Chase)await e.Rally(ctx,play,0);
     break;
    }
-   case 39: {if(!e.Used(0))await PowerCmd.Apply<ThornsPower>(ctx,me,1,me,this);break;}
+   case 39: {if(!e.VanguardActed)await PowerCmd.Apply<ThornsPower>(ctx,me,1,me,this);break;}
    case 40: {await Draw(n);if(e.Drops>0)await Energy(1);break;}
    case 41: {if((await Drop())?.Type==CardType.Skill)await Energy(1);break;}
    case 42: {if(e.Sorties==0)await e.Rally(ctx,play,0);else await Draw(Bonus);break;}
    case 43: {await Keep();await NextDraw(Bonus);break;}
    case 44: {await Smith();break;}
-   case 45: {if(e.Used(0))await DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(me.CombatState).WithNoAttackerAnim().Execute(ctx);break;}
+   case 45: {if(e.VanguardActed)await DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(me.CombatState).WithNoAttackerAnim().Execute(ctx);break;}
    case 46: {await Vuln(Bonus);break;}
    case 47: {if(e.Sorties>0)await Energy(1);break;}
    case 48: {if(play.Target.IsAlive)await Weak(Bonus);else await Energy(2);break;}
@@ -122,7 +122,7 @@ public abstract partial class FalconCard {
    case 57: {await Hit(n,me.CurrentHp*2<=me.MaxHp?4:2);break;}
    case 59: {await ScoutTop(n,true);break;}
    case 60: {await Burn();await Draw(Bonus);break;}
-   case 61: {await Drop();if(e.Used(0))await Energy(1);break;}
+   case 61: {await Drop();if(e.VanguardActed)await Energy(1);break;}
    case 62: {await Strength(n);if(e.Sorties>0)await Draw(Bonus);break;}
    case 63: {for(int i=0;i<n;i++)if(!await Fetch(CardType.Attack,true))break;break;}
    case 64: {await Hit(4,e.TeamCount);break;}
@@ -275,7 +275,7 @@ public sealed class MiuraOrder49:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder50:FalconCard {
  public override string Theme=>"先锋";
- public MiuraOrder50():base(50,"冲锋队长",2,CardRarity.Uncommon,1,1,'P',"每回合每名不同同伴首次行动时抽{HawkValue}张。"){}
+ public MiuraOrder50():base(50,"冲锋队长",2,CardRarity.Uncommon,1,1,'P',"每回合每名不同同伴首次行动时抽{HawkValue}张。拒绝献祭后，每回合首次全队行动后获得2点力量。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder51:FalconCard {

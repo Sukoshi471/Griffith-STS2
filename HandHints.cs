@@ -13,10 +13,16 @@ public static class DreamBackdrop {
 }
 
 public partial class CrimsonEgg {
- public static bool Conditional(int key)=>key is 6 or 13 or 25 or 36 or 40 or 45 or 47 or 61 or 71 or 74;
+ public static bool Conditional(int key)=>key is 6 or 9 or 13 or 25 or 31 or 36 or 39 or 40 or 45 or 47 or 61 or 62 or 69 or 71 or 74;
  public bool Enhanced(int key,int drawCount)=>key switch{
-  6=>Skills>0,13 or 47 or 71=>Sorties>0,25 or 45 or 61=>Used(0),36=>Attacks>0,
+  6=>Skills>0,9=>Active>=2,13 or 47 or 62 or 71=>Sorties>0,69=>Active>0,25 or 31 or 45 or 61=>VanguardActed,39=>!VanguardActed,36=>Attacks>0,
   40=>Drops>0,74=>drawCount<=3,_=>false
+ };
+ public string TeamHint(int key,int bonus)=>key switch{
+  9 when Active>=2=>$"已有{Active}名同伴行动，获得1能量。",
+  62 when Sorties>0=>$"同伴已行动，抽{bonus}张牌。",
+  69 when Active>0=>$"已有{Active}名同伴行动，抽{Active*bonus}张牌。",
+  _=>null
  };
  public bool ReadyToLink(int key)=>Sword(key)&&Link(key);
  public int RiftDraw(int amount)=>!ReadyToLink(11)?0:chain.Count>=2&&chain[^2]!=11?amount:1;
@@ -27,7 +33,7 @@ public partial class CrimsonEgg {
   string effect=key switch{
    3=>"获得1能量",11=>$"抽{RiftDraw(amount)}张牌",28=>$"抽{amount}张牌",35=>$"施加{amount}层易伤",
    68=>canRetrieve?"拿回最近弃入弃牌堆的另一种剑技":"弃牌堆中没有可拿回的剑技",
-   31 when Used(0)=>"攻击3次",32 when Skills>0=>$"抽{amount}张牌",
+   31 when VanguardActed=>"攻击3次",32 when Skills>0=>$"抽{amount}张牌",
    89 when Sorties==0=>"攻击3次",_=>"延续剑技连段"
   };
   if(ReadyToDance(key))effect+=$"。剑尖上的舞蹈额外抽{Buff(55)}张牌并获得1能量";
@@ -48,7 +54,10 @@ public abstract partial class FalconCard {
  string HandHint(){
   var egg=HandEgg;
   if(egg==null||!Lit(egg))return null;
+  if(Key==31&&egg.ReadyToLink(Key))return egg.SwordHint(Key,Bonus,false);
   if(CrimsonEgg.Conditional(Key))return Key switch{
+   31=>"先锋已出手，攻击3次。",39=>"先锋尚未出手，获得1层荆棘。",
+   9 or 62 or 69=>egg.TeamHint(Key,Bonus),
    6=>$"已打出技能，施加{Bonus}层易伤。",13=>$"同伴已行动，抽{Bonus}张牌。",
    25=>"先锋已出手，额外追击一次。",36=>$"已打出攻击牌，抽{Bonus}张牌。",
    40=>"本回合弃过牌，获得1能量。",45=>"先锋已出手，攻击全体两次。",

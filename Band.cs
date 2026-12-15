@@ -33,7 +33,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   return $"扭曲 ×{WarpCharges} → "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:"攻击者");
  }
  Label panel;
- public void ResetBattle(){NewBattle();started=false;warpCharges=1;aimedWarps=new();warped=null;warpNote=null;panel=null;} public override Task BeforeCombatStart(){ResetBattle();
+ public void ResetBattle(){EndCouncil();NewBattle();started=false;warpCharges=1;aimedWarps=new();warped=null;warpNote=null;panel=null;} public override Task BeforeCombatStart(){ResetBattle();
   if(Practice.Selected is 14 or 15&&!Dark){
    SacrificeBand();Apostles=Practice.Selected==14?(1<<8)|(1<<10):(1<<9)|(1<<11);
   }
@@ -45,7 +45,7 @@ public partial class CrimsonEgg:CustomRelicModel {
  void ShowBody(){
   if(TestMode.IsOn)return;
   if(Owner.Creature.GetCreatureNode()?.Visuals?.Body is Sprite2D sprite)
-   Art.Set(sprite,Route==Road.Femto?(Light?2:1):0);
+   if(Defiant)Motion.Wounded(sprite,Owner.RunState.CurrentActIndex>=2);else Art.Set(sprite,Dark?(Light?2:1):0);
  }
  public string BandReadout(){
   int rank=Flight.Rank(Vanguard+1);
@@ -57,9 +57,11 @@ public partial class CrimsonEgg:CustomRelicModel {
    if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):" · 第三幕 · "+Flight.Requirement(i));
    lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+(i<7?" ":"")+effect);
   }
-  if(Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+WarpStatus());
+  if(RickertSurvived)lines.Add("里基特大帝 · 每回合一巴掌");
+  if(!VanguardOnField)lines.Add(ReserveNotice);
+  if(VanguardOnField&&Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+WarpStatus());
   if(Dark&&warpNote!=null)lines.Add(warpNote);
-  if(Route==Road.Defiance)lines.Add("接力 "+Math.Min(manual,3)+"/3");
+  if(Defiant)lines.Add("接力 "+Math.Min(manual,3)+"/3"+(Sworn(1)&&!VowSpent(1)?" · 指挥 "+Math.Min(vowBlock,15)+"/15":""));
   if(Streak>=1&&CanAct(0))lines.Add("再打攻击 → 先锋追击");
   if(Sword(Previous))lines.Add($"剑技 {chain.Count} 连 · {Duel.Find(Previous).Name}"+(Buff(55)>0&&!Danced&&chain.Count==2?" · 舞蹈 2/3":""));
   return string.Join("\n",lines);
@@ -76,6 +78,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   }
   panel.Modulate=Route==Road.Femto?new Color("ffb7bd"):new Color("ffe2a4");
   panel.Text=BandReadout();
+  if(Defiant&&GodotObject.IsInstanceValid(oathBar))VowBar();
   panel.AddThemeFontSizeOverride("font_size",panel.GetLineCount()>6?14:17);
  }
  bool Space=>Owner.PlayerCombatState.Hand.Cards.Count<CardPile.MaxCardsInHand;
@@ -112,7 +115,9 @@ public partial class CrimsonEgg:CustomRelicModel {
    if(Owner.Relics.Any(x=>x is HawkFlag))await CardPileCmd.Draw(ctx,1,Owner,false);
   }
 
-  if(Dark)await Mill(1);
+  if(RickertSurvived){Motion.Rebuke(me,Light);await Mill(1);}
+  await BeginCouncil(ctx);
+  if(!Live)return;
   await OnOrders(ctx);
   Refresh();
   if(Dark&&firstRound){
@@ -127,7 +132,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    
    if(Captain>=3)await CreatureCmd.GainBlock(me,8,ValueProp.Move,null,false);
   }
-  if(Live){Tray();await DrainTraps(ctx);}
+  if(Live){Tray();await DrainTraps(ctx);await CaptainVow(ctx);}
  }
  public void GainWarp(Creature target=null){
   if(!Dark)return;
@@ -161,6 +166,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   return true;
  }
  public override Task BeforeAttack(AttackCommand command){
+  MirrorAttack(command);
   if(RedirectAttack(command)){
    var dest=command.SingleTarget;
    warpNote="扭曲 → "+dest.Name;

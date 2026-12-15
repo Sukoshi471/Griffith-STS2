@@ -45,7 +45,7 @@ public partial class CrimsonEgg {
   Motion.Ally(Owner.Creature,id,beast:true,changing:true);Refresh();
  }
  public override Task AfterBlockGained(Creature creature,decimal amount,ValueProp props,CardModel source){
-  if(active!=null&&creature==Owner.Creature)Grow(8,(int)amount);
+  if(active!=null&&creature==Owner.Creature){Grow(8,(int)amount);if(Sworn(1))vowBlock+=Math.Max(0,(int)amount);}
   return Task.CompletedTask;
  }
  public override async Task BeforeSideTurnEnd(PlayerChoiceContext ctx,CombatSide side,IEnumerable<Creature> creatures){

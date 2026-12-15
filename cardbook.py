@@ -1,4 +1,4 @@
-"""Generate the illustrated Chinese card book from the v0.7.1 catalog on Windows."""
+"""Generate the illustrated Chinese card book from the current catalog on Windows."""
 from pathlib import Path
 from io import BytesIO
 from PIL import Image
@@ -73,7 +73,7 @@ for j,(key,label,num,col) in enumerate(groups):
  box(25,y+12,489,.55,'#CFC6B6');c.linkRect('',key,(20,H-y-12,520,H-y+23),relative=0,thickness=0)
  n+=num//3
 txt('第一战怎么打',24,594,20,ink,'bd')
-for j,(k,s) in enumerate([('剑技','先打鹰击，再打出击。出击返还 1 能量，格斯追击。'),('调兵','将牌顶指定数量的牌移入弃牌堆。不会主动洗牌。'),('伏击','点击伏击区免费发动。每张实体牌每回合限一次。'),('编队','商店可换人，最多三人上阵。后备不会自动行动。')]):
+for j,(k,s) in enumerate([('剑技','先打鹰击，再打出击。出击返还 1 能量，格斯追击。'),('调兵','将牌顶指定数量的牌移入弃牌堆。不会主动洗牌。'),('伏击','默认自动发动，可切手动。每张牌每回合限一次。'),('编队','商店可换人，最多三人上阵。后备不会自动行动。')]):
  y=632+j*35;txt(k,25,y,14,teal,'bd');txt(s,81,y,14)
 box(24,766,492,1,'#C4B79F');txt('卡面正文为基础效果，绿色数字表示升级前后变化。',25,796,13,teal)
 c.showPage()

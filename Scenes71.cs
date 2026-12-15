@@ -24,8 +24,8 @@ public static class PortraitRefresh {
   int current=-1;
   void Update(){
    if(!GodotObject.IsInstanceValid(face))return;
-   int form=Identity.Form(__0);if(form==current)return;
-   face.Texture=Art.Tex(Identity.Head(form));current=form;
+   int form=__0?.Relics.OfType<CrimsonEgg>().Any(e=>e.Defiant)==true?3:Identity.Form(__0);if(form==current)return;
+   face.Texture=form==3?VowArt.Tile("vows",7):Art.Tex(Identity.Head(form));current=form;
   }
   var timer=new Godot.Timer{Name="HawkRoute",WaitTime=.55,Autostart=true};
   timer.Timeout+=Update;face.AddChild(timer);Update();
@@ -40,6 +40,13 @@ public static class Stall {
   try{
    var run=RunManager.Instance.DebugOnlyGetState();
    var player=run==null?null:LocalContext.GetMe(run.Players);
+   if(player?.Relics.OfType<CrimsonEgg>().Any(e=>e.Defiant)==true){
+    bool mounted=player.RunState.CurrentActIndex>=2;
+    sprite.Texture=Art.Tex(mounted?"rider":"camp14");
+    sprite.Scale=Vector2.One*(mounted?448f:320f)/sprite.Texture.GetHeight();
+    sprite.Offset=new(0,-sprite.Texture.GetHeight()/2f);
+    return false;
+   }
    int form=Identity.Form(player),step=0;
    var poses=Enumerable.Range(0,3).Select(i=>Art.Tex("stall"+(form*3+i))).ToArray();
    sprite.Scale=Vector2.One*(form==0?.91f:form==1?.87f:.77f);

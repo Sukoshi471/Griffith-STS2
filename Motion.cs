@@ -70,7 +70,7 @@ public sealed partial class Motion {
   try{actors.Add(b,new Motion(b,id));}catch(Exception ex){Warn(ex);}
  }
  public static void Form(Sprite2D b,int id){
-  if(actors.TryGetValue(b,out var m)){m.form=id;m.ending=false;m.canvas.Position=new(0,b.Texture.GetHeight()*.5f);m.canvas.Scale=Vector2.One/b.Scale.X;m.main.Clip=null;m.dead=-10;}
+  if(actors.TryGetValue(b,out var m)){m.form=id;m.wounded=null;m.ending=false;m.canvas.Position=new(0,b.Texture.GetHeight()*.5f);m.canvas.Scale=Vector2.One/b.Scale.X;m.main.Clip=null;m.dead=-10;}
  }
  void Start(){
   try{
@@ -166,7 +166,7 @@ public sealed partial class Motion {
  });
  public static void Hurt(Creature actor,DamageResult r)=>Try(actor,m=>{
   m.blocked=r.WasFullyBlocked;m.hurt=m.clock;
-  if(r.WasTargetKilled)m.dead=m.clock;
+  if(r.WasTargetKilled&&actor.IsDead)m.dead=m.clock;
  });
  void Play(Track tr,Clip clip,int id,Creature to,int hits=1,Duel style=null){
   if(dead>=0)return;
@@ -193,7 +193,7 @@ public sealed partial class Motion {
    if(clock<next)return;
    Sound(main);Sound(chase);Sound(left);Sound(right);Expire(main);Expire(chase);Expire(left);Expire(right);
    if(revealing){revealing=false;foreach(var t in reveals){Expire(t);revealing|=t.Clip!=null;}}
-   bool moving=clock-warpStart<.72||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
+   bool moving=clock-arrival<1.3||clock-slapStart<.85||clock-warpStart<.72||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
    next=clock+(moving?0:.09);
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -230,7 +230,8 @@ public sealed partial class Motion {
    int idle=Clips.Idle[form][(int)(time*2.5f)%4];
    if(left.Clip!=null)Support(left,-122,-18);
    if(right.Clip!=null)Support(right,116,-32);
-   if(form==5)Council(origin,1-fall);
+   if(wounded!=null)DrawWounded(origin,fall);
+   else if(form==5)Council(origin,1-fall);
    else if(ending)LastPose(origin,(float)(clock-dead));else if(dead>=0&&form<3)Draw(99+form*3+Math.Min(2,(int)(fall*3)),origin,310);
    else if(main.Clip!=null&&dead<0)ActionPose(origin);
    else if(recoil>.24f&&form==4)Draw(blocked?154:155,origin,380);
@@ -238,6 +239,7 @@ public sealed partial class Motion {
    else Draw(idle,origin,form<3?310:380,1-fall);
    if(dead<0){DrawReveals();DrawWarp();}
    if(chase.Clip!=null)Follow();
+   DrawSlap();
    if(recoil>0)Burst(origin+V(0,-145),blocked?new Color("82dcff"):new Color("ffb994"),(float)(clock-hurt)/.21f,blocked?Clips.Ward:Clips.Strike);
   }catch(Exception ex){Fail(ex);}
  }
@@ -264,7 +266,12 @@ public sealed partial class Motion {
   if(u<.25f)return;
   var center=foot+V(dir*65,-140);
   if(main.HasAim&&c.Fx is Clips.Cut or Clips.Thrust or Clips.Void)center=main.Aim;
-  Burst(center,new Color(c.Ink),(u-.25f)/.75f,c.Fx);
+  if(main.Id==0&&main.Hits>1){
+   for(int i=0;i<main.Hits;i++){
+    float age=(u-Contact(main,i,false))*main.Duration;
+    if(age>=0&&age<.14f)Burst(center+V(0,i%2==0?-9:9),new Color(c.Ink),age/.14f,c.Fx);
+   }
+  }else Burst(center,new Color(c.Ink),(u-.25f)/.75f,c.Fx);
  }
  void Council(Vector2 p,float alpha){
   for(int i=3;i>=0;i--){
@@ -274,7 +281,9 @@ public sealed partial class Motion {
    var foot=p+(i switch{0=>V(-115,-213+10*MathF.Sin((float)clock*3)),1=>V(-100,0),2=>V(102,0),_=>V(10,-16)});
    Draw(frame,foot-V(acts?62*Pulse(u):0,0),Clips.Bosses[2][i].Height,alpha*(main.Clip!=null&&!acts?.67f:1),i!=0);
   }
+  Arrival(p);
   if(main.Clip!=null){
+   CouncilStrike(p+V(-70,-190),main.HasAim?main.Aim:p+V(-180,-175),U(main),main.Id);
    float impact=BossContact(form,main.Id);
    float t=(U(main)-impact)/(1-impact);
    if(t>=0){
@@ -286,6 +295,15 @@ public sealed partial class Motion {
  }
  void Support(Track tr,float x,float y){
   var c=tr.Clip;float u=U(tr);
+  if(c==Clips.Allies[3]){
+   // Plant before contact and hold the same foot line through recovery.
+   float step=Math.Min(1,u*3);
+   var guard=V(x+8-38*(1-step)*(1-step),y);
+   float opacity=Math.Clamp(Math.Min(u*9,(1-u)*6),0,1);
+   Draw(c.At(u),guard,c.Height,opacity);
+   if(u>1f/3)Burst(guard+V(80,-c.Height*.66f),new Color(c.Ink),(3*u-1)*.5f,c.Fx);
+   return;
+  }
   var p=V(x-38*(1-Pulse(u)),y);
   float a=Math.Min(1,Pulse(u)*2.4f);
   Draw(c.At(u),p,c.Height,a);

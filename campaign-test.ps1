@@ -10,6 +10,12 @@ foreach($road in 0,1,2){
  }
  Assert-HawkTest ($band.TeamCount -eq 3 -and $band.Owns($end) -and !$band.Has($end)) 'full team'
  Assert-HawkTest ($band.Change($end,$lead) -and !$band.Has($lead) -and !$band.CanAct(0) -and !$band.Take(0,$true)) 'benched leader'
+ Assert-HawkTest (!$band.VanguardOnField -and $band.ReserveNotice.Contains([WhiteHawk.Flight]::Names[$lead])) 'reserve warning follows correct vanguard'
+ $band.Learn(76,1)
+ $panelText=$band.BandReadout()
+ Assert-HawkTest ($panelText.Contains('无法追击') -and !$panelText.Contains('铠甲 ·')) 'no armor promise when benched'
+ Assert-HawkTest ($band.Change($lead,$end) -and $band.VanguardOnField -and !$band.ReserveNotice -and $band.BandReadout().Contains('铠甲 ·')) 'return vanguard restores armor prompt'
+ Assert-HawkTest ($band.Change($end,$lead)) 'restore bench fixture'
  $up=$band.GetUpgradeReplacement().ToMutable()
  [WhiteHawk.EggTransfer]::Prefix($band,$up)
  Assert-HawkTest ($up.Team -eq $band.Team -and $up.Reserves -eq $band.Reserves) 'bench transfer'

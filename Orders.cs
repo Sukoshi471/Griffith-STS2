@@ -3,7 +3,7 @@ namespace WhiteHawk;
 public partial class CrimsonEgg {
  int[] active;
  int spent,acted,manual;
- bool firstBurn,firstShuffle;
+ bool firstBurn,firstShuffle,chargeUsed;
  public int Sorties {get;private set;}
  public int Drops {get;private set;}
  public int Burned {get;private set;}
@@ -16,13 +16,15 @@ public partial class CrimsonEgg {
  public int Active=>Flight.Count(acted);
  public bool Has(int id)=>(Team&(1<<id))!=0;
  int Lead(int i)=>i==0&&Dark?7:i;
+ // Extra actions count for card conditions even when the normal action is still available.
+ public bool VanguardActed=>(acted&(1<<Lead(0)))!=0;
  public bool Used(int id)=>(spent&(1<<Lead(id)))!=0;
  public void Rearm(bool all=false){spent=all?0:spent&~(1<<Lead(0));Refresh();}
  public void NewTurn(){
   spent=acted=manual=Sorties=Drops=Attacks=AttackSignals=Skills=0;
-  firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
+  chargeUsed=false;StartVows();firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
  }
- void NewBattle(){active=new int[92];Burned=0;BeginStrategy();NewTurn();}
+ void NewBattle(){ResetVows();active=new int[92];Burned=0;BeginStrategy();NewTurn();}
  int ChaseBase(int rank)=>Flight.ChaseDamage(rank,Dark,Buff(52),ChaseHits(rank),Owner?.Creature?.Powers.OfType<StrengthPower>().FirstOrDefault()?.Amount??0);
  int Buff(int id)=>active?[id]??0;
  public void Learn(int id,int n){active[id]+=n;Refresh();}
@@ -39,6 +41,9 @@ public partial class CrimsonEgg {
  }
  public override async Task AfterCardDiscarded(PlayerChoiceContext ctx,CardModel card){
   if(card.Owner!=Owner||active==null)return;
+  bool reward=ClaimVow(4);
+  if(reward&&card.Type==CardType.Attack&&!card.EnergyCost.CostsX)bargain=card;
+  if(reward)await CardPileCmd.Draw(ctx,1,Owner,false);
   if(++Drops==1&&Buff(53)>0)await CardPileCmd.Draw(ctx,Buff(53),Owner,false);
   Grow(11);
   await TryAct(ctx,null,4);await TryAct(ctx,null,11);
@@ -57,6 +62,7 @@ public partial class CrimsonEgg {
   Burned++;
   bool gain=firstBurn;firstBurn=false;
   await Armor(Buff(56));
+  await Forge(card);
   if(gain&&Buff(78)>0){await PlayerCmd.GainEnergy(Buff(78),Owner);await Power(ctx,1);}
  }
  public override async Task AfterShuffle(PlayerChoiceContext ctx,Player player){
@@ -82,6 +88,7 @@ public partial class CrimsonEgg {
  }
  public async Task All(PlayerChoiceContext ctx,CardPlay play){
   for(int i=Dark?7:0;i<(Dark?12:7);i++)if(Has(i))await Rally(ctx,play,i);
+  if(Live&&Defiant&&Buff(50)>0&&!chargeUsed){chargeUsed=true;await Power(ctx,2);}
  }
  public async Task Rally(PlayerChoiceContext ctx,CardPlay play,int id,bool extra=true){
   id=Lead(id);
@@ -103,10 +110,11 @@ public partial class CrimsonEgg {
     if(play!=null){
      var cmd=DamageCmd.Attack(amount).FromCard(play.Card,play);
      if(area)cmd.TargetingAllOpponents(Owner.Creature.CombatState);else cmd.Targeting(dest);
-     await cmd.WithHitCount(hits).WithNoAttackerAnim().Execute(ctx);
+     allyAttack=true;
+     try{await cmd.WithHitCount(hits).WithNoAttackerAnim().Execute(ctx);}finally{allyAttack=false;}
     }else for(int h=0;h<hits&&Live;h++)
       await CreatureCmd.Damage(ctx,targets.Where(t=>t.IsAlive).ToArray(),amount,ValueProp.Move,Owner.Creature);
-    if(area&&targets.Any(t=>!t.IsAlive))Rearm();
+    if((area||Sworn(0))&&targets.Any(t=>!t.IsAlive))Rearm();
     if(Live)await Armor(Buff(80),play);
     break;
    }
@@ -121,6 +129,8 @@ public partial class CrimsonEgg {
    case 10:await Mill(2);break;
    case 11:await PlayerCmd.GainEnergy(1,Owner);break;
   }
+  if(!Live)return;
+  if(id!=0&&ClaimVow(0))await Rally(ctx,play,0);
   if(!Live)return;
   if(id!=3)await TryAct(ctx,play,3);
   if(fresh&&Buff(50)>0)await CardPileCmd.Draw(ctx,Buff(50),Owner,false);
@@ -152,7 +162,7 @@ public partial class CrimsonEgg {
  }
  async Task Respond(PlayerChoiceContext ctx,CardPlay play,CardModel card){
   var flags=Signals(card,play==null,true);
-  if(flags.HasFlag(Signal.Banner))await TryAct(ctx,play,6);
+  if(flags.HasFlag(Signal.Banner)){await TryAct(ctx,play,6);if(Live)await GastonVow(ctx);}
   if(flags.HasFlag(Signal.Lance))await TryAct(ctx,play,9);
   if(flags.HasFlag(Signal.Chase))await TryAct(ctx,play,0);
   if(flags.HasFlag(Signal.Armor))await Rally(ctx,play,0);
@@ -160,6 +170,7 @@ public partial class CrimsonEgg {
   if(flags.HasFlag(Signal.Scout))await TryAct(ctx,null,2);
  }
  public override async Task AfterCardPlayed(PlayerChoiceContext ctx,CardPlay play){
+  if(reflected==play)reflected=null;
   if(play.Player!=Owner||!play.IsLastInSeries||!Live)return;
   int key=play.Card is FalconCard fc?fc.Key:-1;
   await BladeTurn(ctx,play,key,play.Card.Type==CardType.Attack);
@@ -170,6 +181,7 @@ public partial class CrimsonEgg {
   await Respond(ctx,play,play.Card);
   if(Route==Road.Defiance&&!play.IsAutoPlay&&++manual==3)await All(ctx,play);
   if(Live)await DrainTraps(ctx);
+  if(Live)await CaptainVow(ctx);
   Refresh();
  }
 }
