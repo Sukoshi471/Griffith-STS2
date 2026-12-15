@@ -1,0 +1,5 @@
+.godot/
+Griffith/*.dll
+Griffith/*.pck
+*.log
+__pycache__/
