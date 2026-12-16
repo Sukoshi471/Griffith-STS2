@@ -34,17 +34,48 @@ public partial class CrimsonEgg {
   var (x,y,w)=Crops[i];var t=Art.Tex("ally"+i);
   return new AtlasTexture{Atlas=t,Region=new Rect2(x,y,w,w*1.25f),FilterClip=true};
  }
+ static Vector2? preferredDock;
+ public static Vector2 OrderDock(float w,float h,float scale,Vector2? preferred){
+  var p=preferred??new Vector2(.016f,.195f);
+  return new(Math.Clamp(p.X*w,0,Math.Max(0,w-432*scale)),
+             Math.Clamp(p.Y*h,0,Math.Max(0,h-244*scale)));
+ }
  void MakeHud(Control root){
   var box=new Panel{Name="HawkOrders",Size=new(424,116),MouseFilter=Control.MouseFilterEnum.Pass};
   panel=box;root.AddChild(box);
   var ink=Ink("101115f5","987548");ink.ShadowColor=new Color("000000a8");ink.ShadowSize=6;
   box.AddThemeStyleboxOverride("panel",ink);
+  bool dragging=false;
+  Vector2 offset=default;
   void Place(){
    var v=root.Size;
-   float k=Math.Min(1.12f,Math.Min(v.X/1600,v.Y/940));
-   box.Scale=new(k,k);box.Position=new(v.X*.024f,v.Y*.691f-116*k);
+   if(v.X<=0||v.Y<=0)return;
+   float k=Math.Min(1f,Math.Min(v.X/1680,v.Y/1020));
+   box.Scale=new(k,k);box.Position=OrderDock(v.X,v.Y,k,preferredDock);
+   if(row!=null&&GodotObject.IsInstanceValid(row)&&row.GetParent()==box){
+    float room=v.X/k-16;
+    float width=Math.Max(1,row.Size.X);
+    float zoom=Math.Min(1,room/width);
+    row.Scale=new(zoom,zoom);
+    row.Position=new(Math.Min(0,(v.X-box.Position.X)/k-8-width*zoom),Light?172:124);
+   }
   }
-  root.Resized+=Place;Place();
+  box.GuiInput+=ev=>{
+   if(ev is InputEventMouseButton mb&&mb.ButtonIndex==MouseButton.Left){
+    dragging=mb.Pressed&&mb.Position.Y<46&&mb.Position.X>=190;
+    if(dragging){
+     if(mb.DoubleClick){preferredDock=null;dragging=false;Place();}
+     offset=root.GetLocalMousePosition()-box.Position;
+     box.AcceptEvent();
+    }
+   }else if(dragging&&ev is InputEventMouseMotion move){
+    if((move.ButtonMask&MouseButtonMask.Left)==0){dragging=false;return;}
+    preferredDock=(root.GetLocalMousePosition()-offset)/root.Size;
+    Place();box.AcceptEvent();
+   }
+  };
+
+  root.Resized+=Place;box.TreeExiting+=()=>root.Resized-=Place;Place();
   box.Draw+=()=>{
    var gold=new Color("ba955d");
    box.DrawRect(new Rect2(5,5,414,106),new Color("514333"),false);
@@ -75,8 +106,8 @@ public partial class CrimsonEgg {
    if(Automatic)QueueAutomatic();
    Tray();Refresh();
   };
-  row=new HBoxContainer{Name="AmbushCards",Position=new(0,-72),MouseFilter=Control.MouseFilterEnum.Ignore};
-  box.AddChild(row);
+  row=new HBoxContainer{Name="AmbushCards",Position=new(0,124),MouseFilter=Control.MouseFilterEnum.Ignore};
+  box.AddChild(row);row.Resized+=Place;Place();
   MakeSonia(box);
  }
  void FitMode(){

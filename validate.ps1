@@ -196,3 +196,12 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./pippin-test.ps1
 . ./sonia-test.ps1
 . ./jukebox-test.ps1
+foreach($size in @('1280x720','1920x1080','3840x2160','3440x1440','1024x768','1280x800')){
+ $w,$h=[int[]]($size.Split('x'))
+ $k=[Math]::Min(1.0,[Math]::Min($w/1680,$h/1020))
+ $pos=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,$null)
+ Assert-HawkTest ($pos.Y -gt $h*.18 -and $pos.Y+244*$k -lt $h*.44) "HUD default $size"
+ $pos=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,[Godot.Vector2]::new(2,2))
+ Assert-HawkTest ($pos.X+424*$k -le $w -and $pos.Y+244*$k -lt $h+1) "HUD bounds $size"
+}
+Write-Host 'PASS 6 HUD layouts, expanded rows and drag limits'

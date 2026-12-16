@@ -45,11 +45,10 @@ public sealed class SoniaSight {
 public partial class CrimsonEgg {
  void MakeSonia(Control box){
   if(!Light)return;
-  var strip=new Panel{Name="SoniaSight",Position=new(0,-48),Size=new(424,44),MouseFilter=Control.MouseFilterEnum.Pass};
+  var strip=new Panel{Name="SoniaSight",Position=new(0,120),Size=new(424,44),MouseFilter=Control.MouseFilterEnum.Pass};
   strip.AddThemeStyleboxOverride("panel",Ink("111723fa","807456"));
   box.AddChild(strip);
-  // Manual ambush buttons retain their original gap above the new strip.
-  row.Position-=new Vector2(0,48);
+  // Manual ambush buttons sit below the forecast.
   strip.AddChild(new TextureRect{Name="Sonia",Texture=Art.Tex("sonia"),Position=new(7,6),Size=new(32,32),
    ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
    MouseFilter=Control.MouseFilterEnum.Ignore});
