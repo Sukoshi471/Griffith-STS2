@@ -1,6 +1,6 @@
 namespace WhiteHawk;
 public static class Frames {
- public static readonly string[] Sheets=["hawk","forms","guts","bandA","bandB","bandC","bandD","boss","hand","abyss","breath","fall","armor","ride","beasts","shroud","thorn","omen"];
+ public static readonly string[] Sheets=["hawk","forms","guts","bandA","bandB","bandC","bandD","boss","hand","abyss","breath","fall","armor","ride","beasts","shroud","thorn","omen","pippin","rebuke","leap","palm_follow"];
  public static readonly Rect2[] Regions=[
   new(14,47,339,332),
   new(399,134,473,238),
@@ -164,5 +164,11 @@ public static class Frames {
   new(25,797,320,416),
   new(345,828,472,386),
   new(817,883,427,329),
+  new(140,6,190,502),
+  new(584,18,345,490),
+  new(1064,34,390,474),
+  new(52,534,380,478),
+  new(496,570,488,442),
+  new(1064,540,430,472),
  ];
 }

@@ -8,8 +8,16 @@ Add-Type -Path "$PSHOME/Microsoft.CodeAnalysis.CSharp.dll"
 $paths=@(Get-ChildItem "$b/*.dll" |Where-Object { $_.Name -notlike "*Native.dll" -and $_.Name -match '^(System\.|netstandard|mscorlib|sts2\.|GodotSharp\.|0Harmony|SmartFormat|MegaCrit)' } |ForEach-Object FullName)+@($lib)
 $refs=[Microsoft.CodeAnalysis.MetadataReference[]]($paths|ForEach-Object {[Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_)})
 $src=[Microsoft.CodeAnalysis.SyntaxTree[]](Get-ChildItem *.cs|ForEach-Object {[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName),$null,$_.Name)})
+$tables=Get-ChildItem "$PSScriptRoot/i18n/*.json" | Sort-Object Name | ForEach-Object {
+ $raw=[IO.File]::ReadAllBytes($_.FullName)
+ $buf=[IO.MemoryStream]::new()
+ $zip=[IO.Compression.GZipStream]::new($buf,[IO.Compression.CompressionLevel]::Optimal,$true)
+ $zip.Write($raw,0,$raw.Length);$zip.Dispose()
+ '["'+$_.BaseName+'"]="'+[Convert]::ToBase64String($buf.ToArray())+'"'
+}
+$src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace WhiteHawk; public static partial class HawkText { static readonly Dictionary<string,string> Packed=new(){'+($tables -join ',')+'}; }'))
 $opt=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary)
-$c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',$src,$refs,$opt)
+$c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',[Microsoft.CodeAnalysis.SyntaxTree[]]$src,$refs,$opt)
 $stream=[IO.MemoryStream]::new()
 $r=$c.Emit($stream)
 $r.Diagnostics|Where-Object Severity -ne Hidden|ForEach-Object ToString

@@ -86,9 +86,9 @@ public static class HillTitle {
 public sealed class HillDawn:CustomEventModel {
  public override bool IsAllowed(IRunState run)=>false;
  public override string CustomInitialPortraitPath=>Art.Path("tomorrow");
- public override L Localization=>new EventLoc("没有城堡的山丘",
-  new EventPageLoc("INITIAL","天亮了。有人正拿树枝拨弄着火堆。另一个人嫌汤太咸。\n你听了很久。\n\n那一天，白鹰失去了他的梦想。\n而鹰之团的每一个人，都还有明天。",
-   new EventOptionLoc("HOME","回家","与鹰之团一同离开高塔。")));
+ public override L Localization=>new EventLoc(HawkText.T("没有城堡的山丘"),
+  new EventPageLoc("INITIAL",HawkText.T("天亮了。有人正拿树枝拨弄着火堆。另一个人嫌汤太咸。\n你听了很久。\n\n那一天，白鹰失去了他的梦想。\n而鹰之团的每一个人，都还有明天。"),
+   new EventOptionLoc("HOME",HawkText.T("回家"),HawkText.T("与鹰之团一同离开高塔。"))));
  protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Home)];
  Task Home()=>RunManager.Instance.WinRun();
 }

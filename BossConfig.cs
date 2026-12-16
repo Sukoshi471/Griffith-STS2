@@ -4,6 +4,17 @@ namespace WhiteHawk;
 public sealed class HawkOptions:SimpleModConfig {
  public static bool 启用剑风传奇首领 {get;set;}=true;
  public static bool 播放神之手降临特写 {get;set;}=true;
+ public override void SetupConfigUI(Control parent){
+  base.SetupConfigUI(parent);
+  void Translate(Node node){
+   string Local(string s)=>s.Replace(nameof(启用剑风传奇首领),HawkText.T(nameof(启用剑风传奇首领))).Replace(nameof(播放神之手降临特写),HawkText.T(nameof(播放神之手降临特写)));
+   if(node is Label l)l.Text=Local(l.Text);
+   if(node is RichTextLabel r)r.Text=Local(r.Text);
+   if(node is Button b)b.Text=Local(b.Text);
+   foreach(var c in node.GetChildren())Translate(c);
+  }
+  Translate(parent);
+ }
  public static void Install(){
   try{
    var options=new HawkOptions();

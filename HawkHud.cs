@@ -1,0 +1,123 @@
+namespace WhiteHawk;
+public partial class CrimsonEgg {
+ Control panel;
+ Label focus,track;
+ readonly TextureRect[] faces=new TextureRect[3],seals=new TextureRect[3];
+ readonly Label[] marks=new Label[3];
+ static StyleBoxFlat Ink(string fill,string edge,int width=1){
+  var s=new StyleBoxFlat{BgColor=new Color(fill),BorderColor=new Color(edge),AntiAliasing=true};
+  s.SetBorderWidthAll(width);s.SetCornerRadiusAll(3);return s;
+ }
+ static void Gild(Button b,int size=16){
+  b.AddThemeStyleboxOverride("normal",Ink("211e1cfa","9a7646"));
+  b.AddThemeStyleboxOverride("hover",Ink("463628","f1ce89"));
+  b.AddThemeStyleboxOverride("pressed",Ink("581f22","d89166"));
+  b.AddThemeStyleboxOverride("disabled",Ink("161619","463d32"));
+  b.AddThemeColorOverride("font_color",new Color("f3d397"));
+  b.AddThemeFontSizeOverride("font_size",size);
+ }
+ static Label Line(Control root,Vector2 pos,Vector2 size,int font){
+  var l=new Label{Position=pos,Size=size,MouseFilter=Control.MouseFilterEnum.Ignore,
+   VerticalAlignment=VerticalAlignment.Center,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis,ClipText=true};
+  l.AddThemeFontSizeOverride("font_size",font);root.AddChild(l);return l;
+ }
+ static void Fit(Label label,string text,int max){
+  if(label.Text==text)return;
+  label.Text=text;
+  var font=label.GetThemeFont("font");
+  int sz=max;
+  while(sz>13&&font.GetStringSize(text,fontSize:sz).X>label.Size.X-2)sz--;
+  label.AddThemeFontSizeOverride("font_size",sz);
+ }
+ static readonly (int x,int y,int w)[] Crops=[(117,2,53),(100,0,60),(103,0,60),(265,0,425),(32,3,57),(21,29,57),(30,6,58),(26,0,66),(28,0,65),(41,10,53),(33,7,64),(43,9,61)];
+ static AtlasTexture Bust(int i){
+  var (x,y,w)=Crops[i];var t=Art.Tex("ally"+i);
+  return new AtlasTexture{Atlas=t,Region=new Rect2(x,y,w,w*1.25f),FilterClip=true};
+ }
+ void MakeHud(Control root){
+  var box=new Panel{Name="HawkOrders",Size=new(424,116),MouseFilter=Control.MouseFilterEnum.Pass};
+  panel=box;root.AddChild(box);
+  var ink=Ink("101115f5","987548");ink.ShadowColor=new Color("000000a8");ink.ShadowSize=6;
+  box.AddThemeStyleboxOverride("panel",ink);
+  void Place(){
+   var v=root.Size;
+   float k=Math.Min(1.12f,Math.Min(v.X/1600,v.Y/940));
+   box.Scale=new(k,k);box.Position=new(v.X*.024f,v.Y*.691f-116*k);
+  }
+  root.Resized+=Place;Place();
+  box.Draw+=()=>{
+   var gold=new Color("ba955d");
+   box.DrawRect(new Rect2(5,5,414,106),new Color("514333"),false);
+   box.DrawRect(new Rect2(6,6,4,104),new Color(Mirrors?"ff5347":"903438"));
+   for(int i=0;i<3;i++){
+    if(faces[i]?.Visible!=true)continue;
+    var r=new Rect2(17+56*i,14,53,66);
+    box.DrawRect(r,new Color("362825"));box.DrawRect(r,new Color("ac8c5a"),false);
+   }
+   box.DrawLine(new(195,46),new(404,46),gold);
+   foreach(int x in new[]{195,404})box.DrawColoredPolygon([new(x-4,46),new(x,42),new(x+4,46),new(x,50)],gold);
+  };
+  for(int i=0;i<3;i++){
+   int x=18+56*i;
+   faces[i]=new TextureRect{Position=new(x,15),Size=new(51,64),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
+   box.AddChild(faces[i]);
+   marks[i]=Line(box,new(x,79),new(51,24),15);marks[i].HorizontalAlignment=HorizontalAlignment.Center;
+   seals[i]=new TextureRect{Position=new(x+28,58),Size=new(24,24),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
+   box.AddChild(seals[i]);
+  }
+  focus=Line(box,new(193,10),new(216,34),20);
+  track=Line(box,new(193,47),new(216,25),16);track.Modulate=new Color("e3ded0");
+  modeButton=new Button{Position=new(193,75),Size=new(212,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
+  Gild(modeButton,15);box.AddChild(modeButton);
+  modeButton.Pressed+=()=>{
+   if(!Playing)return;
+   ManualAmbush=Automatic?1:0;
+   if(Automatic)QueueAutomatic();
+   Tray();Refresh();
+  };
+  row=new HBoxContainer{Name="AmbushCards",Position=new(0,-72),MouseFilter=Control.MouseFilterEnum.Ignore};
+  box.AddChild(row);
+ }
+ void FitMode(){
+  var f=modeButton.GetThemeFont("font");
+  int sz=15;
+  while(sz>12&&f.GetStringSize(modeButton.Text,fontSize:sz).X>203)sz--;
+  modeButton.AddThemeFontSizeOverride("font_size",sz);
+ }
+ void PaintHud(){
+  if(!GodotObject.IsInstanceValid(panel))return;
+  int slot=0;
+  for(int i=0;i<12&&slot<3;i++)if(Has(i)){
+   int j=slot++;var face=faces[j];var badge=seals[j];
+   if(!face.HasMeta("ally")||face.GetMeta("ally").AsInt32()!=i){
+    face.SetMeta("ally",i);face.Texture=Bust(i);
+    if(Sworn(i))badge.Texture=VowArt.Tile("vows",i);
+    if(i==7&&RickertSurvived)badge.Texture=VowArt.Tile("slap",3);
+   }
+   bool ready=!Used(i);
+   face.Visible=marks[j].Visible=true;
+   face.Modulate=ready?Colors.White:new Color("807a79");
+   face.TooltipText=Flight.Names[i]+" · "+HawkText.T(ready?"可行动":"已行动")+"\n"+Flight.Hint(i)+(i>=7?Progress(i):"");
+   marks[j].Text=ready?"◆":"◇";marks[j].Modulate=ready?new Color("ffda85"):new Color("aaa49a");
+   badge.Visible=Sworn(i)||i==7&&RickertSurvived;
+   if(i==7&&RickertSurvived){badge.TooltipText=HawkText.T("里基特大帝 · 每回合一巴掌");badge.Modulate=Colors.White;}
+   else if(badge.Visible){badge.TooltipText=VowArt.Help(i);badge.Modulate=VowSpent(i)?new Color("807878"):Colors.White;}
+  }
+  for(;slot<3;slot++)faces[slot].Visible=marks[slot].Visible=seals[slot].Visible=false;
+  bool chase=Streak>0&&CanAct(0);
+  string lead=Mirrors?HawkText.T("因果逆转"):chase?HawkText.T("再打攻击 → 先锋追击"):
+   Buff(76)>0&&AttackSignals==2&&VanguardOnField?HawkText.T("铠甲 · 下次攻击追击"):
+   Dark?HawkText.F($"扭曲 ×{WarpCharges} → ").TrimEnd(' ','→'):Defiant?HawkText.T("接力 ")+Math.Min(manual,3)+"/3":HawkText.T("鹰之团");
+  string stats=Sword(Previous)?HawkText.T("剑技")+"  "+chain.Count+(Buff(55)>0&&!Danced?"/3":"")+"  ·  "+Duel.Find(Previous).Name:
+    Dark?WarpStatus():Defiant&&Sworn(1)&&!VowSpent(1)?HawkText.T("指挥")+"  "+Math.Min(vowBlock,15)+"/15":HawkText.T("先锋")+"  "+(VanguardOnField?ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1)):"—");
+  if(chase&&Defiant&&!Sword(Previous))stats=HawkText.T("接力 ")+Math.Min(manual,3)+"/3";
+  if(Mirrors)stats=HawkText.T("首张手打攻击反弹");
+  if(Dark&&!Sword(Previous)&&!chase&&!Mirrors)stats=WarpCharges>0?"→ "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者")):HawkText.T("先锋")+"  "+ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1));
+  if(Sword(Previous)&&!Mirrors&&track.GetThemeFont("font").GetStringSize(stats,fontSize:13).X>212)stats=stats[(stats.IndexOf("  ",StringComparison.Ordinal)+2)..];
+  Fit(focus,lead,20);Fit(track,stats,16);
+  focus.Modulate=Mirrors?new Color("ff8474"):new Color("f3d397");
+  panel.TooltipText=lead+"\n"+stats+"\n"+BandReadout()+(Mirrors?"\n"+HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"):"");
+  modeButton.Text=(Automatic?HawkText.T("伏击 · 自动"):HawkText.T("伏击 · 手动"))+"   ×"+Pending+(firedCount>0?"   ✓"+firedCount:"");
+  FitMode();panel.QueueRedraw();
+ }
+}

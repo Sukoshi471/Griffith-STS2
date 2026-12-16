@@ -36,6 +36,11 @@ public sealed partial class Motion {
    if(aim.IsFinite()&&aim.Length()<2600){m.main.Aim=aim;m.main.HasAim=true;}
   }
  });
+ static void PreparePalm(){
+  if(audio.ContainsKey("Palm"))return;
+  try{audio["Palm"]=AudioStreamWav.LoadFromBuffer(Godot.FileAccess.GetFileAsBytes("res://Griffith/Palm.wav"));}
+  catch(Exception ex){GD.PushWarning(ex.Message);}
+ }
  static void Prepare(string tag){
   if(muted)return;
   try{
@@ -57,7 +62,7 @@ public sealed partial class Motion {
  readonly AudioStreamPlayer[] voices=new AudioStreamPlayer[5];
  int currentVoice;
  void Sound(Track track){
-  if(muted||track.Clip==null)return;
+  if(muted||track.Clip==null||clock<track.Start)return;
   if(track==main&&form>=3){BossSound(track);return;}
   if(track.Tag==null)return;
   var u=U(track);

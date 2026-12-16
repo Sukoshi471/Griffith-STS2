@@ -48,7 +48,7 @@ save('sky',Image.open(base/'art/kingdom.png'))
 for f in (base/"art/FoleyMix").glob("*.wav"):files["Griffith/"+f.name]=f.read_bytes()
 for sheet in sorted((base/'art/motion').glob('*.png')):
  with Image.open(sheet) as im:
-  assert im.mode=='RGBA' and im.size==(1254,1254)
+  assert im.mode=='RGBA' and im.size==((1536,1024) if sheet.stem in ('pippin','leap','rebuke','palm_follow') else (1254,1254))
   save('anim_'+sheet.stem,im)
 for key in ['hand']+['camp'+str(i) for i in range(15)]+['eclipse'+str(i) for i in range(6)]:
  with Image.open(base/'art'/'story'/(key+'.png')) as im:

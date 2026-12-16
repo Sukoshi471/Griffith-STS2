@@ -2,12 +2,12 @@ namespace WhiteHawk;
 public class SnowHill:CustomEventModel{
  public override string CustomInitialPortraitPath=>Art.Path("hill");
  public override bool IsAllowed(IRunState run)=>run.Players.All(p=>p.Character is Griffith&&!p.Relics.Any(r=>r is HawkFlag));
- public override L Localization=>new EventLoc("雪原的岔路",
-  new EventPageLoc("INITIAL","天还没亮，格斯就收拾好了行李。\n「这回，我也想找件自己非做不可的事。」\n他说完，站在雪里等你开口。",
-   new EventOptionLoc("STAY","举起军旗","获得鹰之团军旗。每场战斗首回合额外抽一张牌。"),
-   new EventOptionLoc("LEAVE","目送他离开","恢复18点生命。")),
-  new EventPageLoc("FLAG","格斯回头望了一眼。\n风把旗吹开了。鹰旗下，昨晚替他送行的人，一个也没走。"),
-  new EventPageLoc("SNOW","「保重，格斯。」\n他背对着你挥了挥手。直到脚印落满新雪，你才回到火边。"));
+ public override L Localization=>new EventLoc(HawkText.T("雪原的岔路"),
+  new EventPageLoc("INITIAL",HawkText.T("天还没亮，格斯就收拾好了行李。\n「这回，我也想找件自己非做不可的事。」\n他说完，站在雪里等你开口。"),
+   new EventOptionLoc("STAY",HawkText.T("举起军旗"),HawkText.T("获得鹰之团军旗。每场战斗首回合额外抽一张牌。")),
+   new EventOptionLoc("LEAVE",HawkText.T("目送他离开"),HawkText.T("恢复18点生命。"))),
+  new EventPageLoc("FLAG",HawkText.T("格斯回头望了一眼。\n风把旗吹开了。鹰旗下，昨晚替他送行的人，一个也没走。")),
+  new EventPageLoc("SNOW",HawkText.T("「保重，格斯。」\n他背对着你挥了挥手。直到脚印落满新雪，你才回到火边。")));
  protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Stay),Option(Leave)];
  async Task Stay(){await RelicCmd.Obtain<HawkFlag>(Owner);SetEventFinished(PageDescription("FLAG"));}
  async Task Leave(){await CreatureCmd.Heal(Owner.Creature,18,true);SetEventFinished(PageDescription("SNOW"));}
@@ -52,28 +52,28 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
 }
 public class Zodd:Foe{
  protected override int ArtId=>3;
- protected override string BossName=>"不死的佐德";
+ protected override string BossName=>HawkText.T("不死的佐德");
  public override int MinInitialHp=>202;
- protected override (string,int,int)[] Pattern=>[("试探",11,0),("兽化",6,10),("不死者的咆哮",23,0)];
+ protected override (string,int,int)[] Pattern=>[(HawkText.T("试探"),11,0),(HawkText.T("兽化"),6,10),(HawkText.T("不死者的咆哮"),23,0)];
 }
 public class RoseKnight:Foe{
  protected override int ArtId=>4;
- protected override string BossName=>"骷髅骑士";
+ protected override string BossName=>HawkText.T("骷髅骑士");
  public override int MinInitialHp=>296;
- protected override (string,int,int)[] Pattern=>[("蔷薇之盾",8,19),("因果反击",27,0),("幽骑",16,9),("断界",32,0)];
+ protected override (string,int,int)[] Pattern=>[(HawkText.T("蔷薇之盾"),8,19),(HawkText.T("因果反击"),27,0),(HawkText.T("幽骑"),16,9),(HawkText.T("断界"),32,0)];
 }
 public partial class GodHand:Foe{
  protected override int ArtId=>5;
- protected override string BossName=>"神之手";
+ protected override string BossName=>HawkText.T("神之手");
  public override int MinInitialHp=>FirstHp;
- protected override (string,int,int)[] Pattern=>[("尤比克 · 幻视",BaseHit[0],0),("康拉德 · 瘟疫",BaseHit[1],0),("斯兰 · 幽界",BaseHit[2],0),("波特 · 因果律",BaseHit[3],0),("命定之死",0,0),("逆流",0,0),("逆流",0,0),("命定之死",999,0)];
+ protected override (string,int,int)[] Pattern=>[(HawkText.T("尤比克 · 幻视"),BaseHit[0],0),(HawkText.T("康拉德 · 瘟疫"),BaseHit[1],0),(HawkText.T("斯兰 · 幽界"),BaseHit[2],0),(HawkText.T("波特 · 因果律"),BaseHit[3],0),(HawkText.T("命定之死"),0,0),(HawkText.T("逆流"),0,0),(HawkText.T("逆流"),0,0),(HawkText.T("命定之死"),999,0)];
 }
 public abstract class EclipseBoss<T>:CustomEncounterModel,ILocalizationProvider where T:Foe{
  protected EclipseBoss(RoomType type=RoomType.Boss):base(type,true){}
  protected abstract string Caption{get;}
  protected abstract string Badge{get;}
  public string LocTable=>"encounters";
- public L Localization=>new EncounterLoc(Caption,"被"+Caption+"拦在了城门之外。");
+ public L Localization=>new EncounterLoc(Caption,HawkText.T("被")+Caption+HawkText.T("拦在了城门之外。"));
  public override string BossNodePath=>"res://Griffith/"+Badge;
  public override string CustomRunHistoryIconPath=>Art.Path(Badge);
  public override string CustomRunHistoryIconOutlinePath=>Art.Path(Badge+"_outline");
@@ -81,15 +81,15 @@ public abstract class EclipseBoss<T>:CustomEncounterModel,ILocalizationProvider 
  protected override IReadOnlyList<(MonsterModel,string)> GenerateMonsters()=>[(ModelDb.Monster<T>().ToMutable(),null)];
 }
 public class ZoddGate:EclipseBoss<Zodd>{
- protected override string Caption=>"不死的佐德"; protected override string Badge=>"boss3";
+ protected override string Caption=>HawkText.T("不死的佐德"); protected override string Badge=>"boss3";
  public override bool IsValidForAct(ActModel a)=>false;
 }
 public class RoseGate:EclipseBoss<RoseKnight>{
- protected override string Caption=>"骷髅骑士";protected override string Badge=>"boss4";
+ protected override string Caption=>HawkText.T("骷髅骑士");protected override string Badge=>"boss4";
  public override bool IsValidForAct(ActModel a)=>false;
 }
 public class AbyssGate:EclipseBoss<GodHand>{
- protected override string Caption=>"神之手";protected override string Badge=>"boss5";
+ protected override string Caption=>HawkText.T("神之手");protected override string Badge=>"boss5";
  public override bool IsValidForAct(ActModel a)=>false;
 }
 

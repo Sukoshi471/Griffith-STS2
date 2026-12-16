@@ -50,7 +50,7 @@ public sealed partial class Motion {
  bool blocked;
  sealed class Track {
   public Clip Clip;public Duel Style;public readonly List<Vector2> Targets=new();
-  public int Id,Hits,Next;public string Tag;public bool Metal;
+  public int Id,Hits,Next,Lane;public string Tag;public bool Metal;
   public double Start;
   public float Duration;
   public Vector2 Aim;
@@ -79,7 +79,7 @@ public sealed partial class Motion {
    // The parent retains the original bounds, hit testing and the game's transforms.
    canvas.Position=new(0,body.Texture.GetHeight()*.5f);
    canvas.Scale=Vector2.One/body.Scale.X;
-   if(form<3){Prepare("Rapier");Prepare("Falcon");Prepare("Rift");Warm(0,1,10,11);}
+   if(form<3){Prepare("Rapier");Prepare("Falcon");Prepare("Rift");Warm(0,1,10,11,19,21);PreparePalm();}
    else if(form==3)Warm(7);
    else if(form==4)Warm(16,17);
    else Warm(8,9);
@@ -91,11 +91,12 @@ public sealed partial class Motion {
  static void Warm(params int[] ids){foreach(int i in ids)if(Sheet(i)==null)throw new Exception(Frames.Sheets[i]);}
  public static void Team(Creature owner,int mask){
   Try(owner,m=>{
-   if((mask&1)!=0){Warm(2,12);_ = LionRig.Meshes.Length;Prepare("Greatsword");Prepare("Berserker");}
+   if((mask&1)!=0){Warm(2,12,20);Prepare("Greatsword");Prepare("Berserker");}
    if((mask&128)!=0)Warm(7);
    for(int i=7;i<=11;i++)if((mask&(1<<i))!=0)PrepareAlly(i);
    if((mask&1792)!=0)Warm(14);if((mask&2048)!=0)Warm(15);
-   if((mask&14)!=0)Warm(3);
+   if((mask&6)!=0)Warm(3);
+   if((mask&8)!=0){Warm(18);Prepare("Greatsword");}
    if((mask&112)!=0)Warm(4);
    if((mask&896)!=0)Warm(5);
    if((mask&3200)!=0)Warm(6);
@@ -127,42 +128,34 @@ public sealed partial class Motion {
   m.Play(m.main,Clips.Bosses[m.form-3][id],id,to);
   m.main.Metal=expected>0&&to!=null&&to.Block>=expected;
  });
- readonly double[] quietUntil=new double[12];
+
  // Each simultaneous transformation owns its own clock, including teams without Zodd.
  readonly Track[] reveals=[new(),new(),new(),new(),new()];
  bool revealing;
  void Reveal(int id){
   var t=reveals[id-7];
   Play(t,Clips.Ascended[id-7],id,null);
+  t.Lane=0;
+  while(reveals.Any(other=>other!=t&&other.Clip!=null&&other.Lane==t.Lane))t.Lane++;
   t.Duration=.86f;t.Tag=null;
   revealing=true;
   PlayWave(ApostleTag(id,true,true),0,-12);
-  quietUntil[id]=clock+.20;
+
   foreach(var other in new[]{left,right,chase})if(other.Id==id)other.Clip=null;
- }
- void DrawReveals(){
-  if(!revealing)return;
-  int count=0;
-  foreach(var t in reveals)if(t.Clip!=null)count++;
-  int index=0;
-  foreach(var t in reveals)if(t.Clip!=null){
-   float u=U(t),a= Math.Min(1,Pulse(u)*3.2f);
-   var p=V((index++-(count-1)*.5f)*202+44,-44-44*Pulse(u));
-   float h=t.Clip.Height*(count>1?.80f:1.06f);
-   var pos=p-V(0,h*.5f);
-   var color=new Color(t.Clip.Ink);
-   canvas.DrawCircle(pos,111,Alpha(new Color("120c1f"),.62f*a));
-   canvas.DrawArc(pos,114,-Mathf.Pi*.5f,Mathf.Tau*Math.Min(1,u*3)-Mathf.Pi*.5f,48,Alpha(color,a),3,true);
-   Draw(t.Clip.At(u),p,h,a,false);
-  }
  }
  public static void Ally(Creature owner,int id,Creature to=null,int hits=1,bool beast=false,bool changing=false)=>Try(owner,m=>{
   if(id is >=7 and <=11)PrepareAlly(id);
   if(changing&&id is >=7 and <=11){m.Reveal(id);return;}
-  if(id is >=8 and <=11&&m.reveals[id-7].Clip!=null)return;
+  if(to==null&&id is 2 or 4 or 9 or 10 or 11)to=owner.CombatState?.HittableEnemies.FirstOrDefault();
   var channel=id is 0 or 7 or 12?m.chase:m.left.Clip==null||m.left.Id==id?m.left:m.right.Clip==null||m.right.Id==id?m.right:m.left.Start<m.right.Start?m.left:m.right;
   m.Play(channel,beast?Clips.Ascended[id-7]:Clips.Allies[id],id,to,hits);
-  if(id is >=7 and <=11)channel.Tag=changing||m.clock<m.quietUntil[id]?null:ApostleTag(id,beast,false);
+  if(id==2)channel.Tag="Rapier";
+  if(id==3){channel.Tag="Greatsword";channel.Metal=true;}
+  if(id is >=7 and <=11){
+   var reveal=m.reveals[id-7];
+   if(reveal.Clip!=null)channel.Start=reveal.Start+reveal.Duration-.065;
+   channel.Tag=ApostleTag(id,beast,false);
+  }
  });
  public static void Hurt(Creature actor,DamageResult r)=>Try(actor,m=>{
   m.blocked=r.WasFullyBlocked;m.hurt=m.clock;
@@ -193,7 +186,7 @@ public sealed partial class Motion {
    if(clock<next)return;
    Sound(main);Sound(chase);Sound(left);Sound(right);Expire(main);Expire(chase);Expire(left);Expire(right);
    if(revealing){revealing=false;foreach(var t in reveals){Expire(t);revealing|=t.Clip!=null;}}
-   bool moving=clock-arrival<1.3||clock-slapStart<.85||clock-warpStart<.72||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
+   bool moving=clock-arrival<1.3||clock-slapStart<1.17||clock-warpStart<.72||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
    next=clock+(moving?0:.09);
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -201,8 +194,8 @@ public sealed partial class Motion {
  static float Pulse(float x)=>MathF.Sin(MathF.PI*Math.Clamp(x,0,1));
  static Vector2 V(float x,float y)=>new(x,y);
  static Color Alpha(Color c,float a)=>new(c,Math.Clamp(a,0,1));
- void Draw(int idx,Vector2 foot,float height,float alpha=1,bool shade=true){
-  if(idx>=144){DrawKnight(idx,foot,alpha,shade);return;}
+ void Draw(int idx,Vector2 foot,float height,float alpha=1,bool shade=true,bool mirror=false){
+  if(idx is >=144 and <162){DrawKnight(idx,foot,alpha,shade);return;}
   var rect=Frames.Regions[idx];
   float ratio=height/rect.Size.Y;
   if(idx is >=18 and <=26 or >=108 and <=116)ratio=height/370;
@@ -218,7 +211,9 @@ public sealed partial class Motion {
    canvas.DrawCircle(Vector2.Zero,Math.Min(105,size.X*.4f),Alpha(Colors.Black,.39f*alpha));
    canvas.DrawSetTransform(Vector2.Zero);
   }
+  if(mirror)canvas.DrawSetTransform(V(foot.X*2,0),0,V(-1,1));
   canvas.DrawTextureRectRegion(Sheet(idx/9),new Rect2(foot-V(size.X*.5f,size.Y),size),rect,Alpha(Colors.White,alpha));
+  if(mirror)canvas.DrawSetTransform(Vector2.Zero);
  }
  void Paint(){
   try{
@@ -228,17 +223,20 @@ public sealed partial class Motion {
    float fall=dead<0?0:Math.Clamp((float)(clock-dead)/.43f,0,1);
    var origin=V((form<3?-1:1)*recoil*(blocked?5:20),0);
    int idle=Clips.Idle[form][(int)(time*2.5f)%4];
-   if(left.Clip!=null)Support(left,-122,-18);
-   if(right.Clip!=null)Support(right,116,-32);
    if(wounded!=null)DrawWounded(origin,fall);
    else if(form==5)Council(origin,1-fall);
    else if(ending)LastPose(origin,(float)(clock-dead));else if(dead>=0&&form<3)Draw(99+form*3+Math.Min(2,(int)(fall*3)),origin,310);
+   else if(clock-slapStart<1.17&&form is 1 or 2)SlapReceiver(origin);
    else if(main.Clip!=null&&dead<0)ActionPose(origin);
    else if(recoil>.24f&&form==4)Draw(blocked?154:155,origin,380);
    else if(recoil>.24f&&form<3)Draw(blocked?Clips.Heroes[form*3+1].Keys[1]:99+form*3,origin,310);
    else Draw(idle,origin,form<3?310:380,1-fall);
-   if(dead<0){DrawReveals();DrawWarp();}
-   if(chase.Clip!=null)Follow();
+   if(dead<0){
+    if(left.Clip!=null)Support(left,0,10);
+    if(right.Clip!=null)Support(right,112,16);
+    DrawReveals();DrawWarp();
+   }
+   if(chase.Clip!=null&&clock>=chase.Start)Follow();
    DrawSlap();
    if(recoil>0)Burst(origin+V(0,-145),blocked?new Color("82dcff"):new Color("ffb994"),(float)(clock-hurt)/.21f,blocked?Clips.Ward:Clips.Strike);
   }catch(Exception ex){Fail(ex);}
@@ -293,21 +291,11 @@ public sealed partial class Motion {
    }
   }
  }
- void Support(Track tr,float x,float y){
-  var c=tr.Clip;float u=U(tr);
-  if(c==Clips.Allies[3]){
-   // Plant before contact and hold the same foot line through recovery.
-   float step=Math.Min(1,u*3);
-   var guard=V(x+8-38*(1-step)*(1-step),y);
-   float opacity=Math.Clamp(Math.Min(u*9,(1-u)*6),0,1);
-   Draw(c.At(u),guard,c.Height,opacity);
-   if(u>1f/3)Burst(guard+V(80,-c.Height*.66f),new Color(c.Ink),(3*u-1)*.5f,c.Fx);
-   return;
-  }
-  var p=V(x-38*(1-Pulse(u)),y);
-  float a=Math.Min(1,Pulse(u)*2.4f);
-  Draw(c.At(u),p,c.Height,a);
-  if(u>.32f)Burst(p+V(78,-c.Height*.52f),new Color(c.Ink),(u-.32f)/.68f,c.Fx);
+ // Front boot tips in local atlas pixels. Keep the planted boot fixed as the hips drop.
+ public static readonly int[] GuardToes=[168,335,380,370,477,420];
+ public static float GuardShift(int idx){
+  int i=idx-162;
+  return 100f-(GuardToes[i]-Frames.Regions[idx].Size.X*.5f)*Clips.Allies[3].Height/502f-(i==0?94:i==1?28:0);
  }
  void Follow(){if(chase.Id==12){Lion();return;}
   var c=chase.Clip;float u=U(chase);
@@ -317,9 +305,8 @@ public sealed partial class Motion {
   float a=Math.Min(1,Math.Min(u*14,(1-u)*9));
   bool transformed=c==Clips.Ascended[0];
   int frame=transformed?c.At(u):Clips.Chase(chase.Id,chase.Hits,u);
-  if(transformed){canvas.DrawSetTransform(V(2*x,0),0,V(-1,1));}
-  Draw(frame,foot-V(32,0),c.Height,a*.19f,false);
-  Draw(frame,foot,c.Height,a);if(transformed)canvas.DrawSetTransform(Vector2.Zero);
+  Draw(frame,foot-V(32,0),c.Height,a*.19f,false,transformed);
+  Draw(frame,foot,c.Height,a,true,transformed);
   for(int i=0;i<chase.Hits;i++){
    float t=(u-.17f)*chase.Hits/.72f-i;
    if(t>=.24f&&t<=1.34f)Burst(chase.HasAim?chase.Aim:foot+V(130,-132),new Color(c.Ink),(t-.24f)/1.1f,Clips.Cut,i%2==0?1:-1);

@@ -25,7 +25,7 @@ foreach($move in 0..3){
   }
  }}
 }
-Assert-HawkTest ([WhiteHawk.Frames]::Regions.Count -eq 162) 'atlas count'
+Assert-HawkTest ([WhiteHawk.Frames]::Regions.Count -eq 168) 'atlas count'
 "PASS $checks knight contacts, 804 timeline samples"
 Add-Type -AssemblyName System.Drawing
 foreach($row in @(@(148,'thorn'),@(151,'thorn'),@(157,'omen'),@(160,'omen'))){

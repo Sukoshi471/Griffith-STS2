@@ -5,14 +5,14 @@ using MegaCrit.Sts2.Core.CardSelection;
 namespace WhiteHawk;
 [Pool(typeof(FalconRelics))]
 public class HawkFlag:CustomRelicModel{
- public override L Localization=>new RelicLoc("鹰之团军旗","每场战斗首回合额外抽一张牌。","他们看到了你的旗帜。");
+ public override L Localization=>new RelicLoc(HawkText.T("鹰之团军旗"),HawkText.T("每场战斗首回合额外抽一张牌。"),HawkText.T("他们看到了你的旗帜。"));
  public override string PackedIconPath=>Art.Path("flag");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Event;
 }
 [Pool(typeof(FalconRelics))]
 public class MoonSeal:CustomRelicModel{
- public override L Localization=>new RelicLoc("月下誓约","每回合首次同伴行动后，获得1能量。","黎明之前还会再见。");
+ public override L Localization=>new RelicLoc(HawkText.T("月下誓约"),HawkText.T("每回合首次同伴行动后，获得1能量。"),HawkText.T("黎明之前还会再见。"));
  public override string PackedIconPath=>Art.Path("moon");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Uncommon;
@@ -31,41 +31,41 @@ public abstract partial class FalconCard:CustomCardModel {
  public int TrapAmount=>CrimsonEgg.TrapBase(Key)>0?DynamicVars["HawkTrap"].IntValue:Key is 6 or 13 or 29 or 71?Bonus:0;
  public string ResolvedText=>Text.Replace("{HawkValue}",Amount.ToString()).Replace("{HawkBonus}",Bonus.ToString()).Replace("{HawkTrap}",TrapAmount.ToString());
  readonly char effect;
- public string Label{get;}
+ readonly string sourceLabel; public string Label=>HawkText.T(sourceLabel);
  readonly string rules;
  readonly bool exhaust,cheaper;
  bool Muster=>rules.Contains("调兵");
  // Offline catalogs include the keyword. The game appends it automatically.
- public string Text=>rules+(exhaust?"消耗。":"");
+ public string Text=>HawkText.T(rules)+(exhaust?HawkText.T("消耗。"):"");
  protected FalconCard(int id,string label,int cost,CardRarity rarity,int val,int inc,char kind,string text,bool exhaust=false,int bonus=0,bool cheaper=false):
  base(cost,kind is 'A' or 'X' or 'M'?CardType.Attack:kind=='P'?CardType.Power:CardType.Skill,rarity,kind is 'A' or 'X'?TargetType.AnyEnemy:kind=='M'?TargetType.AllEnemies:TargetType.Self){
-  Key=id;Label=label;low=val;delta=inc;effect=kind;rules=text;this.exhaust=exhaust;this.bonus=bonus;this.cheaper=cheaper;
+  Key=id;sourceLabel=label;low=val;delta=inc;effect=kind;rules=text;this.exhaust=exhaust;this.bonus=bonus;this.cheaper=cheaper;
  }
  public override string CustomPortraitPath=>Art.Path("card"+Key);
  protected override bool IsPlayable=>Key is not (26 or 27);
  public override bool GainsBlock=>effect=='B'||Key is 2 or 33;
  public override IEnumerable<CardKeyword> CanonicalKeywords=>exhaust?[CardKeyword.Exhaust]:[];
-  const string MusterHelp="将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。伏击默认按顺序免费发动，可触发同伴协同。点击伏击区切换手动，可单选或全部发动，回合结束失效。";
- string BodyText=>rules.Replace("{HawkValue}","{"+ValueKey+"}");
+  static string MusterHelp=>HawkText.T("将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。伏击默认按顺序免费发动，可触发同伴协同。点击伏击区切换手动，可单选或全部发动，回合结束失效。");
+ string BodyText=>HawkText.T(rules).Replace("{HawkValue}","{"+ValueKey+"}");
  public override L Localization{
   get{
    L extra=new();
-   if(Type==CardType.Attack)extra.Add(("mirror.title","因果逆转"));
-   if(Muster){extra.Add(("muster.title","调兵"));extra.Add(("muster.description",MusterHelp));}
-   if(HintCard)extra.Add(("link.title",Key==31?"鹰爪":CrimsonEgg.Sword(Key)?"剑技连携":"条件已满足"));
+   if(Type==CardType.Attack)extra.Add(("mirror.title",HawkText.T("因果逆转")));
+   if(Muster){extra.Add(("muster.title",HawkText.T("调兵")));extra.Add(("muster.description",MusterHelp));}
+   if(HintCard)extra.Add(("link.title",Key==31?HawkText.T("鹰爪"):CrimsonEgg.Sword(Key)?HawkText.T("剑技连携"):HawkText.T("条件已满足")));
    if(Key is 0 or 1){
-    string tag=Key==0?"打击":"防御";
-    extra.Add(("basic.title","基础"+tag));
-    extra.Add(("basic.description",$"视为「{tag}」，可享受对应的卡牌、遗物和事件效果。"));
+    string tag=Key==0?HawkText.T("打击"):HawkText.T("防御");
+    extra.Add(("basic.title",HawkText.T("基础")+tag));
+    extra.Add(("basic.description",HawkText.F($"视为「{tag}」，可享受对应的卡牌、遗物和事件效果。")));
    }
-   return new CardLoc(Label,Muster?BodyText.Replace("调兵","[gold]调兵[/gold]"):BodyText,extra.ToArray());
+   return new CardLoc(Label,Muster?BodyText.Replace(HawkText.T("调兵"),HawkText.T("[gold]调兵[/gold]")):BodyText,extra.ToArray());
   }
  }
  protected override IEnumerable<IHoverTip> ExtraHoverTips{
   get{
    foreach(var tip in base.ExtraHoverTips)yield return tip;
    if(Type==CardType.Attack&&HandEgg?.Mirrors==true)
-    yield return new HoverTip(new LocString("cards",Id.Entry+".mirror.title"),"现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。",null);
+    yield return new HoverTip(new LocString("cards",Id.Entry+".mirror.title"),HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"),null);
    if(HintCard&&HandHint() is string hint)
     yield return new HoverTip(new LocString("cards",Id.Entry+".link.title"),hint,null);
    if(Key is 0 or 1)yield return new HoverTip(new LocString("cards",Id.Entry+".basic.title"),new LocString("cards",Id.Entry+".basic.description"),null);
@@ -118,143 +118,143 @@ public abstract partial class FalconCard:CustomCardModel {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraWingCut:FalconCard {
  protected override HashSet<CardTag> CanonicalTags=>[CardTag.Strike];
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraWingCut():base(0,"鹰击",1,CardRarity.Basic,6,3,'A',"剑技。造成{HawkValue}点伤害。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraGuardLine:FalconCard {
  protected override HashSet<CardTag> CanonicalTags=>[CardTag.Defend];
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraGuardLine():base(1,"列阵",1,CardRarity.Basic,5,3,'B',"获得{HawkValue}点格挡。伏击：获得{HawkTrap}点格挡。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraMuster:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraMuster():base(2,"集结",1,CardRarity.Basic,5,3,'B',"获得{HawkValue}点格挡。调兵3。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraEclipse:FalconCard {
- public override string Theme=>"先锋";
+ public override string Theme=>HawkText.T("先锋");
  public MiuraEclipse():base(3,"出击",1,CardRarity.Basic,7,3,'A',"剑技。造成{HawkValue}点伤害。接不同剑技时获得1能量。伏击：造成{HawkTrap}点伤害。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDawn:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraDawn():base(4,"远方的城堡",0,CardRarity.Basic,1,1,'D',"抽{HawkValue}张牌。可将一张手牌放到牌顶。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraReturn:FalconCard {
- public override string Theme=>"先锋";
+ public override string Theme=>HawkText.T("先锋");
  public MiuraReturn():base(5,"归队",0,CardRarity.Basic,2,1,'S',"调兵{HawkValue}。恢复先锋行动。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraLancer:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraLancer():base(6,"侧翼突击",1,CardRarity.Common,7,3,'A',"造成{HawkValue}点伤害。已打过技能时施加{HawkBonus}层易伤。伏击：施加{HawkBonus}层易伤。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraWatchHill:FalconCard {
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraWatchHill():base(7,"山丘守望",1,CardRarity.Common,6,3,'B',"获得{HawkValue}点格挡。调兵2，抽{HawkBonus}张。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraFalconCharge:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraFalconCharge():base(8,"鹰团冲锋",2,CardRarity.Common,10,4,'A',"造成{HawkValue}点伤害。全队额外行动一次。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraWarCouncil:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraWarCouncil():base(9,"篝火议事",0,CardRarity.Common,1,1,'D',"抽{HawkValue}张牌。本回合已有两人行动时获得1能量。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraShieldWall:FalconCard {
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraShieldWall():base(10,"同袍之盾",0,CardRarity.Common,7,2,'B',"获得X次{HawkValue}点格挡。每名已行动的同伴另提供3点格挡。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRift:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraRift():base(11,"裂隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。不同剑技连携：2连抽1张，3连抽{HawkBonus}张。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraScout:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraScout():base(12,"先遣队",1,CardRarity.Uncommon,8,3,'A',"造成{HawkValue}点伤害。调兵3。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRally:FalconCard {
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraRally():base(13,"驰援",1,CardRarity.Uncommon,7,3,'B',"获得{HawkValue}点格挡。已有同伴行动时抽{HawkBonus}张。伏击：至多{HawkBonus}名就绪同伴依次行动。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSunBlade:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraSunBlade():base(14,"破晓",1,CardRarity.Uncommon,6,0,'A',"造成{HawkValue}点伤害。获得2点力量。",exhaust:true,cheaper:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraPennant:FalconCard {
- public override string Theme=>"先锋";
+ public override string Theme=>HawkText.T("先锋");
  public MiuraPennant():base(15,"旗语",0,CardRarity.Uncommon,6,3,'B',"获得{HawkValue}点格挡。先锋额外追击一次。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDream:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraDream():base(16,"未尽之梦",1,CardRarity.Rare,3,1,'D',"抽{HawkValue}张牌。获得1能量。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOffering:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraOffering():base(17,"唯有你",0,CardRarity.Rare,1,1,'D',"抽{HawkValue}张牌。先锋额外追击。拒绝献祭后获得1能量。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraFalconia:FalconCard {
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraFalconia():base(18,"法尔科尼亚",2,CardRarity.Rare,20,6,'B',"获得{HawkValue}点格挡。全队额外行动一次。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDescent:FalconCard {
- public override string Theme=>"先锋";
+ public override string Theme=>HawkText.T("先锋");
  public MiuraDescent():base(19,"黑翼降临",2,CardRarity.Rare,16,6,'A',"造成{HawkValue}点伤害。先锋额外追击一次。费蒙特获得1次扭曲，优先转向该目标。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraAmbush:FalconCard {
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraAmbush():base(20,"诱敌",0,CardRarity.Common,4,2,'B',"获得{HawkValue}点格挡。调兵2。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraCamp:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraCamp():base(21,"夜间行军",1,CardRarity.Common,2,1,'D',"抽{HawkValue}张牌。下回合获得1能量。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRelay:FalconCard {
- public override string Theme=>"过牌";
+ public override string Theme=>HawkText.T("过牌");
  public MiuraRelay():base(22,"临阵换将",1,CardRarity.Uncommon,2,1,'D',"抽{HawkValue}张牌。重置全队的首次协同。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDestiny:FalconCard {
- public override string Theme=>"防守";
+ public override string Theme=>HawkText.T("防守");
  public MiuraDestiny():base(23,"命定",1,CardRarity.Uncommon,9,3,'B',"获得{HawkValue}点格挡。将抽牌堆顶三张中的一张加入手牌。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSiege:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraSiege():base(24,"易帜",2,CardRarity.Rare,13,5,'A',"造成{HawkValue}点伤害。全队额外行动一次，抽{HawkBonus}张牌。",exhaust:true,bonus:2){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOath:FalconCard {
- public override string Theme=>"先锋";
+ public override string Theme=>HawkText.T("先锋");
  public MiuraOath():base(25,"并肩",1,CardRarity.Uncommon,10,4,'B',"获得{HawkValue}点格挡。若先锋已出手，额外追击一次。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraYes:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraYes():base(26,"蚀 · 献祭",0,CardRarity.Token,0,0,'T',"献出旧团。里基特幸存，佐德接替格斯。每回合开始额外获得1点能量，从下一场战斗开始。每战获得1次扭曲，反弹一次单体攻击。每战从牌顶选一张免费。献祭后可招募使徒。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraNo:FalconCard {
- public override string Theme=>"协同";
+ public override string Theme=>HawkText.T("协同");
  public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',"保留鹰之团，解锁全员誓约。下一战开局获得20格挡。每回合第三张手打牌让全队额外行动一次。"){}
 }
 

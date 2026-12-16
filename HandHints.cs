@@ -19,9 +19,9 @@ public partial class CrimsonEgg {
   40=>Drops>0,74=>drawCount<=3,_=>false
  };
  public string TeamHint(int key,int bonus)=>key switch{
-  9 when Active>=2=>$"已有{Active}名同伴行动，获得1能量。",
-  62 when Sorties>0=>$"同伴已行动，抽{bonus}张牌。",
-  69 when Active>0=>$"已有{Active}名同伴行动，抽{Active*bonus}张牌。",
+  9 when Active>=2=>HawkText.F($"已有{Active}名同伴行动，获得1能量。"),
+  62 when Sorties>0=>HawkText.F($"同伴已行动，抽{bonus}张牌。"),
+  69 when Active>0=>HawkText.F($"已有{Active}名同伴行动，抽{Active*bonus}张牌。"),
   _=>null
  };
  public bool ReadyToLink(int key)=>Sword(key)&&Link(key);
@@ -31,13 +31,13 @@ public partial class CrimsonEgg {
  public string SwordHint(int key,int amount,bool canRetrieve){
   if(!ReadyToLink(key))return null;
   string effect=key switch{
-   3=>"获得1能量",11=>$"抽{RiftDraw(amount)}张牌",28=>$"抽{amount}张牌",35=>$"施加{amount}层易伤",
-   68=>canRetrieve?"拿回最近弃入弃牌堆的另一种剑技":"弃牌堆中没有可拿回的剑技",
-   31 when VanguardActed=>"攻击3次",32 when Skills>0=>$"抽{amount}张牌",
-   89 when Sorties==0=>"攻击3次",_=>"延续剑技连段"
+   3=>HawkText.T("获得1能量"),11=>HawkText.F($"抽{RiftDraw(amount)}张牌"),28=>HawkText.F($"抽{amount}张牌"),35=>HawkText.F($"施加{amount}层易伤"),
+   68=>canRetrieve?HawkText.T("拿回最近弃入弃牌堆的另一种剑技"):HawkText.T("弃牌堆中没有可拿回的剑技"),
+   31 when VanguardActed=>HawkText.T("攻击3次"),32 when Skills>0=>HawkText.F($"抽{amount}张牌"),
+   89 when Sorties==0=>HawkText.T("攻击3次"),_=>HawkText.T("延续剑技连段")
   };
-  if(ReadyToDance(key))effect+=$"。剑尖上的舞蹈额外抽{Buff(55)}张牌并获得1能量";
-  return $"接「{Duel.Find(Previous).Name}」后，{effect}。";
+  if(ReadyToDance(key))effect+=HawkText.F($"。剑尖上的舞蹈额外抽{Buff(55)}张牌并获得1能量");
+  return HawkText.F($"接「{Duel.Find(Previous).Name}」后，{effect}。");
  }
 }
 public abstract partial class FalconCard {
@@ -56,13 +56,13 @@ public abstract partial class FalconCard {
   if(egg==null||!Lit(egg))return null;
   if(Key==31&&egg.ReadyToLink(Key))return egg.SwordHint(Key,Bonus,false);
   if(CrimsonEgg.Conditional(Key))return Key switch{
-   31=>"先锋已出手，攻击3次。",39=>"先锋尚未出手，获得1层荆棘。",
+   31=>HawkText.T("先锋已出手，攻击3次。"),39=>HawkText.T("先锋尚未出手，获得1层荆棘。"),
    9 or 62 or 69=>egg.TeamHint(Key,Bonus),
-   6=>$"已打出技能，施加{Bonus}层易伤。",13=>$"同伴已行动，抽{Bonus}张牌。",
-   25=>"先锋已出手，额外追击一次。",36=>$"已打出攻击牌，抽{Bonus}张牌。",
-   40=>"本回合弃过牌，获得1能量。",45=>"先锋已出手，攻击全体两次。",
-   47=>"同伴已行动，获得1能量。",61=>"先锋已出手，获得1能量。",
-   71=>"同伴已行动，攻击3次。",74=>$"抽牌堆剩余{Owner.PlayerCombatState.DrawPile.Cards.Count}张，抽{Bonus}张牌。",_=>null
+   6=>HawkText.F($"已打出技能，施加{Bonus}层易伤。"),13=>HawkText.F($"同伴已行动，抽{Bonus}张牌。"),
+   25=>HawkText.T("先锋已出手，额外追击一次。"),36=>HawkText.F($"已打出攻击牌，抽{Bonus}张牌。"),
+   40=>HawkText.T("本回合弃过牌，获得1能量。"),45=>HawkText.T("先锋已出手，攻击全体两次。"),
+   47=>HawkText.T("同伴已行动，获得1能量。"),61=>HawkText.T("先锋已出手，获得1能量。"),
+   71=>HawkText.T("同伴已行动，攻击3次。"),74=>HawkText.F($"抽牌堆剩余{Owner.PlayerCombatState.DrawPile.Cards.Count}张，抽{Bonus}张牌。"),_=>null
   };
   bool retrieve=Key==68&&Owner.PlayerCombatState.DiscardPile.Cards.Any(c=>c is FalconCard f&&f.Key!=Key&&CrimsonEgg.Sword(f.Key));
   return egg.SwordHint(Key,Bonus,retrieve);

@@ -1,6 +1,7 @@
 namespace WhiteHawk;
 // Frames are indices into the generated atlas table. -1 denotes the current idle pose.
-public record Clip(string Name,int[] Keys,float Seconds,int Fx,string Ink,float Height=310){
+public record Clip(string SourceName,int[] Keys,float Seconds,int Fx,string Ink,float Height=310){
+ public string Name=>HawkText.T(SourceName);
  public int At(float u)=>Keys[Math.Clamp((int)(u*Keys.Length),0,Keys.Length-1)];
 }
 public static class Clips {
@@ -20,7 +21,7 @@ public static class Clips {
   new("格斯 · 追击",[18,19,20,21,22,23,24,25,26],.48f,Cut,"ffc384",315),
   new("卡思嘉 · 格挡",[27,28,28,29,28],.46f,Ward,"98dcff",252),
   new("捷度 · 飞刀",[30,31,31,32,32],.42f,Thrust,"b8f8cf",235),
-  new("比宾 · 驻守",[33,34,35,35,35,34],.54f,Ward,"dcc59c",304),
+  new("比宾 · 驻守",[162,162,163,163,164,164,165,165,166,166,166,166,165,167,167,167],.64f,Ward,"dcc59c",304),
   new("柯尔卡斯 · 拔剑",[36,37,38,38],.4f,Signal,"eec587",245),
   new("里基特 · 锻打",[39,40,40,41,41],.52f,Strike,"ffab4d",182),
   new("加斯顿 · 集结",[42,43,44,44],.46f,Signal,"bcd7fc",240),

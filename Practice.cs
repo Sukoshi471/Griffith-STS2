@@ -2,7 +2,7 @@ using System.IO;
 namespace WhiteHawk;
 // Optional local single-player testing. Practice has no effect unless enabled before startup.
 public static class Practice {
- public static readonly string[] Names=["白鹰","冲锋","攻城","黑剑士","弃牌","控顶","反击","消耗","运转","破阵","接力","格斯装备","伏击","剑技","炎龙与魔弓","月光与夜幕"];
+ public static string[] Names=>HawkText.List("Practice.Names",static()=>[HawkText.T("白鹰"),HawkText.T("冲锋"),HawkText.T("攻城"),HawkText.T("黑剑士"),HawkText.T("弃牌"),HawkText.T("控顶"),HawkText.T("反击"),HawkText.T("消耗"),HawkText.T("运转"),HawkText.T("破阵"),HawkText.T("接力"),HawkText.T("格斯装备"),HawkText.T("伏击"),HawkText.T("剑技"),HawkText.T("炎龙与魔弓"),HawkText.T("月光与夜幕")]);
  public static int Selected {get;private set;}
  public static void Load(){
   try{

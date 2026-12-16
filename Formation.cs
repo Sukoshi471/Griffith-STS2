@@ -5,7 +5,7 @@ public partial class CrimsonEgg {
  public int Owned=>Dark?(128|Apostles):(1|Recruits);
  public int Team=>Owned&~Reserves&~banished;
  public bool VanguardOnField=>Has(Lead(0));
- public string ReserveNotice=>VanguardOnField?null:$"{Flight.Names[Lead(0)]}在后备 · 无法追击";
+ public string ReserveNotice=>VanguardOnField?null:HawkText.F($"{Flight.Names[Lead(0)]}在后备 · 无法追击");
  public bool Owns(int id)=>(Owned&(1<<id))!=0;
  public bool Hire(int id){
   if(!Flight.CanHire(Dark,Owned,id,int.MaxValue))return false;

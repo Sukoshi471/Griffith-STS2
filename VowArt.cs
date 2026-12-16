@@ -9,37 +9,11 @@ public static class VowArt {
  }
  public static string Help(int id)=>CrimsonEgg.VowNames[id]+"\n"+CrimsonEgg.Vows[id];
 }
-public partial class CrimsonEgg {
- HBoxContainer oathBar;
- void VowBar(){
-  if((!Defiant&&!RickertSurvived)||TestMode.IsOn||!GodotObject.IsInstanceValid(layer))return;
-  if(!GodotObject.IsInstanceValid(oathBar)){
-   oathBar=new HBoxContainer{Name="Oaths",MouseFilter=Control.MouseFilterEnum.Ignore};
-   layer.AddChild(oathBar);
-   if(RickertSurvived){
-    oathBar.AddChild(new TextureRect{Name="Survivor",Texture=VowArt.Tile("slap",3),CustomMinimumSize=new(54,54),
-     ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
-     MouseFilter=Control.MouseFilterEnum.Pass,TooltipText="里基特大帝 · 蚀外的幸存者\n他不会加入新生鹰之团。每回合开始，赏你一巴掌。\n不占上阵位置，不造成伤害，不触发受伤效果。"});
-    return;
-   }
-   oathBar.AnchorLeft=oathBar.AnchorRight=.025f;oathBar.AnchorTop=oathBar.AnchorBottom=.41f;
-   for(int i=0;i<7;i++)if(Sworn(i)){
-    var icon=new TextureRect{Name="Oath"+i,Texture=VowArt.Tile("vows",i),CustomMinimumSize=new(54,54),
-     ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
-     MouseFilter=Control.MouseFilterEnum.Pass,TooltipText=Flight.Names[i]+" · "+VowArt.Help(i)};
-    oathBar.AddChild(icon);
-   }
-  }
-  if(!Defiant)return;
-  for(int i=0;i<7;i++)if(oathBar.GetNodeOrNull<TextureRect>("Oath"+i) is {} icon)
-   icon.Modulate=VowSpent(i)?new Color("a6a2a0"):Colors.White;
- }
-}
 public sealed partial class Motion {
  Texture2D wounded;
  float woundHeight;
  double slapStart=-20;
- AtlasTexture preparePalm,impactPalm;
+
  bool slapped;
  public static void Wounded(Sprite2D body,bool mounted){
   var t=Art.Tex(mounted?"rider":"camp14");
@@ -61,18 +35,35 @@ public sealed partial class Motion {
   }else Burst(origin+V(0,-125),new Color("e7d7ac"),U(main),Clips.Ward);
  }
  public static void Rebuke(Creature actor,bool light)=>Try(actor,m=>{
-  m.preparePalm??=VowArt.Tile("slap",0);
-  m.impactPalm=VowArt.Tile("slap",light?2:1);
   m.slapStart=m.clock;m.slapped=false;
   m.canvas.QueueRedraw();
  });
+ void SlapReceiver(Vector2 origin){
+  float t=(float)(clock-slapStart);
+  float recoil=Pulse((t-.46f)/.24f);
+  canvas.DrawSetTransform(origin,-.122f*recoil);
+  Draw(form==1?93:96,Vector2.Zero,310,1,false);
+  canvas.DrawSetTransform(Vector2.Zero);
+ }
  void DrawSlap(){
   float t=(float)(clock-slapStart);
-  if(t<0||t>=.78f||dead>=0||impactPalm==null)return;
-  float a=Math.Min(1,t/.06f)*Math.Min(1,(.78f-t)/.18f);
-  if(t>=.16f&&!slapped){slapped=true;PlayWave("Rapier_Body_1",.115f,-13);}
-  var point=V(-90+180*Math.Clamp((.08f-t)/.08f,0,1),-462);
-  canvas.DrawRect(new Rect2(point-V(3,3),V(174,174)),Alpha(new Color("deb577"),a));
-  canvas.DrawTextureRect(t<.16f?preparePalm:impactPalm,new Rect2(point,V(168,168)),false,Alpha(Colors.White,a));
+  if(t<0||t>=1.17f||dead>=0)return;
+  // Keep the original approach and windup. The second sheet follows the near arm through contact.
+  bool swing=t>=.405f;
+  int pose=swing?(t<.46f?0:t<.535f?1:t<.6f?2:t<.7f?3:t<.82f?4:5):(t<.19f?0:t<.32f?1:2);
+  var cheek=form==1?V(54,-272):V(8,-258);
+  float s=-cheek.Y/373;
+  var pos=V(cheek.X-(swing?79:95)*s+110*(1-Ease(t/.29f))+36*Ease((t-.96f)/.21f),-491*s);
+  float a=Math.Clamp(Math.Min(t*10,(1.17f-t)*5),0,1);
+  var source=new Rect2(pose%3*512,pose/3*512,512,512);
+  canvas.DrawTextureRectRegion(Sheet(swing?21:19),new Rect2(pos,V(512*s,512*s)),source,Alpha(Colors.White,a));
+  if(t>=.46f&&!slapped){slapped=true;PlayWave("Palm",0,-6);}
+  if(t>=.46f&&t<.59f){
+   float u=(t-.46f)/.13f;
+   for(int i=0;i<8;i++){
+    var ray=Vector2.Right.Rotated(i*.785f);
+    canvas.DrawLine(cheek+ray*(5+u*23),cheek+ray*(19+u*27),Alpha(new Color("ffe0ae"),1-u),2,true);
+   }
+  }
  }
 }

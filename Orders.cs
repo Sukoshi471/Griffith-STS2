@@ -95,7 +95,11 @@ public partial class CrimsonEgg {
   bool fresh=(acted&(1<<id))==0;
   if(!Live||!Take(id,extra))return;
   int index=Sorties;
-  if(id!=0&&id!=7)Motion.Ally(Owner.Creature,id,beast:War.Changed(id));
+  if(id!=0&&id!=7){
+   var target=play?.Target;
+   if(target==null||!Owner.Creature.CombatState.HittableEnemies.Contains(target))target=null;
+   Motion.Ally(Owner.Creature,id,target,beast:War.Changed(id));
+  }
   switch(id){
    case 0:case 7:{
     if(id==0)Vanguard++;

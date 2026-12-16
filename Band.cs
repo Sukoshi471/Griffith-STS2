@@ -7,7 +7,7 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public partial class CrimsonEgg:CustomRelicModel {
- public override L Localization=>new RelicLoc("霸王之卵","连续打出2张攻击牌，先锋追击。每回合限1次。商店可招募同伴，最多3人上阵。","它曾从你手中失落，又在此刻回到你身边。");
+ public override L Localization=>new RelicLoc(HawkText.T("霸王之卵"),HawkText.T("连续打出2张攻击牌，先锋追击。每回合限1次。商店可招募同伴，最多3人上阵。"),HawkText.T("它曾从你手中失落，又在此刻回到你身边。"));
  public override string PackedIconPath=>Art.Path("egg");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Starter;
@@ -29,17 +29,16 @@ public partial class CrimsonEgg:CustomRelicModel {
  Queue<Creature> aimedWarps=new();
  public int WarpCharges=>Dark?warpCharges:0;
  string WarpStatus(){
-  if(WarpCharges==0)return "扭曲 ×0";
-  return $"扭曲 ×{WarpCharges} → "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:"攻击者");
+  if(WarpCharges==0)return HawkText.T("扭曲 ×0");
+  return HawkText.F($"扭曲 ×{WarpCharges} → ")+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者"));
  }
- Label panel;
  public void ResetBattle(){EndCouncil();NewBattle();started=false;warpCharges=1;aimedWarps=new();warped=null;warpNote=null;panel=null;} public override Task BeforeCombatStart(){ResetBattle();
   if(Practice.Selected is 14 or 15&&!Dark){
    SacrificeBand();Apostles=Practice.Selected==14?(1<<8)|(1<<10):(1<<9)|(1<<11);
   }
   Light=Dark&&(Owner.RunState.CurrentActIndex>=2||Practice.Selected is 14 or 15);ShowBody();Motion.Team(Owner.Creature,Team);return Task.CompletedTask;}
  public override Task AfterCombatEnd(CombatRoom room){
-  if(GodotObject.IsInstanceValid(panel))panel.QueueFree();
+  CloseTray();
   ResetBattle();return Task.CompletedTask;
  }
  void ShowBody(){
@@ -51,35 +50,23 @@ public partial class CrimsonEgg:CustomRelicModel {
   int rank=Flight.Rank(Vanguard+1);
   var lines=new List<string>();
   if(lastMill!=null&&Pending==0)lines.Add(lastMill);
-  if(Pending>0)lines.Add("伏击 ×"+Pending+(Automatic?" · 自动发动":" · 点击发动"));
+  if(Pending>0)lines.Add(HawkText.T("伏击 ×")+Pending+(Automatic?HawkText.T(" · 自动发动"):HawkText.T(" · 点击发动")));
   for(int i=0;i<12;i++)if(Has(i)){
-   string effect=i==0||i==7?"基础 "+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
-   if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):" · 第三幕 · "+Flight.Requirement(i));
+   string effect=i==0||i==7?HawkText.T("基础 ")+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
+   if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):HawkText.T(" · 第三幕 · ")+Flight.Requirement(i));
    lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+(i<7?" ":"")+effect);
   }
-  if(RickertSurvived)lines.Add("里基特大帝 · 每回合一巴掌");
+  if(RickertSurvived)lines.Add(HawkText.T("里基特大帝 · 每回合一巴掌"));
   if(!VanguardOnField)lines.Add(ReserveNotice);
-  if(VanguardOnField&&Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?"铠甲 · 下次攻击追击":"铠甲 · 第三次攻击追击");if(Dark)lines.Add("每回合 +1 能量 · "+WarpStatus());
+  if(VanguardOnField&&Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?HawkText.T("铠甲 · 下次攻击追击"):HawkText.T("铠甲 · 第三次攻击追击"));if(Dark)lines.Add(HawkText.T("每回合 +1 能量 · ")+WarpStatus());
   if(Dark&&warpNote!=null)lines.Add(warpNote);
-  if(Defiant)lines.Add("接力 "+Math.Min(manual,3)+"/3"+(Sworn(1)&&!VowSpent(1)?" · 指挥 "+Math.Min(vowBlock,15)+"/15":""));
-  if(Streak>=1&&CanAct(0))lines.Add("再打攻击 → 先锋追击");
-  if(Sword(Previous))lines.Add($"剑技 {chain.Count} 连 · {Duel.Find(Previous).Name}"+(Buff(55)>0&&!Danced&&chain.Count==2?" · 舞蹈 2/3":""));
+  if(Defiant)lines.Add(HawkText.T("接力 ")+Math.Min(manual,3)+"/3"+(Sworn(1)&&!VowSpent(1)?HawkText.T(" · 指挥 ")+Math.Min(vowBlock,15)+"/15":""));
+  if(Streak>=1&&CanAct(0))lines.Add(HawkText.T("再打攻击 → 先锋追击"));
+  if(Sword(Previous))lines.Add(HawkText.F($"剑技 {chain.Count} 连 · {Duel.Find(Previous).Name}")+(Buff(55)>0&&!Danced&&chain.Count==2?HawkText.T(" · 舞蹈 2/3"):""));
   return string.Join("\n",lines);
  } void Refresh(){
   if(TestMode.IsOn||active==null)return;
-  var node=Owner.Creature.GetCreatureNode();
-  if(node==null)return;
-  if(!GodotObject.IsInstanceValid(panel)){
-   panel=new Label{Position=new(-148,48),Size=new(296,0),HorizontalAlignment=HorizontalAlignment.Center,MouseFilter=Control.MouseFilterEnum.Ignore};
-   panel.AddThemeFontSizeOverride("font_size",17);
-   panel.AddThemeConstantOverride("outline_size",6);
-   panel.AddThemeColorOverride("font_outline_color",Colors.Black);
-   node.AddChild(panel);
-  }
-  panel.Modulate=Route==Road.Femto?new Color("ffb7bd"):new Color("ffe2a4");
-  panel.Text=BandReadout();
-  if(Defiant&&GodotObject.IsInstanceValid(oathBar))VowBar();
-  panel.AddThemeFontSizeOverride("font_size",panel.GetLineCount()>6?14:17);
+  PaintHud();
  }
  bool Space=>Owner.PlayerCombatState.Hand.Cards.Count<CardPile.MaxCardsInHand;
  public static bool Legal(CardModel c)=>c.Type is CardType.Attack or CardType.Skill &&
@@ -169,7 +156,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   MirrorAttack(command);
   if(RedirectAttack(command)){
    var dest=command.SingleTarget;
-   warpNote="扭曲 → "+dest.Name;
+   warpNote=HawkText.T("扭曲 → ")+dest.Name;
    Motion.Impact(command.Attacker,dest,dest.Block>0);
    Motion.Warp(Owner.Creature,dest);
    Refresh();
@@ -179,12 +166,12 @@ public partial class CrimsonEgg:CustomRelicModel {
  public static string WarpResult(string name,IEnumerable<DamageResult> results){
   int blocked=0,lost=0;
   foreach(var r in results){blocked+=r.BlockedDamage;lost+=r.UnblockedDamage;}
-  return $"扭曲 → {name} · 伤害 {lost}"+(blocked>0?$" · 格挡 {blocked}":"");
+  return HawkText.F($"扭曲 → {name} · 伤害 {lost}")+(blocked>0?HawkText.F($" · 格挡 {blocked}"):"");
  }
  public override Task AfterAttack(PlayerChoiceContext ctx,AttackCommand command){
   if(warped==command){
    warped=null;
-   warpNote="上次"+WarpResult(command.SingleTarget.Name,command.Results.SelectMany(hit=>hit));
+   warpNote=HawkText.T("上次")+WarpResult(command.SingleTarget.Name,command.Results.SelectMany(hit=>hit));
    Refresh();
   }
   return Task.CompletedTask;

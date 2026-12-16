@@ -8,8 +8,8 @@ public partial class CrimsonEgg {
  public static string Trap(int key,int amount=0){
   if(amount==0)amount=Math.Max(1,TrapBase(key));
   return key switch{
-   1 or 36 or 73=>$"格挡 {amount}",3 or 66=>$"伤害 {amount}",6=>$"易伤 {amount}",
-   13=>$"同伴 ×{amount}",29=>$"虚弱 {amount}",46=>$"全体伤害 {amount}",71=>$"抽 {amount}",_=>null};
+   1 or 36 or 73=>HawkText.F($"格挡 {amount}"),3 or 66=>HawkText.F($"伤害 {amount}"),6=>HawkText.F($"易伤 {amount}"),
+   13=>HawkText.F($"同伴 ×{amount}"),29=>HawkText.F($"虚弱 {amount}"),46=>HawkText.F($"全体伤害 {amount}"),71=>HawkText.F($"抽 {amount}"),_=>null};
  }
  public IEnumerable<int> RallyTargets(int limit){
   for(int i=0;i<12&&limit>0;i++){
@@ -27,7 +27,7 @@ public partial class CrimsonEgg {
  bool Automatic=>ManualAmbush==0;
  bool LocalSolo=>Owner.RunState.Players.Count==1&&RunManager.Instance.NetService.Type==MegaCrit.Sts2.Core.Multiplayer.Game.NetGameType.Singleplayer;
  Button modeButton;
- Label recentTrap;
+
  Queue<string> recentTraps=new();
  int firedCount;
  void RecordTrap(FalconCard card){
@@ -91,17 +91,17 @@ public partial class CrimsonEgg {
    }
   }finally{milling=outer;}
   if(outer)return;
-  lastMill=moved==0?"调兵 · 抽牌堆已空":$"调兵 {moved} 张 · "+(registered.Count==before?"无新增伏击":$"新增伏击 {registered.Count-before}");
+  lastMill=moved==0?HawkText.T("调兵 · 抽牌堆已空"):HawkText.F($"调兵 {moved} 张 · ")+(registered.Count==before?HawkText.T("无新增伏击"):HawkText.F($"新增伏击 {registered.Count-before}"));
   Tray();Refresh();
  }
  void ClearTraps(){
   turnId++;autoQueued=false;page=0;firedCount=0;lastMill=null;registered.Clear();queued.Clear();waiting.Clear();
   recentTraps.Clear();ClearButtons();
-  if(GodotObject.IsInstanceValid(modeButton))modeButton.GetParent<Control>().Hide();
+  if(GodotObject.IsInstanceValid(modeButton))modeButton.Hide();
  }
  void CloseTray(){
   if(layer!=null&&GodotObject.IsInstanceValid(layer))layer.QueueFree();
-  layer=null;row=null;modeButton=null;recentTrap=null;oathBar=null;
+  layer=null;row=null;modeButton=null;panel=null;
  }
  bool Playing=>started&&Owner.PlayerCombatState?.Phase==PlayerTurnPhase.Play&&Live&&
   RunManager.Instance.ActionQueueSynchronizer.CombatState==ActionSynchronizerCombatState.PlayPhase;
@@ -114,62 +114,40 @@ public partial class CrimsonEgg {
    layer=new CanvasLayer{Name="AmbushTray",Layer=2};node.AddChild(layer);
    var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};layer.AddChild(root);
    root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-   var stack=new VBoxContainer{MouseFilter=Control.MouseFilterEnum.Ignore};
-   root.AddChild(stack);
-   stack.AnchorLeft=stack.AnchorRight=.025f;stack.AnchorTop=stack.AnchorBottom=.545f;
-   var header=new HBoxContainer{MouseFilter=Control.MouseFilterEnum.Ignore};
-   stack.AddChild(header);
-   modeButton=new Button{FocusMode=Control.FocusModeEnum.None};
-   header.AddChild(modeButton);
-   recentTrap=new Label{MouseFilter=Control.MouseFilterEnum.Ignore,Modulate=new Color("ffe2a4")};
-   recentTrap.AddThemeFontSizeOverride("font_size",16);
-   recentTrap.AddThemeConstantOverride("outline_size",5);
-   recentTrap.AddThemeColorOverride("font_outline_color",Colors.Black);
-   header.AddChild(recentTrap);
-   modeButton.Pressed+=()=>{
-    if(!Playing)return;
-    ManualAmbush=Automatic?1:0;
-    if(Automatic)QueueAutomatic();
-    Tray();Refresh();
-   };
-   row=new HBoxContainer{Name="AmbushCards",MouseFilter=Control.MouseFilterEnum.Ignore};
-   stack.AddChild(row);
+   MakeHud(root);
   }
-  VowBar();
-  modeButton.GetParent<Control>().Show();
-  modeButton.Text=Automatic?"伏击 · 自动":"伏击 · 手动";
-  recentTrap.Text=firedCount==0?"":$"  已发动 {firedCount} 次   {recentTraps.Last()}";
-  modeButton.TooltipText=(Automatic?"点击切换手动，可逐张或全部发动。":"点击切换自动，按调兵顺序免费发动。")+
-   (firedCount==0?"":"\n本回合最近发动的伏击（卡面效果）\n"+string.Join("\n",recentTraps));
+  modeButton.Show();PaintHud();
+  modeButton.TooltipText=(Automatic?HawkText.T("点击切换手动，可逐张或全部发动。"):HawkText.T("点击切换自动，按调兵顺序免费发动。"))+
+   (firedCount==0?"":HawkText.T("\n本回合最近发动的伏击（卡面效果）\n")+string.Join("\n",recentTraps));
   ClearButtons();
   if(waiting.Count==0||Automatic)return;
   row.Show();page=Math.Min(page,(waiting.Count-1)/3);
-  var head=new Button{Text="伏击 ×"+waiting.Count+(waiting.Count>3?"  ›":"")+"\n点击右侧发动",TooltipText="本回合免费发动。超过三张时点击这里翻页。"};
-  head.Pressed+=()=>{if(waiting.Count==0)return;page=(page+1)%((waiting.Count+2)/3);Tray();};row.AddChild(head);
+  var head=new Button{Text=HawkText.T("伏击 ×")+waiting.Count+(waiting.Count>3?"  ›":"")+HawkText.T("\n点击右侧发动"),TooltipText=HawkText.T("本回合免费发动。超过三张时点击这里翻页。")};
+  head.Pressed+=()=>{if(waiting.Count==0)return;page=(page+1)%((waiting.Count+2)/3);Tray();};Gild(head);row.AddChild(head);
   if(waiting.Count>1){
-   var all=new Button{Disabled=queued.Count>=Pending,Text="全部发动",TooltipText="按调兵顺序发动当前伏击，保持手动模式。"};
+   var all=new Button{Disabled=queued.Count>=Pending,Text=HawkText.T("全部发动"),TooltipText=HawkText.T("按调兵顺序发动当前伏击，保持手动模式。")};
    all.Pressed+=()=>{if(Playing){QueueAll();Tray();}};
-   row.AddChild(all);
+   Gild(all);row.AddChild(all);
   }
   foreach(var card in waiting.Skip(page*3).Take(3)){
-   var b=new Button{Disabled=queued.Contains(card),CustomMinimumSize=new(118,62)};
+   var b=new Button{Disabled=queued.Contains(card),CustomMinimumSize=new(164,62),ClipText=true};
    void UpdateTrap(){
     b.Text=card.Label+(card.IsUpgraded?"+":"")+"\n"+Trap(card.Key,card.TrapAmount);
-    b.TooltipText="点击免费发动。单体效果指向首个可攻击敌人。回合结束失效。\n"+card.ResolvedText;
+    b.TooltipText=HawkText.T("点击免费发动。单体效果指向首个可攻击敌人。回合结束失效。\n")+card.ResolvedText;
    }
-   row.AddChild(b);UpdateTrap();
+   Gild(b);row.AddChild(b);UpdateTrap();
    card.Upgraded+=UpdateTrap;
    b.TreeExiting+=()=>card.Upgraded-=UpdateTrap;
    b.MouseEntered+=()=>{
     UpdateTrap();
     var cues=Signals(card,true,false);
-    if(cues.HasFlag(Signal.Chase)&&CanAct(0))b.TooltipText+="\n"+Flight.Names[Lead(0)]+"追击";
-    if(cues.HasFlag(Signal.Armor)&&Has(Lead(0)))b.TooltipText+="\n铠甲额外追击";
-    if(cues.HasFlag(Signal.Guard)&&(CanAct(1)||CanAct(8)))b.TooltipText+="\n"+Flight.Names[Dark?8:1]+"提供格挡";
-    if(cues.HasFlag(Signal.Lance)&&CanAct(9))b.TooltipText+="\n洛克斯提供力量";
+    if(cues.HasFlag(Signal.Chase)&&CanAct(0))b.TooltipText+="\n"+Flight.Names[Lead(0)]+HawkText.T("追击");
+    if(cues.HasFlag(Signal.Armor)&&Has(Lead(0)))b.TooltipText+=HawkText.T("\n铠甲额外追击");
+    if(cues.HasFlag(Signal.Guard)&&(CanAct(1)||CanAct(8)))b.TooltipText+="\n"+Flight.Names[Dark?8:1]+HawkText.T("提供格挡");
+    if(cues.HasFlag(Signal.Lance)&&CanAct(9))b.TooltipText+=HawkText.T("\n洛克斯提供力量");
    };
    b.Pressed+=()=>{
-    if(!Playing){head.Text="伏击 ×"+waiting.Count+"\n请在出牌阶段点击";return;}
+    if(!Playing){head.Text=HawkText.T("伏击 ×")+waiting.Count+HawkText.T("\n请在出牌阶段点击");return;}
     if(!waiting.Contains(card)||!queued.Add(card))return;
     b.Disabled=true;
     try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,[card],turnId));}

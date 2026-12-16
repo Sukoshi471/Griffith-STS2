@@ -2,15 +2,15 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Saves.Runs;
 namespace WhiteHawk;
 public partial class CrimsonEgg {
- public static readonly string[] VowNames=["挡在你面前","我来指挥","还有一把","一步不退","先活着再说","重新锻造","等战争结束"];
- public static readonly string[] Vows=[
-  "每回合首名其他同伴行动时，格斯额外追击。追击击杀敌人时恢复常规行动。",
-  "每回合累计获得15点格挡时抽2张牌。此时已有两名不同同伴行动，再获得1能量。每回合一次。",
-  "每回合首次伏击额外结算一次牌面效果，不重复触发协同。",
-  "敌方回合结束时，最多保留15点剩余格挡至下回合。",
-  "每回合首次主动弃牌时抽1张。若弃掉攻击牌，该牌本回合下次回手时免费（X费除外）。",
-  "每回合首次消耗非状态、非诅咒的原牌时，将升级且带虚无的复制品放入弃牌堆。复制品不可重铸。",
-  "每回合首次打出3种不同牌名，额外抽2张，并使手中费用最高的非X牌本回合减1费。"];
+ public static string[] VowNames=>HawkText.List("Vows.VowNames",static()=>[HawkText.T("挡在你面前"),HawkText.T("我来指挥"),HawkText.T("还有一把"),HawkText.T("一步不退"),HawkText.T("先活着再说"),HawkText.T("重新锻造"),HawkText.T("等战争结束")]);
+ public static string[] Vows=>HawkText.List("Vows.Vows",static()=>[
+  HawkText.T("每回合首名其他同伴行动时，格斯额外追击。追击击杀敌人时恢复常规行动。"),
+  HawkText.T("每回合累计获得15点格挡时抽2张牌。此时已有两名不同同伴行动，再获得1能量。每回合一次。"),
+  HawkText.T("每回合首次伏击额外结算一次牌面效果，不重复触发协同。"),
+  HawkText.T("敌方回合结束时，最多保留15点剩余格挡至下回合。"),
+  HawkText.T("每回合首次主动弃牌时抽1张。若弃掉攻击牌，该牌本回合下次回手时免费（X费除外）。"),
+  HawkText.T("每回合首次消耗非状态、非诅咒的原牌时，将升级且带虚无的复制品放入弃牌堆。复制品不可重铸。"),
+  HawkText.T("每回合首次打出3种不同牌名，额外抽2张，并使手中费用最高的非X牌本回合减1费。")]);
  [SavedProperty] public int HillSeen{get;set;}
  [SavedProperty] public int HillWon{get;set;}
  public bool RickertSurvived=>Dark;

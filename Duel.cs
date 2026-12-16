@@ -1,5 +1,6 @@
 namespace WhiteHawk;
-public record Duel(int Key,string Name,int[] Poses,float First,float Seconds,float Lift,float Angle,float Sweep,float Pass=0){
+public record Duel(int Key,string SourceName,int[] Poses,float First,float Seconds,float Lift,float Angle,float Sweep,float Pass=0){
+ public string Name=>HawkText.T(SourceName);
  public static readonly Duel[] All=[
   new(0,"鹰击",[0,0,1,1,2,5],.42f,.33f,0,-.09f,3),
   new(3,"出击",[6,7,3,1,1,8],.51f,.39f,16,.24f,18),
@@ -28,7 +29,7 @@ public record Duel(int Key,string Name,int[] Poses,float First,float Seconds,flo
 }
 public sealed partial class Motion {
  public static float AttackContact(int i,int hits)=>hits<=1?.56f:.36f+.44f*i/(hits-1);
- static float Contact(Track t,int i,bool ally)=>t.Style!=null?t.Style.Contact(i,t.Hits):
+ static float Contact(Track t,int i,bool ally)=>t.Clip==Clips.Allies[2]?.69f:t.Clip==Clips.Allies[3]?.5f:t.Style!=null?t.Style.Contact(i,t.Hits):
   ally?t.Id==12?Duel.Lion(i,t.Hits):.17f+.72f*(i+.55f)/t.Hits:AttackContact(i,t.Hits);
  static float Ease(float v){v=Math.Clamp(v,0,1);return v*v*(3-2*v);}
  // The point is measured on the opaque blade, before the atlas gutter and edge glow.
@@ -115,24 +116,15 @@ public sealed partial class Motion {
   float a=Math.Clamp(Math.Min(elapsed*19,(chase.Duration-elapsed)*9),0,1);
   if(idx>=0)Draw(idx,center,323,a);
   else{
-   int frame=-1-idx;
-   var batch=LionRig.Meshes[frame];
-   float shadow=1-LionRig.Lift(phase)/205;
+   // Full ink poses, anchored around the hips rather than the atlas cell centre.
+   int key=Math.Min(5,(int)(phase*6));
+   Vector2 hip=key switch{0=>V(306,199),1=>V(273,244),2=>V(310,218),3=>V(254,242),4=>V(300,218),_=>V(232,235)};
+   float scale=key switch{0=>.74f,1=>.78f,2=>.72f,3=>.72f,4=>.68f,_=>.71f};
    canvas.DrawSetTransform(V(center.X,10),0,V(1,.13f));
-   canvas.DrawCircle(Vector2.Zero,84*shadow,Alpha(Colors.Black,.4f*shadow));
+   canvas.DrawCircle(Vector2.Zero,84*(1-LionRig.Lift(phase)/205),Alpha(Colors.Black,.38f*a));
    canvas.DrawSetTransform(Vector2.Zero);
-   // Sample actual blade tips rather than a stationary spinning circle.
-   var last=center+LionRig.Keys[frame].Tip;
-   for(int j=1;j<=Math.Min(frame,4);j++){
-    float past=LionRig.Takeoff+(LionRig.Contact-LionRig.Takeoff)*(frame-j)/LionRig.Samples;
-    var tail=LionRig.Center(past,aim)+LionRig.Keys[frame-j].Tip;
-    canvas.DrawLine(last,tail,Alpha(new Color("f04422"),(5-j)*.16f),14-j*2,true);
-    canvas.DrawLine(last,tail,Alpha(new Color("ffe8c1"),(5-j)*.19f),2,true);
-    last=tail;
-   }
-   canvas.DrawSetTransform(center);
-   RenderingServer.CanvasItemAddTriangleArray(canvas.GetCanvasItem(),batch.Indices,batch.Points,batch.Colors);
-   canvas.DrawSetTransform(Vector2.Zero);
+   canvas.DrawTextureRectRegion(Sheet(20),new Rect2(center-hip*scale,V(512,512)*scale),
+    new Rect2(key%3*512,key/3*512,512,512),Alpha(Colors.White,a));
   }
   for(int i=0;i<chase.Hits;i++){
    float t=(elapsed-LionRig.Hit(i))/.18f;

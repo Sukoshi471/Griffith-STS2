@@ -8,7 +8,7 @@ namespace WhiteHawk;
 public partial class GodHand {
  public const int FirstHp=430,LastHp=115,Rats=3;
  public static readonly int[] Hits=[1,2,6,1],BaseHit=[19,10,4,43];
- public static readonly string[] Names=["尤比克","康拉德","斯兰","波特"];
+ public static string[] Names=>HawkText.List("Council.Names",static()=>[HawkText.T("尤比克"),HawkText.T("康拉德"),HawkText.T("斯兰"),HawkText.T("波特")]);
  public static int Hit(int id,int cycles)=>(BaseHit[id]*(100+cycles*15)+50)/100;
  public bool Last {get;private set;}
  public int Clock {get;private set;}
@@ -53,7 +53,7 @@ public sealed class DistantKeep:CustomCardModel {
  public DistantKeep():base(0,CardType.Skill,CardRarity.Token,TargetType.Self,false,false){}
  public override CardPoolModel Pool=>ModelDb.CardPool<FalconCards>();
  public override string CustomPortraitPath=>Art.Path("keep");
- public override L Localization=>new CardLoc("远方的城堡","本场战斗失去神之手标记的同伴。获得2点能量，抽3张牌。");
+ public override L Localization=>new CardLoc(HawkText.T("远方的城堡"),HawkText.T("本场战斗失去神之手标记的同伴。获得2点能量，抽3张牌。"));
  public override IEnumerable<CardKeyword> CanonicalKeywords=>[CardKeyword.Ethereal,CardKeyword.Exhaust];
  protected override async Task OnPlay(PlayerChoiceContext ctx,CardPlay play){
   if(!play.IsAutoPlay&&Owner.Relics.OfType<CrimsonEgg>().FirstOrDefault() is {} e)await e.Accept(ctx);
@@ -63,7 +63,7 @@ public sealed class MidlandRat:CustomCardModel {
  public MidlandRat():base(-1,CardType.Status,CardRarity.Token,TargetType.None,false,false){}
  public override CardPoolModel Pool=>ModelDb.CardPool<FalconCards>();
  public override string CustomPortraitPath=>Art.Path("vermin");
- public override L Localization=>new CardLoc("疫鼠","回合结束时，若仍在手牌中，将一张疫鼠放入弃牌堆。被调兵时消耗。");
+ public override L Localization=>new CardLoc(HawkText.T("疫鼠"),HawkText.T("回合结束时，若仍在手牌中，将一张疫鼠放入弃牌堆。被调兵时消耗。"));
  public override IEnumerable<CardKeyword> CanonicalKeywords=>[CardKeyword.Unplayable];
  protected override bool IsPlayable=>false;
 }
@@ -87,7 +87,7 @@ public partial class CrimsonEgg {
   council=boss;mirror=false;offered=-1;
   survivors=Enumerable.Range(0,7).Where(Has).ToArray();
   await boss.Rise();
-  Notice("命定之死　·　下一回合起，三回合内击破第二阶段");
+  Notice(HawkText.T("命定之死　·　下一回合起，三回合内击破第二阶段"));
  }
  void Notice(string text){
   message=text;
@@ -99,11 +99,12 @@ public partial class CrimsonEgg {
    rule.AddThemeColorOverride("font_outline_color",Colors.Black);
    rule.Modulate=new Color("ffe7bc");node.AddChild(rule);
   }
-  rule.Text=text;
+  rule.AddThemeStyleboxOverride("normal",Ink("160f12ef",Mirrors?"cf5148":"97784c"));
+  rule.AutowrapMode=TextServer.AutowrapMode.WordSmart;rule.Text=text;PaintHud();
  }
  public async Task Accept(PlayerChoiceContext ctx){
   if(offered<0||!Has(offered)||council?.Face!=0)return;
-  banished|=1<<offered;Notice("远方的城堡　·　"+Flight.Names[offered]+"本战离队");offered=-1;
+  banished|=1<<offered;Notice(HawkText.T("远方的城堡　·　")+Flight.Names[offered]+HawkText.T("本战离队"));offered=-1;
   await PlayerCmd.GainEnergy(2,Owner);await CardPileCmd.Draw(ctx,3,Owner,false);Refresh();
  }
  async Task Rat(PileType pile){
@@ -119,8 +120,8 @@ public partial class CrimsonEgg {
   if(council.Last){
    int turn=council.Advance();
    int id=turn<=survivors.Length?survivors[turn-1]:-1;
-   string[] help=["全队重新行动，格斯追击","20格挡，1能量","发动弃牌堆里的伏击","抵挡下一次伤害","换掉无法打出的牌","取回一张消耗牌并升级，免费","抽2张牌，1能量"];
-   Notice("命定之死　·　"+(turn>=3?"本回合结束时发动":"还剩 "+(4-turn)+" 回合")+(id<0?"":"\n"+Flight.Names[id]+"　"+help[id]));
+   string[] help=[HawkText.T("全队重新行动，格斯追击"),HawkText.T("20格挡，1能量"),HawkText.T("发动弃牌堆里的伏击"),HawkText.T("抵挡下一次伤害"),HawkText.T("换掉无法打出的牌"),HawkText.T("取回一张消耗牌并升级，免费"),HawkText.T("抽2张牌，1能量")];
+   Notice(HawkText.T("命定之死　·　")+(turn>=3?HawkText.T("本回合结束时发动"):HawkText.T("还剩 ")+(4-turn)+HawkText.T(" 回合"))+(id<0?"":"\n"+Flight.Names[id]+"　"+help[id]));
    if(id>0)Motion.Ally(me,id);
    switch(id){
     case 0:Rearm(true);await Rally(ctx,null,0);break;
@@ -135,18 +136,18 @@ public partial class CrimsonEgg {
   }
   int i=council.Face;if(i<0)return;
   Motion.Descend(council.Creature,i);
-  var name=GodHand.Names[i]+"　→　下回合 "+GodHand.Names[(i+1)%4]+"\n";
+  var name=GodHand.Names[i]+HawkText.T("　→　下回合 ")+GodHand.Names[(i+1)%4]+"\n";
   switch(i){
    case 0:
     offered=Enumerable.Range(0,7).Where(Has).DefaultIfEmpty(-1).Last();
     if(offered>=0&&Space){
-     Notice(name+"城堡的代价　·　"+Flight.Names[offered]+"本战离队");
+     Notice(name+HawkText.T("城堡的代价　·　")+Flight.Names[offered]+HawkText.T("本战离队"));
      await CardPileCmd.AddGeneratedCardToCombat(me.CombatState.CreateCard<DistantKeep>(Owner),PileType.Hand,Owner,CardPilePosition.Bottom);
-    }else Notice(name+"城堡已远去");
+    }else Notice(name+HawkText.T("城堡已远去"));
     break;
-   case 1:Notice(name+"洗入 "+GodHand.Rats+" 张疫鼠　·　调兵可清除");for(int n=0;n<GodHand.Rats;n++)await Rat(PileType.Draw);break;
-   case 2:Notice(name+"手打攻击失去1生命，获得2临时力量");break;
-   case 3:mirror=true;Notice(name+"首张手打攻击反弹　·　伏击和同伴安全");break;
+   case 1:Notice(name+HawkText.T("洗入 ")+GodHand.Rats+HawkText.T(" 张疫鼠　·　调兵可清除"));for(int n=0;n<GodHand.Rats;n++)await Rat(PileType.Draw);break;
+   case 2:Notice(name+HawkText.T("手打攻击失去1生命，获得2临时力量"));break;
+   case 3:mirror=true;Notice(name+HawkText.T("首张手打攻击反弹　·　伏击和同伴安全"));break;
   }
  }
  public override async Task BeforeCardPlayed(CardPlay play){
@@ -156,7 +157,7 @@ public partial class CrimsonEgg {
    await CreatureCmd.Damage(ctx,Owner.Creature,1,ValueProp.Unblockable|ValueProp.Unpowered,null);
    if(Owner.Creature.IsAlive)await PowerCmd.Apply<TemporaryStrengthPower>(ctx,Owner.Creature,2,Owner.Creature,null);
   }
-  if(Mirrors){reflected=play;mirror=false;Notice("波特　→　下回合 尤比克\n裂隙已闭合");}
+  if(Mirrors){reflected=play;mirror=false;Notice(HawkText.T("波特　→　下回合 尤比克\n裂隙已闭合"));}
  }
  void MirrorAttack(AttackCommand cmd){
   if(allyAttack||reflected==null||cmd.CardPlay!=reflected||cmd.Attacker!=Owner.Creature)return;
