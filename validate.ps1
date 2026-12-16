@@ -194,3 +194,5 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./fourth-test.ps1
 . ./locale-test.ps1
 . ./pippin-test.ps1
+. ./sonia-test.ps1
+. ./jukebox-test.ps1

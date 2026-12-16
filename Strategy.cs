@@ -62,12 +62,15 @@ public partial class CrimsonEgg {
   if(dance&&Buff(55)>0){
    await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(55),Owner,false);
   }
-  if(War.Changed(9)&&BladeCount>=3&&!thrustEcho&&attack&&play.Target?.IsAlive==true){
+  if(War.Changed(9)&&BladeCount>=3&&!thrustEcho&&attack&&play.Card is FalconCard fc){
+   var targets=EchoTargets(fc.TargetType,play.Target,Owner.Creature.CombatState.HittableEnemies);
+   if(targets.Length==0)return;
    thrustEcho=true;
-   if(play.Card is FalconCard fc)
-    await CreatureCmd.Damage(ctx,play.Target,fc.Amount,ValueProp.Move,Owner.Creature);
+   await CreatureCmd.Damage(ctx,targets,fc.Amount,ValueProp.Move,Owner.Creature);
   }
  }
+ public static Creature[] EchoTargets(TargetType type,Creature target,IEnumerable<Creature> enemies)=>
+  type==TargetType.AllEnemies?enemies.Where(e=>e.IsAlive).ToArray():target?.IsAlive==true?[target]:[];
  public string Progress(int id){
   if(!Light||id<7)return "";
   int k=id-7;

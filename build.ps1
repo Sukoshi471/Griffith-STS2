@@ -16,6 +16,9 @@ $tables=Get-ChildItem "$PSScriptRoot/i18n/*.json" | Sort-Object Name | ForEach-O
  '["'+$_.BaseName+'"]="'+[Convert]::ToBase64String($buf.ToArray())+'"'
 }
 $src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace WhiteHawk; public static partial class HawkText { static readonly Dictionary<string,string> Packed=new(){'+($tables -join ',')+'}; }'))
+$version=(Get-Content Griffith/Griffith.json -Raw |ConvertFrom-Json).version
+if($version -notmatch '^[0-9A-Za-z.-]+$'){throw 'Invalid manifest version'}
+$src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace WhiteHawk; public static class HawkBuild { public const string Version="'+$version+'"; }'))
 $opt=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary)
 $c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',[Microsoft.CodeAnalysis.SyntaxTree[]]$src,$refs,$opt)
 $stream=[IO.MemoryStream]::new()

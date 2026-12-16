@@ -77,6 +77,7 @@ public partial class CrimsonEgg {
   };
   row=new HBoxContainer{Name="AmbushCards",Position=new(0,-72),MouseFilter=Control.MouseFilterEnum.Ignore};
   box.AddChild(row);
+  MakeSonia(box);
  }
  void FitMode(){
   var f=modeButton.GetThemeFont("font");
@@ -112,7 +113,7 @@ public partial class CrimsonEgg {
     Dark?WarpStatus():Defiant&&Sworn(1)&&!VowSpent(1)?HawkText.T("指挥")+"  "+Math.Min(vowBlock,15)+"/15":HawkText.T("先锋")+"  "+(VanguardOnField?ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1)):"—");
   if(chase&&Defiant&&!Sword(Previous))stats=HawkText.T("接力 ")+Math.Min(manual,3)+"/3";
   if(Mirrors)stats=HawkText.T("首张手打攻击反弹");
-  if(Dark&&!Sword(Previous)&&!chase&&!Mirrors)stats=WarpCharges>0?"→ "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者")):HawkText.T("先锋")+"  "+ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1));
+  if(Dark&&!Sword(Previous)&&!chase&&!Mirrors)stats=WarpCharges>0?"→ "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者")):HawkText.T("先锋")+"  "+(VanguardOnField?ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1)):"—");
   if(Sword(Previous)&&!Mirrors&&track.GetThemeFont("font").GetStringSize(stats,fontSize:13).X>212)stats=stats[(stats.IndexOf("  ",StringComparison.Ordinal)+2)..];
   Fit(focus,lead,20);Fit(track,stats,16);
   focus.Modulate=Mirrors?new Color("ff8474"):new Color("f3d397");

@@ -25,6 +25,7 @@ for i in range(3,6):
   with Image.open(base/f'art/map/{name}.png') as icon:
    assert icon.size==(350,298) and icon.mode=='RGBA'
    save(name,icon)
+with Image.open(base/'art/sonia.png') as portrait:save('sonia',portrait.resize((256,256),Image.Resampling.LANCZOS))
 for i in range(3):save('icon' if i==0 else 'icon'+str(i),Image.open(base/f'art/chibi{i}.png'))
 for i in range(9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
 files['Griffith/merchant.tscn']=(base/'merchant.tscn').read_bytes()
