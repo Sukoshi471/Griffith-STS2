@@ -130,7 +130,7 @@ public sealed class MiuraGuardLine:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraMuster:FalconCard {
  public override string Theme=>HawkText.T("过牌");
- public MiuraMuster():base(2,"集结",1,CardRarity.Basic,5,3,'B',"获得{HawkValue}点格挡。调兵3。"){}
+ public MiuraMuster():base(2,"骑阵",1,CardRarity.Basic,5,3,'B',"获得{HawkValue}点格挡。调兵3。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraEclipse:FalconCard {
@@ -175,27 +175,27 @@ public sealed class MiuraShieldWall:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRift:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraRift():base(11,"裂隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。不同剑技连携：2连抽1张，3连抽{HawkBonus}张。",bonus:1){}
+ public MiuraRift():base(11,"剑下空隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。不同剑技连携：2连抽1张，3连抽{HawkBonus}张。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraScout:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraScout():base(12,"先遣队",1,CardRarity.Uncommon,8,3,'A',"造成{HawkValue}点伤害。调兵3。"){}
+ public MiuraScout():base(12,"林间奇袭",1,CardRarity.Uncommon,8,3,'A',"造成{HawkValue}点伤害。调兵3。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRally:FalconCard {
  public override string Theme=>HawkText.T("防守");
- public MiuraRally():base(13,"驰援",1,CardRarity.Uncommon,7,3,'B',"获得{HawkValue}点格挡。已有同伴行动时抽{HawkBonus}张。伏击：至多{HawkBonus}名就绪同伴依次行动。",bonus:1){}
+ public MiuraRally():base(13,"这里交给我",1,CardRarity.Uncommon,7,3,'B',"获得{HawkValue}点格挡。已有同伴行动时抽{HawkBonus}张。伏击：至多{HawkBonus}名就绪同伴依次行动。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSunBlade:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraSunBlade():base(14,"破晓",1,CardRarity.Uncommon,6,0,'A',"造成{HawkValue}点伤害。获得2点力量。",exhaust:true,cheaper:true){}
+ public MiuraSunBlade():base(14,"佐德借刀",1,CardRarity.Uncommon,6,0,'A',"造成{HawkValue}点伤害。获得2点力量。",exhaust:true,cheaper:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraPennant:FalconCard {
  public override string Theme=>HawkText.T("先锋");
- public MiuraPennant():base(15,"旗语",0,CardRarity.Uncommon,6,3,'B',"获得{HawkValue}点格挡。先锋额外追击一次。",exhaust:true){}
+ public MiuraPennant():base(15,"城头鹰旗",0,CardRarity.Uncommon,6,3,'B',"获得{HawkValue}点格挡。先锋额外追击一次。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDream:FalconCard {
@@ -230,7 +230,7 @@ public sealed class MiuraCamp:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRelay:FalconCard {
  public override string Theme=>HawkText.T("过牌");
- public MiuraRelay():base(22,"临阵换将",1,CardRarity.Uncommon,2,1,'D',"抽{HawkValue}张牌。重置全队的首次协同。",exhaust:true){}
+ public MiuraRelay():base(22,"白鹰旗下",1,CardRarity.Uncommon,2,1,'D',"抽{HawkValue}张牌。重置全队的首次协同。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDestiny:FalconCard {

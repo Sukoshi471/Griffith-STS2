@@ -40,18 +40,36 @@ public partial class CrimsonEgg {
   return new(Math.Clamp(p.X*w,0,Math.Max(0,w-432*scale)),
              Math.Clamp(p.Y*h,0,Math.Max(0,h-244*scale)));
  }
+ public static float ClearRelics(float y,float bottom,float scale)=>
+  bottom>0?Math.Max(y,bottom+12*scale):y;
+ static float RelicBottom(Control root){
+  var inventory=MegaCrit.Sts2.Core.Nodes.NRun.Instance?.GlobalUi?.RelicInventory;
+  if(!GodotObject.IsInstanceValid(inventory)||!inventory.IsVisibleInTree())return 0;
+  var inverse=root.GetGlobalTransformWithCanvas().AffineInverse();
+  float bottom=0;
+  foreach(var holder in inventory.RelicNodes){
+   if(!GodotObject.IsInstanceValid(holder)||!holder.IsVisibleInTree())continue;
+   var rect=(inverse*holder.GetGlobalTransformWithCanvas())*new Rect2(Vector2.Zero,holder.Size);
+   if(rect.End.X>0&&rect.Position.X<root.Size.X&&rect.End.Y>0)
+    bottom=Math.Max(bottom,rect.End.Y);
+  }
+  return bottom;
+ }
  void MakeHud(Control root){
   var box=new Panel{Name="HawkOrders",Size=new(424,116),MouseFilter=Control.MouseFilterEnum.Pass};
   panel=box;root.AddChild(box);
   var ink=Ink("101115f5","987548");ink.ShadowColor=new Color("000000a8");ink.ShadowSize=6;
   box.AddThemeStyleboxOverride("panel",ink);
+  float reserved=0;
   bool dragging=false;
   Vector2 offset=default;
   void Place(){
    var v=root.Size;
    if(v.X<=0||v.Y<=0)return;
    float k=Math.Min(1f,Math.Min(v.X/1680,v.Y/1020));
-   box.Scale=new(k,k);box.Position=OrderDock(v.X,v.Y,k,preferredDock);
+   var pos=OrderDock(v.X,v.Y,k,preferredDock);
+   pos.Y=ClearRelics(pos.Y,reserved,k);
+   box.Scale=new(k,k);box.Position=pos;
    if(row!=null&&GodotObject.IsInstanceValid(row)&&row.GetParent()==box){
     float room=v.X/k-16;
     float width=Math.Max(1,row.Size.X);
@@ -75,7 +93,15 @@ public partial class CrimsonEgg {
    }
   };
 
-  root.Resized+=Place;box.TreeExiting+=()=>root.Resized-=Place;Place();
+  void CheckSlots(){
+   if(!root.IsInsideTree()||box.IsQueuedForDeletion())return;
+   float next=RelicBottom(root);
+   if(Math.Abs(next-reserved)<.25f)return;
+   reserved=next;Place();
+  }
+  var watchSlots=new Godot.Timer{WaitTime=.15,Autostart=true};
+  watchSlots.Timeout+=CheckSlots;box.AddChild(watchSlots);
+  root.Resized+=Place;box.TreeExiting+=()=>root.Resized-=Place;CheckSlots();Place();
   box.Draw+=()=>{
    var gold=new Color("ba955d");
    box.DrawRect(new Rect2(5,5,414,106),new Color("514333"),false);

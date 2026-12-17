@@ -4,9 +4,14 @@
 
 《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
 
-**[下载 v0.10.0-alpha.2 单人测试版](https://github.com/Sukoshi471/Griffith-STS2/raw/main/dist/Griffith-v0.10.0-alpha.2.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+**[下载 v0.10.0-alpha.4 单人测试版](https://github.com/Sukoshi471/Griffith-STS2/raw/main/dist/Griffith-v0.10.0-alpha.4.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+
+[Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
 
 ## 本版更新
+
+- 更新全套 92 张卡图。骷髅骑士策马护住里基特，格斯与卡思嘉在山头望向营火。35 张牌更新中英文名称，效果与编号保留。
+- 美术包含 AI 辅助上色与重绘。
 
 - 鹰之团面板移到左上方。拖动团名可调整位置，双击团名复位。本次游戏运行期间保留位置。预知栏和手动伏击向下展开。
 
@@ -42,6 +47,6 @@ Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
 <details><summary>安装包 SHA-256</summary>
 
-`262696a65c87e39c7c4a9f0d31a0c2bd7af0acfdf4d7c03faa5ce8be65a641d2`
+`a5697666291eafc9ed3662eaf93c51251ac0d0a26bc95bad44677f0d8b5d2f38`
 
 </details>

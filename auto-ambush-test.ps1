@@ -41,7 +41,7 @@ foreach($k in 1,3,29,36,46,66){
  $record.Invoke($autoEgg,@($c.PSObject.BaseObject))
 }
 $events=$logField.GetValue($autoEgg).ToArray()
-Assert-HawkTest ($events.Length -eq 5 -and $events[0].StartsWith("出击") -and $events[4].EndsWith("夜袭+ · 伤害 12")) 'history keeps 5 latest upgraded effects'
+Assert-HawkTest ($events.Length -eq 5 -and $events[0].StartsWith("出击") -and $events[4].EndsWith("夜袭的软剑+ · 伤害 12")) 'history keeps 5 latest upgraded effects'
 $autoEgg.NewTurn()
 Assert-HawkTest ($logField.GetValue($autoEgg).Count -eq 0) 'history cleared at turn boundary'
 'PASS bounded ambush log, upgraded effect and cleanup'
