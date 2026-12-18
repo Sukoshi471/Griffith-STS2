@@ -1,0 +1,3 @@
+sb_pathfinder.mp3|Pathfinder|Scott Buckley|dfb976|Hawk,Falcon|pathfinder
+AKindOfHope.mp3|A Kind Of Hope|Scott Buckley|8ed3eb|Camp|a-kind-of-hope
+EyesInTheVoid.mp3|Eyes In The Void|Scott Buckley|ee777f|Eclipse,Femto,Zodd,Boss,GodHand|eyes-in-the-void

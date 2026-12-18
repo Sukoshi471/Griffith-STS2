@@ -46,7 +46,53 @@ for i in range(92):
   assert img.width>=1000 and img.height>=760 and 1.25<img.width/img.height<1.55, (i,img.size)
   save("card"+str(i),ImageOps.fit(img,(1000,760),method=Image.Resampling.LANCZOS))
 for i in range(12):save('ally'+str(i),Image.open(base/f'art/shop/{i}.png'))
-save('sky',Image.open(base/'art/kingdom.png'))
+# Street spectators: the top edge is authored in the plate's pixel coordinates.
+# Store only a 1D height field. The moving layer samples the same city atlas.
+def street_profile():
+ points=list(map(float,(base/'art/selection/procession-contour.txt').read_text().split()))
+ poly=list(zip(points[::2],points[1::2]))
+ assert len(poly)*2==len(points) and poly[0][0]==0 and poly[-1][0]==1774
+ assert all(480<=y<=640 for x,y in poly)
+ # Three crossings allow sky below a raised arm. Bake one stop per texel:
+ # interpolating across a change in crossing count would leave thin streaks.
+ cols=[i*.5 for i in range(3549)]
+ heights=[]
+ for x in cols:
+  u=min(x,1773.999)
+  hits=sorted(y+(b-y)*(u-a)/(z-a) for (a,y),(z,b) in zip(poly,poly[1:]) if min(a,z)<=u<max(a,z))
+  assert len(hits)%2==1, (x,hits)
+  while len(hits)>3:
+   j=min(range(len(hits)-1),key=lambda k:hits[k+1]-hits[k])
+   del hits[j:j+2]
+  if len(hits)==1:hits+=[640,640]
+  heights.append(','.join(f'{(v-480)/160:.6f}' for v in hits)+',1')
+ stops=','.join(f'{x/1774:.8f}' for x in cols)
+ heights=','.join(heights)
+ return f'''[gd_resource type="GradientTexture1D" load_steps=2 format=3]
+[sub_resource type="Gradient" id="Profile"]
+offsets = PackedFloat32Array({stops})
+colors = PackedColorArray({heights})
+[resource]
+gradient = SubResource("Profile")
+width = 3549
+'''.encode()
+files['Griffith/crowd.tres']=street_profile()
+save('sky',Image.open(base/'art/selection/procession.png'))
+save('hawk_helm',Image.open(base/'art/selection/parade-helm.png'))
+save('return_rider',Image.open(base/'art/selection/caparison.png'))
+save('select_face',Image.open(base/'art/selection/portrait.png'))
+save('duel',Image.open(base/'art/selection/duel.png'))
+files['Griffith/duel.gdshader']=(base/'duel.gdshader').read_bytes()
+files['Griffith/dream.gdshader']=(base/'dream.gdshader').read_bytes()
+# The packaged playlist is an allowlist. Never scan user Music directories.
+music=base/'music'
+for key in ['playlist.txt','CREDITS.txt','deck.tscn','vinyl.gdshader','sleeve.gdshader']:
+ files['Griffith/music/'+key]=(music/key).read_bytes()
+for row in (music/'playlist.txt').read_text('utf-8-sig').splitlines():
+ if not row.strip():continue
+ name,title,artist,tint,scenes,slug=row.split('|')
+ assert Path(name).name==name and name.endswith('.mp3') and len(tint)==6 and int(tint,16)
+ files['Griffith/music/'+name]=(music/name).read_bytes()
 for f in (base/"art/FoleyMix").glob("*.wav"):files["Griffith/"+f.name]=f.read_bytes()
 for sheet in sorted((base/'art/motion').glob('*.png')):
  if sheet.stem in ('hawk','talon'):continue # retired and embedded respectively
@@ -84,12 +130,3 @@ with dst.open("rb") as f:
   if name.endswith('.ctex'):Image.open(io.BytesIO(data[56:])).load()
   f.seek(pos)
 print('Verified',count,'resources')
-
-
-
-
-
-
-
-
-

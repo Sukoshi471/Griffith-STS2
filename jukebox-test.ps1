@@ -10,6 +10,28 @@
   Assert-HawkMusic ($p::Match($files,$case.Key) -eq $case.Value) $case.Key
  }
  Assert-HawkMusic ($p::Match(($files+'Music/Zodd/test.wav'),'Zodd') -eq 4) 'folder priority'
+ $other=[string[]]@('Music/Maria.mp3','Music/Aria (Karaoke).wav','Music/Aria.zip','Music/Aria live.ogg')
+ Assert-HawkMusic ($p::AriaTrack([string[]]@()) -eq -1) 'empty user library'
+ Assert-HawkMusic ($p::AriaTrack($other) -eq -1) 'avoid false Aria matches'
+ Assert-HawkMusic ($p::Match([string[]]@('Music/Maria.mp3'),'Hawk') -eq -1) 'scene title boundary'
+ $songs=$other+'Music/平沢進 - Ash Crow - 03 Aria.OGG'
+ Assert-HawkMusic ($p::AriaTrack($songs) -eq 4) 'numbered Aria'
+ Assert-HawkMusic ($p::AriaTrack(($songs+'Music/Hawk/ARIA.wav')) -eq 5) 'prefer exact local title'
+ Assert-HawkMusic ($p::Match([string[]]@('Music/03 Aria.mp3','Music/Forces.mp3'),'Hawk') -eq 1) 'keep scene priority'
+ Assert-HawkMusic ($p::Match([string[]]@('Music/03 Aria.mp3','Music/Forces.mp3'),'Falcon') -eq 0) 'Falcon theme'
+ $builtIn=$p::Included([IO.File]::ReadAllText((Resolve-Path 'music/playlist.txt')))
+ Assert-HawkMusic ($builtIn.Length -eq 3) 'three offline examples'
+ foreach($entry in $builtIn){
+  Assert-HawkMusic (!$p::Supported($entry.Path)) 'bundle not account path'
+  foreach($tag in $entry.Scenes){
+   Assert-HawkMusic ($builtIn[$p::Resolve($builtIn,$tag)].Path -eq $entry.Path) "scene $tag"
+  }
+ }
+ $mine=[WhiteHawk.HawkPlaylist+Track]::new('Music/Hawk/Aria.mp3','Aria','User','ff0000',@(),'')
+ Assert-HawkMusic ($p::Resolve((@($mine)+$builtIn),'Hawk') -eq 0) 'prefer user choice'
+ Assert-HawkMusic ($p::Resolve((@($mine)+$builtIn),'Camp') -eq 2) 'use packaged camp track'
+ $lyrics=$p::Lyrics("[ar:example]`n[01:02.005][00:04.5]A`n[00:08.12]B`n[00:99.8]ignored")
+ Assert-HawkMusic ($lyrics.Length -eq 3 -and $lyrics[0].Item1 -eq 4.5 -and $lyrics[1].Item2 -eq 'B' -and $lyrics[2].Item1 -eq 62.005) 'LRC, repeats and order'
  Assert-HawkMusic ($p::Scene($false,$true,$false,$true,$false,$true,$true) -eq 'GodHand') 'boss priority'
  Assert-HawkMusic ($p::Step(0,4,-1) -eq 3 -and $p::Step(3,4,1) -eq 0 -and $p::Step(-1,0,1) -eq -1) 'wrap'
  Assert-HawkMusic ([WhiteHawk.HawkBuild]::Version -eq (Get-Content Griffith/Griffith.json -Raw|ConvertFrom-Json).version) 'version'

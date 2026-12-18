@@ -43,8 +43,34 @@ public sealed partial class Motion {
  public static void Form(Sprite2D b,int id){
   if(actors.TryGetValue(b,out var m)){m.form=id;m.foilSerial++;m.steelSerial++;m.steelRecorded=0;m.steelSync=false;m.talonBeat=0;m.DropFoil();m.ClearWarp();m.clawSeen=false;m.clawEchoAt=m.clawReleaseAt=-40;m.intent=0;m.intentAt=m.lastBeat=m.talonEnd=m.bladeEnd=-30;m.talonPlaying=false;m.wounded=null;m.ending=false;m.canvas.Position=new(0,b.Texture.GetHeight()*.5f);m.canvas.Scale=Vector2.One/b.Scale.X;m.main.Clip=null;m.dead=-10;}
  }
+ // SkinChanger constructs a real NCreatureVisuals inside its selection preview.
+ // Bind the alternate artwork before the combat canvas subscribes to any frames.
+ Texture2D priorBody;
+ Material priorMaterial;
+ Vector2 priorPos,priorScale;
+ bool InSelection(){
+  for(Node n=body.GetParent();n!=null;n=n.GetParent()){
+   if(n is MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectScreen ||
+      n.GetType().FullName=="STS2SkinChanger.Ui.CharacterModelPreviewPanel")return true;
+  }
+  return false;
+ }
  void Start(){
   try{
+   if(form==0 && InSelection()){
+    var image=Art.Tex("duel");
+    var shader=GD.Load<Shader>("res://Griffith/duel.gdshader");
+    if(image!=null&&shader!=null){
+     priorBody=body.Texture;priorMaterial=body.Material;
+     priorPos=body.Position;priorScale=body.Scale;
+     body.Texture=image;
+     body.Position=new(0,-149);body.Scale=Vector2.One*(298f/image.GetHeight());
+     body.Material=new ShaderMaterial{Shader=shader};
+     body.SelfModulate=Colors.White;canvas.Visible=false;
+     return;
+    }
+   }
+   canvas.Visible=true;
    tree=canvas.GetTree();
    tree.ProcessFrame+=Step;
    // The parent retains the original bounds, hit testing and the game's transforms.
@@ -76,7 +102,14 @@ public sealed partial class Motion {
    if((mask&3200)!=0)Warm(6);
   });
  }
- void Stop(){if(GodotObject.IsInstanceValid(tree))tree.ProcessFrame-=Step;tree=null;}
+ void Stop(){
+  if(GodotObject.IsInstanceValid(tree))tree.ProcessFrame-=Step;
+  tree=null;
+  if(priorBody!=null&&GodotObject.IsInstanceValid(body)){
+   body.Texture=priorBody;body.Material=priorMaterial;body.Position=priorPos;body.Scale=priorScale;
+   priorBody=null;priorMaterial=null;
+  }
+ }
  void Fail(Exception ex){broken=true;Stop();body.SelfModulate=Colors.White;canvas.Visible=false;Warn(ex);}
  static void Try(Creature actor,Action<Motion> action){
   if(TestMode.IsOn||actor==null)return;

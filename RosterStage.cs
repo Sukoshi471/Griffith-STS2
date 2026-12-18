@@ -17,18 +17,19 @@ public static partial class Camp {
   readonly PanelContainer box;
   readonly CrimsonEgg egg;
   readonly Node2D art=new();
-  readonly Texture2D[] campArt=new Texture2D[12],badges=new Texture2D[12];
+  readonly int leaderId;
+  readonly Texture2D[] badges=new Texture2D[12];
   readonly Label name=new(){MouseFilter=Control.MouseFilterEnum.Ignore,HorizontalAlignment=HorizontalAlignment.Center,
-    Position=new(-114,6),Size=new(228,34),ClipText=true};
+    Position=new(10,16),Size=new(294,44),ClipText=true};
   int focus=-1,cue=-1;
   float age=2,time;
-  public RosterStage(PanelContainer panel,CrimsonEgg relic){
-   box=panel;egg=relic;
-   var clip=new Control{MouseFilter=Control.MouseFilterEnum.Ignore,ClipContents=true,Position=new(-260,100),Size=new(242,338)};
+  public RosterStage(PanelContainer panel,CrimsonEgg relic,int look){
+   box=panel;egg=relic;leaderId=RestLook(egg.Defiant,look);
+   var clip=new Control{MouseFilter=Control.MouseFilterEnum.Ignore,ClipContents=true,Position=new(-654,18),Size=new(640,438)};
    // Use a Node2D in between so PanelContainer never stretches the preview across the buttons.
    var origin=new Node2D{Name="HawkTent"};
    box.AddChild(origin);origin.AddChild(clip);clip.AddChild(art);
-   art.Position=new(121,216);
+   art.Position=new(320,360);
    art.AddChild(name);
    name.AddThemeColorOverride("font_color",new Color("ffe0a5"));
    name.AddThemeFontSizeOverride("font_size",20);
@@ -57,26 +58,35 @@ public static partial class Camp {
    if(focus<0||!box.IsVisibleInTree())return;
    var gold=new Color("eac07d");
    var rim=egg.Has(focus)?gold:egg.Owns(focus)?new Color("98ceef"):new Color("ac8976");
-   var frame=new Rect2(-119,-214,238,334);
-   art.DrawRect(frame,new Color("150f16f6"));
+   var frame=new Rect2(-319,-359,638,436);
+   art.DrawRect(frame,new Color("150f16fa"));
+   if(Sheet(4) is {} sky)art.DrawTextureRect(sky,new Rect2(-320,-360,640,360),false);
    art.DrawRect(frame,rim,false,2);
-   art.DrawCircle(new(0,-103),97,new Color(egg.Dark?"472037":"49322b"));
-   art.DrawArc(new(0,-103),99,0,Mathf.Tau,64,rim,1.6f,true);
-   var tex=campArt[focus]??=Art.Tex("camp"+focus);
-   if(tex!=null){
-    float s=Math.Min(193/296f,213*tex.GetHeight()/(296f*tex.GetWidth()));
-    var size=tex.GetSize()*296f/tex.GetHeight();
-    art.DrawSetTransform(new Vector2(0,-5)+RosterSlide(cue,age),0,Vector2.One*s);
-    try{
-     art.DrawTextureRect(tex,new Rect2(new(-size.X*.5f,-296),size),false);
-     SeatAct(art,focus,CampPhase(focus,0,time));
-    }finally{art.DrawSetTransform(Vector2.Zero);}
+   void Sit(int id,int side,float height){
+    var tex=Seated(id);
+    if(tex==null)return;
+    float t=CampPhase(id,side+1,time);
+    var foot=new Vector2(side*(id==7?146:144),-19)+(side>0?RosterSlide(cue,age)*.45f:Vector2.Zero);
+    float k=height/296;
+    art.DrawSetTransform(foot,0,new Vector2(k,k*.14f));
+    for(int j=0;j<6;j++)art.DrawCircle(new(0,-58),158-13*j,new Color(0,0,0,.14f));
+    art.DrawSetTransform(foot,0,new Vector2(-side*k,k));
+    float lit=Glow(id,t);
+    float width=296f*tex.GetWidth()/tex.GetHeight();
+    art.DrawTextureRect(tex,new Rect2(SeatOffset(id)-width/2,-296,width,296),false,new Color(.93f+.12f*lit,.86f+.14f*lit,.85f+.09f*lit));
+    SeatAct(art,id,t);
+    art.DrawSetTransform(Vector2.Zero);
+   }
+   Sit(leaderId,-1,218);Sit(focus,1,focus is 3 or 7 or 8?242:focus==5?177:217);
+   for(int j=0;j<10;j++){
+    float u=NightPhase(time*.58f+j*.23f);
+    NightSpark(art,new(10*MathF.Sin(7*u+j)+u*12,-86-87*u),nightGold,NightPulse(u),4);
    }
    int lane=0;
    for(int i=0;i<12&&lane<3;i++){
     if(!egg.Has(i))continue;
-    var p=new Vector2(-74+74*lane++,76);
-    var icon=badges[i]??=Art.Tex("ally"+i);
+    var p=new Vector2(-267+74*lane++,38);
+    var icon=badges[i]??=PortraitIcon(i);
     if(icon!=null)art.DrawTextureRect(icon,new Rect2(p-new Vector2(28,28),new Vector2(56,56)),false);
     if(i==focus)art.DrawArc(p,31,0,Mathf.Tau,32,gold,2,true);
    }
@@ -85,7 +95,7 @@ public static partial class Camp {
    for(int i=0;i<18;i++){
     var dir=Vector2.Right.Rotated(i*Mathf.Tau/18);
     float d=cue==2?113-49*k:69+42*k;
-    var at=new Vector2(0,-103)+dir*d;
+    var at=new Vector2(focus==7?146:144,-125)+dir*d;
     art.DrawLine(at,at+dir*(5+9*k),new Color(rim,1-k),2,true);
    }
   }

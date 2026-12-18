@@ -30,11 +30,10 @@ public static partial class Camp {
  }
  public static Vector2 CampFoot(Vector2 size,int seat){
   float k=Math.Min(size.X/1400f,size.Y/1080f);
-  return new(size.X*.5f+(seat<2?300:520)*((seat&1)==1?1:-1)*k,size.Y*.89f-(seat<2?0:102)*k);
+  return new(size.X*.5f+(seat<2?236:534)*((seat&1)==1?1:-1)*k,size.Y*.865f-(seat<2?0:102)*k);
  }
  internal static void SeatAct(Node2D ink,int id,float t){
-  if(id<7)BandAct(ink,id,t);
-  else NightAct(ink,id,t);
+  FireDetail(ink,id,t);
  }
  static void Postfix(NRestSiteRoom __instance){
   var room=__instance;
@@ -56,8 +55,8 @@ public static partial class Camp {
   if(bg==null||bg.HasNode("HawkCamp"))return;
   var cast=Roster(egg.Route,egg.Team);
   int look=Identity.Form(host.Player);
-  var leader=egg.Defiant?Motion.RebirthIdle(2):look is 1 or 2?Motion.RebirthIdle(look-1):Motion.HawkPortrait();
-  var textures=cast.Select((id,i)=>(i==0?leader:null)??Art.Tex("camp"+id)).ToArray();
+  cast[0]=RestLook(egg.Defiant,look);
+  var textures=cast.Select(Seated).ToArray();
   if(textures.Any(t=>t==null))return;
   var layer=new Control{Name="HawkCamp",MouseFilter=Control.MouseFilterEnum.Ignore};
   var coals=new Coals();
@@ -69,15 +68,12 @@ public static partial class Camp {
    if(i>=cast.Length)continue;
    int id=cast[i];
    var seat=seats[i]=new Node2D{Name="Seat"+id};
-   var body=sprites[i]=new Sprite2D{Texture=textures[i],Position=new(0,-148),Scale=Vector2.One*296/textures[i].GetHeight()};
+   var body=sprites[i]=new Sprite2D{Texture=textures[i],Position=new(SeatOffset(id),-148),Scale=Vector2.One*296/textures[i].GetHeight()};
    var fx=effects[i]=new Node2D();
-   layer.AddChild(seat);seat.AddChild(body);seat.AddChild(fx);
+   layer.AddChild(seat);seat.Draw+=()=>Ground(seat);seat.AddChild(body);seat.AddChild(fx);
    fx.Draw+=()=>{
     float phase=CampPhase(id,i,coals.time);
-    if(i==0&&leader!=null&&look==2){
-     float a=.5f+.5f*Mathf.Sin(phase*6.28f);
-     fx.DrawCircle(new Vector2(-55,-13),2+3*a,new Color(1,.9f,.7f,a));
-    }else SeatAct(fx,id,phase);
+    SeatAct(fx,id,phase);
     float elapsed=coals.time-coals.answer-i*.095f;
     if(elapsed<0||elapsed>=.82f)return;
     for(int j=0;j<7;j++){
@@ -93,7 +89,7 @@ public static partial class Camp {
    float scale=Math.Min(size.X/1400f,size.Y/1080f);
    for(int i=0;i<cast.Length;i++){
     seats[i].Position=CampFoot(size,i);
-    seats[i].Scale=new Vector2((i&1)==1?-1:1,1)*scale*(i<2?1:230/296f);
+    seats[i].Scale=new Vector2((i&1)==1?-1:1,1)*scale*(i<2?1:.86f);
    }
   }
   ulong last=Godot.Time.GetTicksMsec();
@@ -104,7 +100,7 @@ public static partial class Camp {
    for(int i=0;i<cast.Length;i++){
     int id=cast[i];
     float t=CampPhase(id,i,coals.time);
-    float glow=id<7?BandHeat(id,t):NightHeat(id,t);
+    float glow=Glow(id,t);
     float spark=CampResponse(i,coals.time-coals.answer);
     float heat=.65f*glow+.35f*spark;
     sprites[i].SelfModulate=new Color(.92f+.18f*heat,.87f+.14f*heat,.85f+.09f*heat);

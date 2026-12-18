@@ -52,7 +52,7 @@ public partial class CrimsonEgg {
   restoredUntil=Time.GetTicksMsec()+duration;
  }
  void MakeGuide(Control root,Control box){
-  guideButton=new Button{Name="Synergy",Text=HawkText.T("协同")+"  ▸",Position=new(193,75),Size=new(80,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
+  guideButton=new Button{Name="Synergy",Text=HawkText.T("协同")+"  ▸",Position=new(183,48),Size=new(86,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
   guideButton.TooltipText=HawkText.T("点击头像查看协同详情");
   Gild(guideButton,14);box.AddChild(guideButton);
   guide=new Panel{Name="CompanionGuide",Visible=false,Size=new(510,470),MouseFilter=Control.MouseFilterEnum.Stop};
@@ -86,7 +86,7 @@ public partial class CrimsonEgg {
  public static Vector2 GuideDock(Vector2 bounds,Vector2 origin,float k){
   float x=origin.X+434*k;
   if(x+510*k>bounds.X)x=origin.X-520*k;
-  return new(Math.Clamp(x,0,Math.Max(0,bounds.X-510*k)),Math.Clamp(origin.Y,0,Math.Max(0,bounds.Y-475*k)));
+  return new(Math.Clamp(x,0,Math.Max(0,bounds.X-510*k)),Math.Clamp(origin.Y>bounds.Y*.5f?origin.Y-475*k:origin.Y,0,Math.Max(0,bounds.Y-475*k)));
  }
  void PaintGuide(){
   if(!GodotObject.IsInstanceValid(guide)||!guide.Visible)return;

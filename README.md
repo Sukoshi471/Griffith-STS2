@@ -4,11 +4,18 @@
 
 《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
 
-**[v0.10.0-alpha.5 程序包](https://github.com/Sukoshi471/Griffith-STS2/raw/main/dist/Griffith-v0.10.0-alpha.5.zip) + [资源包](https://github.com/Sukoshi471/Griffith-STS2/raw/main/dist/Griffith-v0.10.0-alpha.5-assets.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+**[下载 v0.10.0 正式版（完整安装包）](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.0/Griffith-v0.10.0.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
 
 [Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
 
-## 本版更新
+## v0.10.0 · 白鹰凯旋
+
+- 选角画面换成「白鹰凯旋」。格里菲斯骑白马缓步入城，马颈随迈步前伸，马衣随步伐轻摆。选角框里使用独立的决斗立绘。
+- 格里菲斯与同伴在营地围火而坐。在商店查看招募人选时，可以预览同伴与当前形态的格里菲斯并肩休息的样子。
+- 鹰之团面板默认放到角色下方，为遗物说明留出空间。拖动团名可调整位置，双击团名复位。
+- [白鹰音乐盒](音乐盒.md)内置 Scott Buckley 创作的三首乐曲，支持按场景切歌、导入本地音乐和显示 LRC 歌词。
+
+## v0.10.0-alpha.5
 
 - 同伴常驻战场，调整队列、脚下阴影、近战命中和欧文射箭。更新格里菲斯各形态与商店招募提示。
 - 在模组设置的「动画速度」中选择演出、标准或快速。调整连续出牌时同一角色的动作衔接。
@@ -18,10 +25,8 @@
 - 更新全套 92 张卡图。骷髅骑士策马护住里基特，格斯与卡思嘉在山头望向营火。35 张牌更新中英文名称，效果与编号保留。
 - 美术包含 AI 辅助上色与重绘。
 
-- 鹰之团面板移到左上方。拖动团名可调整位置，双击团名复位。本次游戏运行期间保留位置。预知栏和手动伏击向下展开。
-
 - 光之鹰阶段，索妮娅会显示抽牌堆顶三张牌，标出可以伏击的牌。
-- 新增[白鹰音乐盒](音乐盒.md)。点右上角 ♫ 播放本地曲目，支持跟随场景切歌。测试包不含商业原声。
+- 新增[白鹰音乐盒](音乐盒.md)。点右上角 ♫ 播放本地曲目，支持跟随场景切歌。包内不含商业原声。
 - 修复后备佐德的提示和洛库斯追击群体剑技时的目标选择。
 
 ## v0.9.0-alpha.3
@@ -38,20 +43,18 @@
 - 更新比宾、霸王之卵、部分卡图、事件插画和地图首领图标。
 - 剑风传奇首领仅在格里菲斯单人局参与地图生成。可以在 BaseLib 设置里分别关闭模组首领和神之手降临特写。想体验第四幕请保持首领开关开启。
 
-本次为多语言测试版，部分译文仍需实机校对。遇到问题请在 [Issues](https://github.com/Sukoshi471/Griffith-STS2/issues) 附上游戏版本、模组列表、种子和复现步骤。
-
-[上一版 v0.8.0-preview.3](https://github.com/Sukoshi471/Griffith-STS2/raw/main/dist/Griffith-v0.8.0-preview.3.zip)
+支持 17 种游戏语言，部分译文仍需实机校对。遇到问题请在 [Issues](https://github.com/Sukoshi471/Griffith-STS2/issues) 附上游戏版本、模组列表、种子和复现步骤。
 
 ## 安装
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏，备份存档，将旧版 `Griffith` 文件夹移出 `mods`。将程序包和资源包解压到同一目录，合并同名文件夹，确认包含 Griffith.dll、Griffith.json 和 Griffith.pck。把合并后的 `Griffith` 文件夹放入 `mods`，启用 BaseLib 和白鹰后新开单人局。
+退出游戏并备份存档。更新前请将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。解压 `Griffith-v0.10.0.zip`，将里面的 `Griffith` 文件夹放入游戏的 `mods` 目录。确认 `mods/Griffith` 下直接包含 `Griffith.dll`、`Griffith.json` 和 `Griffith.pck`。启用 BaseLib 和白鹰后新开单人局。
 
-本版已通过离线规则和资源检查，尚未在游戏内完整跑局。暂不支持联机和录像回放。
+本版已通过离线规则测试、Godot 选角动画循环和内置音乐播放检查，尚未在游戏内完整跑局。暂不支持联机和录像回放。
 
 <details><summary>安装包 SHA-256</summary>
 
-`a5697666291eafc9ed3662eaf93c51251ac0d0a26bc95bad44677f0d8b5d2f38`
+`f1a80e644ee808ea51635e736299ffe5be69444b01a9933ba6906fe643a8c7df`
 
 </details>

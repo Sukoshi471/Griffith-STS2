@@ -31,14 +31,16 @@ public partial class CrimsonEgg {
  }
  static readonly (int x,int y,int w)[] Crops=[(117,2,53),(100,0,60),(103,0,60),(265,0,425),(32,3,57),(21,29,57),(30,6,58),(26,0,66),(28,0,65),(41,10,53),(33,7,64),(43,9,61)];
  static AtlasTexture Bust(int i){
+  if(i==7&&Camp.PortraitIcon(i) is AtlasTexture face)return face;
   var (x,y,w)=Crops[i];var t=Art.Tex("ally"+i);
   return new AtlasTexture{Atlas=t,Region=new Rect2(x,y,w,w*1.25f),FilterClip=true};
  }
+ public static float OrderScale(float w,float h)=>Math.Min(1f,Math.Min(w/1950,h/1130));
  static Vector2? preferredDock;
  public static Vector2 OrderDock(float w,float h,float scale,Vector2? preferred){
-  var p=preferred??new Vector2(.016f,.195f);
+  var p=preferred??new Vector2(.113f,.747f);
   return new(Math.Clamp(p.X*w,0,Math.Max(0,w-432*scale)),
-             Math.Clamp(p.Y*h,0,Math.Max(0,h-244*scale)));
+             Math.Clamp(p.Y*h,0,Math.Max(0,h-88*scale)));
  }
  public static float ClearRelics(float y,float bottom,float scale)=>
   bottom>0?Math.Max(y,bottom+12*scale):y;
@@ -56,7 +58,7 @@ public partial class CrimsonEgg {
   return bottom;
  }
  void MakeHud(Control root){
-  var box=new Panel{Name="HawkOrders",Size=new(424,116),MouseFilter=Control.MouseFilterEnum.Pass};
+  var box=new Panel{Name="HawkOrders",Size=new(424,82),MouseFilter=Control.MouseFilterEnum.Pass};
   panel=box;root.AddChild(box);
   var ink=Ink("101115f5","987548");ink.ShadowColor=new Color("000000a8");ink.ShadowSize=6;
   box.AddThemeStyleboxOverride("panel",ink);
@@ -66,9 +68,10 @@ public partial class CrimsonEgg {
   void Place(){
    var v=root.Size;
    if(v.X<=0||v.Y<=0)return;
-   float k=Math.Min(1f,Math.Min(v.X/1680,v.Y/1020));
+   float k=OrderScale(v.X,v.Y);
    var pos=OrderDock(v.X,v.Y,k,preferredDock);
    pos.Y=ClearRelics(pos.Y,reserved,k);
+   if(box.GetNodeOrNull<Panel>("SoniaSight") is {} sight)sight.Position=new(0,pos.Y>v.Y*.5f?-50-.065f*v.Y/k:86);
    box.Scale=new(k,k);box.Position=pos;
    if(GodotObject.IsInstanceValid(guide)){guide.Scale=box.Scale;guide.Position=GuideDock(v,pos,k);}
    if(row!=null&&GodotObject.IsInstanceValid(row)&&row.GetParent()==box){
@@ -76,12 +79,12 @@ public partial class CrimsonEgg {
     float width=Math.Max(1,row.Size.X);
     float zoom=Math.Min(1,room/width);
     row.Scale=new(zoom,zoom);
-    row.Position=new(Math.Min(0,(v.X-box.Position.X)/k-8-width*zoom),Light?172:124);
+    row.Position=new(Math.Min(0,(v.X-box.Position.X)/k-8-width*zoom),pos.Y>v.Y*.5f?-.065f*v.Y/k-(Light?60:8)-Math.Max(64,row.Size.Y)*zoom:Light?136:88);
    }
   }
   box.GuiInput+=ev=>{
    if(ev is InputEventMouseButton mb&&mb.ButtonIndex==MouseButton.Left){
-    dragging=mb.Pressed&&mb.Position.Y<46&&mb.Position.X>=190;
+    dragging=mb.Pressed&&mb.Position.Y<42&&mb.Position.X>=190;
     if(dragging){
      if(mb.DoubleClick){preferredDock=null;dragging=false;Place();}
      offset=root.GetLocalMousePosition()-box.Position;
@@ -110,29 +113,26 @@ public partial class CrimsonEgg {
   };box.AddChild(watchSlots);
   root.Resized+=Place;box.TreeExiting+=()=>root.Resized-=Place;CheckSlots();Place();
   box.Draw+=()=>{
-   var gold=new Color("ba955d");
-   box.DrawRect(new Rect2(5,5,414,106),new Color("514333"),false);
-   box.DrawRect(new Rect2(6,6,4,104),new Color(Mirrors?"ff5347":"903438"));
+   box.DrawRect(new Rect2(5,5,414,72),new Color("514333"),false);
+   box.DrawRect(new Rect2(6,6,4,70),new Color(Mirrors?"ff5347":"903438"));
    for(int i=0;i<3;i++){
     if(faces[i]?.Visible!=true)continue;
-    var r=new Rect2(17+56*i,14,53,66);
+    var r=new Rect2(17+56*i,7,43,51);
     box.DrawRect(r,new Color("362825"));box.DrawRect(r,new Color("ac8c5a"),false);
     RenewBorder(box,i,r);DrawSignals(box,r,i);
    }
-   box.DrawLine(new(195,46),new(404,46),gold);
-   foreach(int x in new[]{195,404})box.DrawColoredPolygon([new(x-4,46),new(x,42),new(x+4,46),new(x,50)],gold);
   };
   for(int i=0;i<3;i++){
    int x=18+56*i;
-   faces[i]=new TextureRect{Position=new(x,15),Size=new(51,64),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
+   faces[i]=new TextureRect{Position=new(x,8),Size=new(41,49),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
    box.AddChild(faces[i]);
-   marks[i]=Line(box,new(x,79),new(51,24),15);marks[i].HorizontalAlignment=HorizontalAlignment.Center;
-   seals[i]=new TextureRect{Position=new(x+28,58),Size=new(24,24),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
+   marks[i]=Line(box,new(x,56),new(41,22),14);marks[i].HorizontalAlignment=HorizontalAlignment.Center;
+   seals[i]=new TextureRect{Position=new(x+24,40),Size=new(19,19),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
    box.AddChild(seals[i]);
   }
-  focus=Line(box,new(193,10),new(216,34),20);
-  track=Line(box,new(193,47),new(216,25),16);track.Modulate=new Color("e3ded0");
-  modeButton=new Button{Position=new(279,75),Size=new(126,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
+  focus=Line(box,new(183,3),new(230,24),18);
+  track=Line(box,new(183,26),new(230,21),16);track.Modulate=new Color("e3ded0");
+  modeButton=new Button{Position=new(275,48),Size=new(126,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
   Gild(modeButton,15);box.AddChild(modeButton);
   modeButton.Pressed+=()=>{
    if(!Playing)return;
@@ -182,7 +182,7 @@ public partial class CrimsonEgg {
   if(Sword(Previous)&&!Mirrors&&track.GetThemeFont("font").GetStringSize(stats,fontSize:13).X>212)stats=stats[(stats.IndexOf("  ",StringComparison.Ordinal)+2)..];
   if(!Mirrors&&restored!=null&&Time.GetTicksMsec()<restoredUntil)stats=restored;
   if(!Mirrors&&renewKey!=0)stats=ResetPreview(renewKey==22);
-  Fit(focus,lead,20);Fit(track,stats,16);
+  Fit(focus,lead,18);Fit(track,stats,16);
   focus.Modulate=Mirrors?new Color("ff8474"):new Color("f3d397");
   panel.TooltipText=lead+"\n"+stats+"\n"+BandReadout()+(Mirrors?"\n"+HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"):"");
   modeButton.Text=(Automatic?HawkText.T("伏击 · 自动"):HawkText.T("伏击 · 手动"))+"   ×"+Pending+(firedCount>0?"   ✓"+firedCount:"");

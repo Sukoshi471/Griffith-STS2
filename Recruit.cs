@@ -34,7 +34,17 @@ public static class Recruit {
   bool Blocked()=>!ui.IsOpen||blocker?.MouseFilter==Control.MouseFilterEnum.Stop;
   var col=new VBoxContainer();box.AddChild(col);
   var title=new Label();col.AddChild(title);
-  var stage=new Camp.RosterStage(box,egg);
+  var stage=new Camp.RosterStage(box,egg,Identity.Form(player));
+  void Layout(){
+   var v=ui.Size;
+   if(v.X<=0||v.Y<=0)return;
+   float width=box.Size.X+660;
+   float k=Math.Min(1f,Math.Min((v.X-40)/width,(v.Y-160)/Math.Max(460,box.Size.Y)));
+   k=Math.Max(.1f,k);
+   box.Scale=Vector2.One*k;
+   box.Position=new((v.X-width*k)/2+660*k,Math.Max(100,(v.Y-box.Size.Y*k)/2));
+  }
+  box.Resized+=Layout;ui.Resized+=Layout;box.TreeExiting+=()=>ui.Resized-=Layout;
   var buttons=new List<(int id,Button button)>();
   bool busy=false;int pending=-1;
   void redraw(){
@@ -53,7 +63,7 @@ public static class Recruit {
   }
   for(int j=egg.Dark?7:0;j<(egg.Dark?12:7);j++){
    int id=j;
-   var b=new Button{CustomMinimumSize=new(840,70),ClipText=true,Icon=egg.Defiant?VowArt.Tile("vows",id):Art.Tex("ally"+id),ExpandIcon=true,Alignment=HorizontalAlignment.Left};
+   var b=new Button{CustomMinimumSize=new(840,70),ClipText=true,Icon=egg.Defiant?VowArt.Tile("vows",id):Camp.PortraitIcon(id),ExpandIcon=true,Alignment=HorizontalAlignment.Left};
    b.AddThemeConstantOverride("icon_max_width",60);b.AddThemeFontSizeOverride("font_size",17);
    b.TooltipText=Flight.Hint(id)+(egg.Defiant?"\n"+VowArt.Help(id):"")+(id is 0 or 7?HawkText.T("\n退至后备后，常规追击和额外追击均不会发动。"):"");
    buttons.Add((id,b));col.AddChild(b);
@@ -80,7 +90,7 @@ public static class Recruit {
   toggle.Pressed+=()=>{
    if(!ui.IsOpen||busy)return;
    pending=-1;redraw();box.Visible=!box.Visible;box.MoveToFront();
-   if(box.Visible)stage.Inspect(buttons.FirstOrDefault(pair=>egg.Has(pair.id)).id,true);
+   if(box.Visible)Layout();if(box.Visible)stage.Inspect(buttons.FirstOrDefault(pair=>egg.Has(pair.id)).id,true);
   };
   ui.InventoryClosed+=()=>{pending=-1;box.Hide();toggle.Hide();};
  }

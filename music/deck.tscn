@@ -1,0 +1,387 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Shader" path="res://Griffith/music/vinyl.gdshader" id="1"]
+[ext_resource type="Shader" path="res://Griffith/music/sleeve.gdshader" id="2"]
+[ext_resource type="CompressedTexture2D" path="res://Griffith/select_face.ctex" id="3"]
+
+[sub_resource type="ShaderMaterial" id="Disc"]
+resource_local_to_scene = true
+shader = ExtResource("1")
+
+[sub_resource type="ShaderMaterial" id="Cover"]
+resource_local_to_scene = true
+shader = ExtResource("2")
+
+[sub_resource type="StyleBoxFlat" id="Key"]
+bg_color = Color(0.105, 0.133, 0.19, 1)
+border_color = Color(0.244, 0.286, 0.35, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Lit"]
+bg_color = Color(0.185, 0.224, 0.292, 1)
+border_color = Color(0.84, 0.715, 0.475, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="On"]
+bg_color = Color(0.26, 0.165, 0.12, 1)
+border_color = Color(0.89, 0.72, 0.46, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Play"]
+bg_color = Color(0.81, 0.66, 0.395, 1)
+border_color = Color(0.975, 0.84, 0.64, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[node name="Deck" type="Control"]
+mouse_filter = 2
+
+[node name="Handle" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 60.0
+offset_bottom = 60.0
+material = SubResource("Disc")
+mouse_default_cursor_shape = 2
+texture = ExtResource("3")
+expand_mode = 1
+
+[node name="Box" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = -356.0
+offset_top = 64.0
+offset_right = 60.0
+offset_bottom = 464.0
+material = SubResource("Cover")
+mouse_filter = 0
+
+[node name="Header" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 19.0
+offset_top = 9.0
+offset_right = 205.0
+offset_bottom = 43.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.914,0.762,0.49, 1)
+theme_override_font_sizes/font_size = 19
+text = "白鹰音乐盒"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Number" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 218.0
+offset_top = 9.0
+offset_right = 353.0
+offset_bottom = 43.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68,0.73,0.812, 1)
+theme_override_font_sizes/font_size = 13
+text = "SIDE   A    /    01"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Close" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 10.0
+offset_right = 398.0
+offset_bottom = 40.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "×"
+
+[node name="Record" type="TextureRect" parent="Box"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 60.0
+offset_right = 118.0
+offset_bottom = 166.0
+mouse_filter = 2
+material = SubResource("Disc")
+texture = ExtResource("3")
+expand_mode = 1
+
+[node name="Song" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 66.0
+offset_right = 399.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.97,0.961,0.91, 1)
+theme_override_font_sizes/font_size = 21
+text = "Pathfinder"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Artist" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 97.0
+offset_right = 399.0
+offset_bottom = 121.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.914,0.762,0.49, 1)
+theme_override_font_sizes/font_size = 14
+text = "Scott Buckley    /    CC BY 4.0"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Time" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 124.0
+offset_right = 399.0
+offset_bottom = 148.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68,0.73,0.812, 1)
+theme_override_font_sizes/font_size = 15
+text = "0:00   /   3:24"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Seek" type="HSlider" parent="Box"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 171.0
+offset_right = 396.0
+offset_bottom = 190.0
+step = 0.1
+value = 0.0
+
+[node name="Prev" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 202.0
+offset_right = 83.0
+offset_bottom = 242.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "◀"
+
+[node name="Play" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 91.0
+offset_top = 202.0
+offset_right = 238.0
+offset_bottom = 242.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.05,0.062,0.12,1)
+theme_override_styles/normal = SubResource("Play")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "播放"
+
+[node name="Next" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 246.0
+offset_top = 202.0
+offset_right = 309.0
+offset_bottom = 242.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "▶"
+
+[node name="Stop" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 317.0
+offset_top = 202.0
+offset_right = 396.0
+offset_bottom = 242.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "停止"
+
+[node name="Playlist" type="OptionButton" parent="Box"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 254.0
+offset_right = 396.0
+offset_bottom = 288.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Mode" type="OptionButton" parent="Box"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 296.0
+offset_right = 203.0
+offset_bottom = 330.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Sound" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 211.0
+offset_top = 296.0
+offset_right = 237.0
+offset_bottom = 329.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.914,0.762,0.49, 1)
+theme_override_font_sizes/font_size = 19
+text = "♪"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Volume" type="HSlider" parent="Box"]
+layout_mode = 0
+offset_left = 244.0
+offset_top = 302.0
+offset_right = 396.0
+offset_bottom = 324.0
+value = 65.0
+
+[node name="Folder" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 350.0
+offset_right = 198.0
+offset_bottom = 384.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "打开音乐目录"
+
+[node name="Scan" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 206.0
+offset_top = 350.0
+offset_right = 321.0
+offset_bottom = 384.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "重新扫描"
+
+[node name="Lrc" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 329.0
+offset_top = 350.0
+offset_right = 396.0
+offset_bottom = 384.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.934,0.922,0.889,1)
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/pressed = SubResource("On")
+clip_text = true
+text = "LRC"
+
+[node name="Caption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 700.0
+offset_bottom = 44.0
+visible = false
+mouse_filter = 2
+theme_override_colors/font_color = Color(1,0.91,0.741,1)
+theme_override_colors/font_outline_color = Color(0.03,0.042,0.07,0.91)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 23
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

@@ -67,8 +67,8 @@ public class Griffith : CustomCharacterModel, ISceneConversions {
  public override IReadOnlyList<RelicModel> StartingRelics=>[ModelDb.Relic<CrimsonEgg>()];
  void ISceneConversions.RegisterSceneConversions(){}
  public override NCreatureVisuals CreateCustomVisuals()=>Art.Actor(0);
- public override string CustomCharacterSelectIconPath=>Art.Path("icon");
- public override string CustomCharacterSelectLockedIconPath=>Art.Path("icon");
+ public override string CustomCharacterSelectIconPath=>Art.Path("select_face");
+ public override string CustomCharacterSelectLockedIconPath=>Art.Path("select_face");
  public override string CustomIconTexturePath=>Art.Path("icon");
  public override string CustomIconOutlineTexturePath=>Art.Path("icon");
  public override string CustomMapMarkerPath=>Art.Path("icon");

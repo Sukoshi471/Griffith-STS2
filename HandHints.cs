@@ -3,12 +3,20 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Combat;
 namespace WhiteHawk;
 
-[HarmonyPatch(typeof(NCharacterSelectScreenBg),"OnWindowChange")]
+[HarmonyPatch(typeof(NCharacterSelectScreenBg))]
 public static class DreamBackdrop {
- static void Postfix(NCharacterSelectScreenBg __instance){
+ [HarmonyPostfix,HarmonyPatch("OnWindowChange")]
+ static void FitWindow(NCharacterSelectScreenBg __instance){
   if(__instance.Name!="WhiteHawk"||!__instance.HasNode("Castle"))return;
   __instance.Scale=Vector2.One;
   __instance.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+ }
+ [HarmonyPostfix,HarmonyPatch("_Ready")]
+ static void Ready(NCharacterSelectScreenBg __instance){
+  if(__instance.Name!="WhiteHawk"||!__instance.HasNode("Castle"))return;
+  FitWindow(__instance);
+  var host=__instance;
+  Callable.From(()=>CrimsonEgg.HawkPlayer.Mount(host,null)).CallDeferred();
  }
 }
 

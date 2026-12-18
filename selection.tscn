@@ -1,7 +1,21 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="CompressedTexture2D" path="res://Griffith/sky.ctex" id="1"]
 [ext_resource type="Script" path="res://src/Core/Nodes/Screens/CharacterSelect/NCharacterSelectScreenBg.cs" id="3"]
+
+[ext_resource type="Shader" path="res://Griffith/dream.gdshader" id="4"]
+
+[ext_resource type="CompressedTexture2D" path="res://Griffith/return_rider.ctex" id="5"]
+
+[ext_resource type="CompressedTexture2D" path="res://Griffith/hawk_helm.ctex" id="6"]
+[ext_resource type="GradientTexture1D" path="res://Griffith/crowd.tres" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Triumph"]
+shader = ExtResource("4")
+shader_parameter/city = ExtResource("1")
+shader_parameter/rider = ExtResource("5")
+shader_parameter/helm = ExtResource("6")
+shader_parameter/crowd_contour = ExtResource("7")
 
 [node name="WhiteHawk" type="Control"]
 anchors_preset = 15
@@ -22,4 +36,5 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("1")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
+material = SubResource("Triumph")

@@ -233,18 +233,27 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./pippin-test.ps1
 . ./sonia-test.ps1
 . ./jukebox-test.ps1
+foreach($look in 0..2){
+ Assert-HawkTest ([WhiteHawk.Camp]::RestLook($false,$look) -eq (12,13,15)[$look]) 'camp leader route'
+ Assert-HawkTest ([WhiteHawk.Camp]::RestLook($true,$look) -eq 14) 'camp defiance'
+}
+foreach($sheet in 0..6){
+ $png=[WhiteHawk.Camp].Assembly.GetManifestResourceStream("hearth$sheet.png")
+ Assert-HawkTest ($null -ne $png -and $png.Length -gt 100000) "hearth asset $sheet"
+ $png.Dispose()
+}
 foreach($size in @('1280x720','1920x1080','3840x2160','3440x1440','1024x768','1280x800')){
  $w,$h=[int[]]($size.Split('x'))
- $k=[Math]::Min(1.0,[Math]::Min($w/1680,$h/1020))
+ $k=[WhiteHawk.CrimsonEgg]::OrderScale($w,$h)
  $pos=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,$null)
  foreach($bottom in @(0,($h*.13),($h*.205),($h*.265))){
   $y=[WhiteHawk.CrimsonEgg]::ClearRelics($pos.Y,$bottom,$k)
   Assert-HawkTest ($y -ge $bottom+11*$k -and ($bottom -gt $h*.13 -or $y -eq $pos.Y)) "relic clearance $size $bottom"
   Assert-HawkTest ([WhiteHawk.CrimsonEgg]::ClearRelics(0,$bottom,$k) -ge $bottom) 'drag clearance'
  }
- Assert-HawkTest ($pos.Y -gt $h*.18 -and $pos.Y+244*$k -lt $h*.44) "HUD default $size"
+ Assert-HawkTest ($pos.Y -gt $h*.73 -and $pos.Y+82*$k -lt $h*.83 -and $pos.X -gt $w*.1) "HUD default $size"
  $pos=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,[Godot.Vector2]::new(2,2))
- Assert-HawkTest ($pos.X+424*$k -le $w -and $pos.Y+244*$k -lt $h+1) "HUD bounds $size"
+ Assert-HawkTest ($pos.X+424*$k -le $w -and $pos.Y+82*$k -lt $h+1) "HUD bounds $size"
 }
 Write-Host 'PASS 6 HUD layouts, 24 relic clearances and drag limits'
 

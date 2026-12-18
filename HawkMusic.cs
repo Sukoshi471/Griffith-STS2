@@ -6,12 +6,49 @@ using MegaCrit.Sts2.Core.TestSupport;
 using static WhiteHawk.HawkText;
 namespace WhiteHawk;
 
-// The directory is local to the active Steam account. Audio never enters the public PCK.
+// Only the explicit score manifest is packed. Account music stays private.
 public static class HawkPlaylist {
+ public const string Root="res://Griffith/music/";
+ public record Track(string Path,string Title,string Artist,string Tint,string[] Scenes,string Source);
+ public static Track[] Included(string list){
+  var result=new List<Track>();
+  foreach(var row in list.Split('\n',StringSplitOptions.RemoveEmptyEntries)){
+   var parts=row.Trim().Split('|');
+   if(parts.Length!=6||parts[0].IndexOfAny(['/', '\\', ':'])>=0||!Supported("Music/"+parts[0]))continue;
+   result.Add(new(Root+parts[0],parts[1],parts[2],parts[3],parts[4].Split(','),parts[5]));
+  }
+  return result.ToArray();
+ }
+ public static (double at,string text)[] Lyrics(string raw){
+  var lines=new List<(double at,string text)>();
+  if(string.IsNullOrWhiteSpace(raw))return [];
+  foreach(string row in raw.Split('\n')){
+   var tags=System.Text.RegularExpressions.Regex.Matches(row,@"\[(\d{1,3}):([0-5]\d)(?:[.:](\d{1,3}))?\]");
+   if(tags.Count==0)continue;
+   var last=tags[tags.Count-1];
+   foreach(System.Text.RegularExpressions.Match m in tags){
+    var digits=m.Groups[3].Value.PadRight(3,'0');
+    if(int.TryParse(m.Groups[1].Value,out int min)&&int.TryParse(m.Groups[2].Value,out int sec)&&int.TryParse(digits,out int ms))
+     lines.Add((min*60+sec+ms/1000d,row[(last.Index+last.Length)..].Trim()));
+   }
+  }
+  return lines.OrderBy(l=>l.at).ToArray();
+ }
  public static bool Supported(string p)=>p!=null&&p.StartsWith("Music/",StringComparison.Ordinal)
   &&!p.Contains("..")&&!p.Contains('\\')&&!p.Contains(':')&&p.Split('/').All(k=>k.Length>0)
   &&(p.EndsWith(".mp3",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".ogg",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".wav",StringComparison.OrdinalIgnoreCase));
  public static string Title(string p)=>p[(p.LastIndexOf('/')+1)..p.LastIndexOf('.')];
+ // Match the song title, including Bandcamp's numbered file names. Avoid
+ // picking "Maria", "Aria (Karaoke)" or an unrelated movement by accident.
+ public static int AriaTrack(string[] paths){
+  for(int i=0;i<paths.Length;i++){
+   if(!Supported(paths[i]))continue;
+   string title=Title(paths[i]).Trim();
+   if(title.Equals("Aria",StringComparison.OrdinalIgnoreCase))return i;
+  }
+  return Array.FindIndex(paths,p=>Supported(p)&&System.Text.RegularExpressions.Regex.IsMatch(
+   Title(p),@"(?:^|[\s._–—-]|\d)aria\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.CultureInvariant));
+ }
  public static int Step(int at,int n,int d)=>n==0?-1:at<0?(d<0?n-1:0):(at+d+n)%n;
  public static string Scene(bool eclipse,bool final,bool zodd,bool boss,bool camp,bool light,bool dark)=>eclipse?"Eclipse":final?"GodHand":zodd?"Zodd":boss?"Boss":camp?"Camp":light?"Falcon":dark?"Femto":"Hawk";
  static readonly Dictionary<string,string[]> hints=new(){
@@ -24,10 +61,14 @@ public static class HawkPlaylist {
   int i=Array.FindIndex(files,p=>p.StartsWith("Music/"+scene+"/",StringComparison.OrdinalIgnoreCase));
   if(i>=0)return i;
   if(hints.TryGetValue(scene,out var names))foreach(var name in names){
-   i=Array.FindIndex(files,p=>string.Concat(Title(p).Where(char.IsLetterOrDigit)).Contains(name,StringComparison.OrdinalIgnoreCase));
+   i=name=="aria"?AriaTrack(files):Array.FindIndex(files,p=>string.Concat(Title(p).Where(char.IsLetterOrDigit)).Contains(name,StringComparison.OrdinalIgnoreCase));
    if(i>=0)return i;
   }
   return -1;
+ }
+ public static int Resolve(Track[] tracks,string scene){
+  int local=Match(tracks.Select(t=>t.Path).TakeWhile(Supported).ToArray(),scene);
+  return local>=0?local:Array.FindIndex(tracks,t=>t.Scenes.Contains(scene));
  }
 }
 [HarmonyPatch(typeof(NRunMusicController),nameof(NRunMusicController.SetRunState))]
@@ -38,7 +79,7 @@ public static class HawkMusicMount {
   Callable.From(()=>{
    try{
     if(!GodotObject.IsInstanceValid(host)||!host.IsInsideTree()||host.HasNode("WhiteHawkMusic"))return;
-    new CrimsonEgg.HawkPlayer(state).Attach(host);
+    CrimsonEgg.HawkPlayer.Mount(host,state);
    }catch(Exception ex){GD.PushWarning("[Griffith] music "+ex.Message);}
   }).CallDeferred();
  }
@@ -47,20 +88,35 @@ public partial class CrimsonEgg {
  internal sealed class HawkPlayer(IRunState run) {
   readonly CanvasLayer layer=new(){Name="WhiteHawkMusic",Layer=3};
   readonly AudioStreamPlayer voice=new(){Name="WhiteHawkPlayer",MaxPolyphony=1};
-  readonly Panel box=new(){Visible=false,Size=new(372,278)};
-  readonly Control dock=new(){MouseFilter=Control.MouseFilterEnum.Ignore};
+  const string Root=HawkPlaylist.Root;
+  readonly Control dock=GD.Load<PackedScene>(Root+"deck.tscn").Instantiate<Control>();
+  Control box,handle;
   ModStorage data;
   OptionButton tracks,mode;
-  Label info,time;
-  Button play;
+  Label info,time,artist,caption,number;
+  Button play,lrc;
   HSlider seek,volume;
-  bool loaded,loading;
-  string[] files=[];
-  string current="",scene="";
-  float gain=.65f,lastBgm=-1;
-  bool muted,closed,drag,enabled;
+  ShaderMaterial record,sleeve;
+  HawkPlaylist.Track[] library=[];
+  (double at,string text)[] lyrics=[];
   int generation;
+  string current="",scene="";
+  float gain=.65f,lastBgm=-1,phase;
+  bool muted,closed,drag,enabled,loaded,loading,showLyrics=true;
+  Vector2 anchor=new(.98f,.165f);
+  Color tint=new("dfb976"),target=new("dfb976");
+  TNode Get<TNode>(string name) where TNode:Node=>box.GetNode<TNode>(name);
+  static bool Exists(Node node)=>GodotObject.IsInstanceValid(node)&&node.IsInsideTree();
+  public static void Mount(Node host,IRunState run){
+   if(!Exists(host)||host.HasNode("WhiteHawkMusic"))return;
+   try{new HawkPlayer(run).Attach(host);}
+   catch(Exception ex){
+    host.GetNodeOrNull<Node>("WhiteHawkMusic")?.QueueFree();
+    GD.PushWarning("[Griffith] player "+ex);
+   }
+  }
   string Scene(){
+   if(run==null)return "Hawk";
    var r=run.CurrentRoom;
    var enemy=(r as CombatRoom)?.Encounter;
    var egg=run.Players[0].Relics.OfType<CrimsonEgg>().FirstOrDefault();
@@ -79,43 +135,93 @@ public partial class CrimsonEgg {
    }else if(muted){audio.SetBgmVol(bgm);muted=false;}
   }
   void Stop(){
-   generation++;loading=false;enabled=false;current="";scene="";
+   ++generation;loading=false;enabled=false;current=scene="";
    voice.Stop();voice.StreamPaused=false;voice.Stream=null;Mix(false);
-   play.Text=T("播放");time.Text="";seek.Value=0;info.Text=files.Length>0?T("本地曲目")+"  ·  "+files.Length:T("将 MP3、OGG 或 WAV 放入 Music 文件夹，然后重新扫描。");
+   play.Text=T("播放");seek.Value=0;lyrics=[];caption.Hide();
+   Display(tracks.Selected);
+  }
+  void Display(int i){
+   time.Text="0:00   /   —";
+   if(i<0||i>=library.Length){info.Text=T("无法访问音乐目录");artist.Text="";return;}
+   var item=library[i];
+   target=new Color(item.Tint);
+   number.Text=$"NO.   {i+1:00}    /    {library.Length:00}";
+   info.Text=item.Title;info.TooltipText=item.Title;
+   artist.Text=item.Artist;artist.TooltipText=item.Path;
+   if(item.Source!=""){
+    artist.Text+="   ·   CC BY 4.0";
+    artist.TooltipText=item.Title+" — "+item.Artist+"\nhttps://www.scottbuckley.com.au/library/"+item.Source+"/\nhttps://creativecommons.org/licenses/by/4.0/";
+   }
   }
   void SaveOptions(){
-   if(!loaded||closed)return;
-   try{data.WriteText("music-settings.txt",$"{mode.Selected}|{(int)volume.Value}");}
+   if(!loaded||closed||data==null)return;
+   try{data.WriteText("music-settings.txt",$"{mode.Selected}|{(int)volume.Value}|{(int)(anchor.X*10000)}|{(int)(anchor.Y*10000)}|{(showLyrics?1:0)}");}
    catch(Exception ex){GD.PushWarning("[Griffith] music settings "+ex.Message);}
   }
+  void Preferences(){
+   try{
+    data=ModStorage.For("Griffith");
+    var opts=data?.ReadText("music-settings.txt")?.Split('|');
+    if(opts?.Length>=2&&int.TryParse(opts[0],out int m)&&int.TryParse(opts[1],out int v)){
+     mode.Select(Math.Clamp(m,0,3));volume.Value=Math.Clamp(v,0,100);
+    }
+    if(opts?.Length>=5&&int.TryParse(opts[2],out int x)&&int.TryParse(opts[3],out int y)){
+     anchor=new(Math.Clamp(x/10000f,0,1),Math.Clamp(y/10000f,0,1));
+     showLyrics=opts[4]!="0";
+    }
+   }catch(Exception ex){GD.PushWarning("[Griffith] music preferences "+ex.Message);}
+   loaded=true;
+   gain=(float)volume.Value/100;
+   lrc.ButtonPressed=showLyrics;
+  }
+  void Pick(int i){
+   if(mode.Selected==3){mode.Select(0);SaveOptions();}
+   Start(i);
+  }
   void Scan(){
+   var list=new List<HawkPlaylist.Track>();
    try{
     data??=ModStorage.For("Griffith");
-    if(!data.FolderExists("Music")&&!data.CreateFolder("Music"))throw new InvalidOperationException();
-    if(!loaded){
-     try{
-      var opts=data.ReadText("music-settings.txt")?.Split('|');
-      if(opts?.Length==2&&int.TryParse(opts[0],out int m)&&int.TryParse(opts[1],out int v)){
-       mode.Select(Math.Clamp(m,0,3));volume.Value=Math.Clamp(v,0,100);
-      }
-     }catch(Exception){}
-     loaded=true;
+    if(data.FolderExists("Music")||data.CreateFolder("Music")){
+     foreach(var path in data.List("Music").Where(HawkPlaylist.Supported).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase))
+      list.Add(new(path,HawkPlaylist.Title(path),T("本地曲目"),"abbded",[],""));
     }
-    files=data.List("Music").Where(HawkPlaylist.Supported).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase).ToArray();
-    tracks.Clear();foreach(var f in files)tracks.AddItem(HawkPlaylist.Title(f));
-    int i=Array.IndexOf(files,current);
-    if(i>=0)tracks.Select(i);else if(enabled&&mode.Selected==3&&files.Length>0)Follow();else Stop();
-    tracks.Disabled=play.Disabled=files.Length==0;
-    if(files.Length>0)info.Text=T("本地曲目")+"  ·  "+files.Length;
-   }catch(Exception){Stop();info.Text=T("无法访问音乐目录");}
+   }catch(Exception ex){GD.PushWarning("[Griffith] local music "+ex.Message);}
+   list.AddRange(HawkPlaylist.Included(Godot.FileAccess.GetFileAsString(Root+"playlist.txt")));
+   library=list.ToArray();
+   tracks.Clear();
+   for(int n=0;n<library.Length;n++)tracks.AddItem($"{n+1:00}    {library[n].Title}");
+   tracks.Disabled=play.Disabled=library.Length==0;
+   int i=Array.FindIndex(library,t=>t.Path==current);
+   bool resume=enabled&&mode.Selected==3;
+   if(i>=0&&!loading){tracks.Select(i);Display(i);}
+   else{
+    int aria=HawkPlaylist.AriaTrack(library.Select(t=>t.Path).ToArray());
+    if(library.Length>0)tracks.Select(Math.Max(0,aria));
+    Stop();
+   }
+   if(resume)Follow();
   }
   async void Start(int i){
-   if(closed||i<0||i>=files.Length)return;
-   int token=++generation;loading=true;
-   string path=files[i];tracks.Select(i);enabled=true;info.Text=T("读取中…");
+   if(closed||i<0||i>=library.Length)return;
+   int token=++generation;loading=true;enabled=true;
+   voice.Stop();voice.Stream=null;current="";
+   var item=library[i];tracks.Select(i);Display(i);
+   play.Text=T("停止");info.Text=T("读取中…");caption.Hide();
    try{
-    byte[] bytes=await Task.Run(()=>data.ReadBytes(path));
+    var path=item.Path;
+    var result=await Task.Run(()=>{
+     bool local=HawkPlaylist.Supported(path);
+     byte[] raw=local?data.ReadBytes(path):Godot.FileAccess.GetFileAsBytes(path);
+     string text=null;
+     if(local){
+      string sidecar=path[..path.LastIndexOf('.')]+".lrc";
+      try{if(data.Exists(sidecar))text=data.ReadText(sidecar);}catch(Exception){/* optional */}
+     }
+     return (raw,lines:HawkPlaylist.Lyrics(text));
+    });
     if(closed||token!=generation)return;
+    var bytes=result.raw;
     if(bytes==null||bytes.Length<16)throw new InvalidOperationException();
     AudioStream stream=path.ToLowerInvariant() switch {
      var p when p.EndsWith(".mp3")=>AudioStreamMP3.LoadFromBuffer(bytes),
@@ -125,21 +231,24 @@ public partial class CrimsonEgg {
     if(stream==null||stream.GetLength()<=0)throw new InvalidOperationException();
     if(stream is AudioStreamWav wav)wav.LoopMode=AudioStreamWav.LoopModeEnum.Disabled;
     voice.Stop();voice.Stream=stream;voice.StreamPaused=false;
-    current=path;seek.MaxValue=stream.GetLength();seek.Value=0;
-    loading=false;Mix(true);voice.Play();play.Text=T("暂停");info.Text=HawkPlaylist.Title(path);info.TooltipText=path;
-   }catch(Exception){if(!closed&&token==generation){Stop();info.Text=T("无法播放，请检查音频文件。");}}
+    lyrics=result.lines;current=path;seek.MaxValue=stream.GetLength();seek.Value=0;
+    loading=false;Mix(true);voice.Play();play.Text=T("暂停");info.Text=item.Title;
+   }catch(Exception ex){
+    if(!closed&&token==generation){Stop();info.Text=T("无法播放，请检查音频文件。");GD.PushWarning("[Griffith] music "+ex.Message);}
+   }
   }
   void Change(int step){
-   if(files.Length==0)return;
+   if(library.Length==0)return;
    if(mode.Selected==3){mode.Select(0);SaveOptions();}
-   int i=HawkPlaylist.Step(tracks.Selected,files.Length,step);
-   if(mode.Selected==2&&files.Length>1)i=HawkPlaylist.Step(tracks.Selected,files.Length,Random.Shared.Next(1,files.Length));
+   int i=HawkPlaylist.Step(tracks.Selected,library.Length,step);
+   if(mode.Selected==2&&library.Length>1)i=HawkPlaylist.Step(tracks.Selected,library.Length,Random.Shared.Next(1,library.Length));
    Start(i);
   }
   void Follow(){
-   scene=Scene();int i=HawkPlaylist.Match(files,scene);
+   if(library.Length==0)return;
+   scene=Scene();int i=HawkPlaylist.Resolve(library,scene);
    if(i<0){Stop();enabled=true;scene=Scene();info.Text=T("该场景没有匹配曲目。");play.Text=T("停止");return;}
-   if(current!=files[i]||!voice.Playing)Start(i);
+   if(current!=library[i].Path||!voice.Playing)Start(i);
   }
   void Toggle(){
    if(loading){Stop();return;}
@@ -153,64 +262,104 @@ public partial class CrimsonEgg {
    }
   }
   static string Stamp(double s)=>$"{(int)s/60}:{(int)s%60:00}";
-  void Tick(){
+  void Tick(Node host){
    if(closed)return;
+   if(host is CanvasItem backdrop&&!backdrop.IsVisibleInTree()){
+    if(layer.Visible){layer.Hide();box.Hide();Stop();}
+    return;
+   }
+   if(!layer.Visible)layer.Show();
    if(enabled&&mode.Selected==3&&scene!=Scene())Follow();
    if(voice.Stream!=null&&enabled)Mix(true);
-   if(box.Visible)info.TooltipText=info.Text;
-   if(!box.Visible||voice.Stream==null)return;
+   bool awake=enabled&&!loading&&voice.Playing;
+   if(awake)phase=(phase+.027f)%Mathf.Tau;
+   if(awake)record.SetShaderParameter("phase",phase);
+   if(!tint.IsEqualApprox(target)){
+    tint=tint.Lerp(target,.12f);
+    if(Math.Abs(tint.R-target.R)+Math.Abs(tint.G-target.G)+Math.Abs(tint.B-target.B)<.002f)tint=target;
+    record.SetShaderParameter("tint",tint);sleeve.SetShaderParameter("tint",tint);
+    artist.Modulate=tint;Get<Label>("Header").Modulate=tint;
+   }
+   if(voice.Stream==null||loading)return;
    var pos=voice.GetPlaybackPosition();
+   if(showLyrics&&lyrics.Length>0&&awake){
+    int i=Array.FindLastIndex(lyrics,line=>line.at<=pos);
+    caption.Text=i>=0?lyrics[i].text:"";caption.Visible=caption.Text.Length!=0;
+   }else caption.Hide();
+   if(!box.Visible)return;
    if(!drag)seek.Value=pos;
-   time.Text=Stamp(seek.Value)+" / "+Stamp(seek.MaxValue);
+   time.Text=Stamp(seek.Value)+"   /   "+Stamp(seek.MaxValue);
   }
-  public void Attach(Node host){
-   host.AddChild(layer);layer.AddChild(dock);dock.AddChild(box);layer.AddChild(voice);
-   layer.TreeExiting+=()=>{closed=true;generation++;Mix(false);};
-   box.AddThemeStyleboxOverride("panel",Ink("101319fb","a7844f"));
-   void Place(){
-    var v=layer.GetViewport().GetVisibleRect().Size;
-    float k=Math.Clamp(Math.Min(v.X/1600,v.Y/900),.55f,1.15f);
-    dock.Position=new(v.X-392*k,Math.Min(.18f*v.Y,v.Y-340*k));dock.Scale=new(k,k);
-   }
-   layer.GetViewport().SizeChanged+=Place;
-   layer.TreeExiting+=()=>layer.GetViewport().SizeChanged-=Place;Place();
-   Button Btn(string caption,int x,int y,int w,Action action){
-    var b=new Button{Text=caption,TooltipText=caption,ClipText=true,Position=new(x,y),Size=new(w,34),FocusMode=Control.FocusModeEnum.None};
-    Gild(b,15);box.AddChild(b);b.Pressed+=action;return b;
-   }
-   var toggle=new Button{Text="♫",TooltipText=T("白鹰音乐盒"),Position=new(330,0),Size=new(42,37),FocusMode=Control.FocusModeEnum.None};
-   Gild(toggle,24);dock.AddChild(toggle);
-   box.Position=new(0,42);
-   toggle.Pressed+=()=>{box.Visible=!box.Visible;if(box.Visible&&data==null)Scan();};
-   var title=Line(box,new(15,9),new(290,32),20);title.Text=T("白鹰音乐盒");title.Modulate=new Color("f5d79b");
-   Btn("×",322,9,36,()=>box.Hide()).TooltipText=T("关闭音乐盒");
-   info=Line(box,new(15,45),new(342,25),14);
-   info.MouseFilter=Control.MouseFilterEnum.Pass;
-   OptionButton Select(int x,int y,int w){
-    var pick=new OptionButton{Position=new(x,y),Size=new(w,34),ClipText=true,FitToLongestItem=false};
-    Gild(pick,15);box.AddChild(pick);return pick;
-   }
-   tracks=Select(14,75,342);
-   tracks.ItemSelected+=i=>{if(mode.Selected==3){mode.Select(0);SaveOptions();}Start((int)i);};
-   seek=new HSlider{Position=new(16,118),Size=new(218,20),Step=.1};
-   box.AddChild(seek);seek.DragStarted+=()=>drag=true;
-   seek.DragEnded+=changed=>{drag=false;if(changed&&voice.Stream!=null)voice.Seek((float)seek.Value);};
-   time=Line(box,new(241,114),new(120,24),14);
-   Btn("◀",14,145,40,()=>Change(-1)).TooltipText=T("上一首");
-   play=Btn(T("播放"),60,145,128,Toggle);
-   Btn("▶",194,145,40,()=>Change(1)).TooltipText=T("下一首");
-   Btn(T("停止"),240,145,116,Stop);
-   mode=Select(14,186,174);
+  Vector2 Area()=>layer.GetViewport().GetVisibleRect().Size;
+  Vector2 Span()=>(Area()-handle.Size*dock.Scale).Max(Vector2.One);
+  void Place(){
+   Vector2 v=Area();
+   float k=Math.Min(1.15f,Math.Min(Math.Min(v.X/1320,v.Y/780),Math.Min(v.X/424,v.Y/480)));
+   dock.Scale=Vector2.One*k;
+   dock.Position=Span()*anchor;
+   Vector2 corner=new(dock.Position.X+60*k-box.Size.X*k,dock.Position.Y+65*k);
+   if(corner.Y+box.Size.Y*k>v.Y)corner.Y=dock.Position.Y-(box.Size.Y+5)*k;
+   if(corner.Y<0)corner.X=dock.Position.X<v.X/2?dock.Position.X+64*k:dock.Position.X-(box.Size.X+4)*k;
+   box.Position=(corner.Clamp(Vector2.One*4,v-box.Size*k-Vector2.One*4)-dock.Position)/k;
+   caption.Position=(new Vector2(v.X*.5f,v.Y*.122f)-dock.Position)/k-new Vector2(350,22);
+  }
+  void Attach(Node host){
+   host.AddChild(layer);layer.AddChild(dock);layer.AddChild(voice);
+   layer.TreeEntered+=()=>closed=false;
+   layer.TreeExiting+=()=>{closed=true;Stop();};
+   handle=dock.GetNode<Control>("Handle");box=dock.GetNode<Control>("Box");box.Hide();
+   caption=dock.GetNode<Label>("Caption");
+   record=(ShaderMaterial)handle.Material;sleeve=(ShaderMaterial)box.Material;
+   info=Get<Label>("Song");time=Get<Label>("Time");number=Get<Label>("Number");artist=Get<Label>("Artist");
+   artist.RemoveThemeColorOverride("font_color");artist.Modulate=tint;
+   info.MouseFilter=artist.MouseFilter=Control.MouseFilterEnum.Pass;
+   var header=Get<Label>("Header");header.Text=T("白鹰音乐盒");header.RemoveThemeColorOverride("font_color");header.Modulate=tint;
+   handle.TooltipText=header.Text;
+   tracks=Get<OptionButton>("Playlist");mode=Get<OptionButton>("Mode");
    foreach(var name in new[]{"顺序循环","单曲循环","随机播放","跟随场景"})mode.AddItem(T(name));
-   mode.ItemSelected+=i=>{SaveOptions();if(i==3&&files.Length>0)Follow();else if(voice.Stream==null)Stop();};
-   Line(box,new(197,190),new(28,24),16).Text="♪";
-   volume=new HSlider{Position=new(222,193),Size=new(132,22),MinValue=0,MaxValue=100,Value=65,TooltipText=T("音乐盒音量")};
-   box.AddChild(volume);volume.ValueChanged+=v=>gain=(float)v/100;volume.DragEnded+=_=>SaveOptions();
-   Btn(T("打开音乐目录"),14,230,129,()=>{try{data?.ShowFolder();}catch(Exception){info.Text=T("无法访问音乐目录");}});
-   Btn(T("重新扫描"),149,230,96,Scan);
-   Btn(T("原声专辑"),251,230,105,()=>ModHelper.OpenLink("https://susumuhirasawa.com/discography/item-45/"));
+   mode.ItemSelected+=i=>{SaveOptions();if(i==3)Follow();else if(voice.Stream==null)Stop();};
+   tracks.ItemSelected+=i=>Pick((int)i);
+   Button Bind(string name,string label,Action press,bool icon=false){
+    var b=Get<Button>(name);b.TooltipText=T(label);if(!icon)b.Text=b.TooltipText;
+    b.Pressed+=press;return b;
+   }
+   Bind("Close","关闭音乐盒",()=>box.Hide(),true);
+   Bind("Prev","上一首",()=>Change(-1),true);
+   Bind("Next","下一首",()=>Change(1),true);
+   play=Bind("Play","播放",Toggle);play.TooltipText="";
+   Bind("Stop","停止",Stop);
+   Bind("Folder","打开音乐目录",()=>{try{data?.ShowFolder();}catch(Exception){info.Text=T("无法访问音乐目录");}});
+   Bind("Scan","重新扫描",Scan);
+   lrc=Get<Button>("Lrc");lrc.ToggleMode=true;lrc.TooltipText="Music / *.lrc";
+   lrc.Toggled+=v=>{showLyrics=v;if(!v)caption.Hide();SaveOptions();};
+   seek=Get<HSlider>("Seek");seek.DragStarted+=()=>drag=true;
+   seek.DragEnded+=changed=>{drag=false;if(changed&&voice.Stream!=null)voice.Seek((float)seek.Value);};
+   volume=Get<HSlider>("Volume");volume.TooltipText=T("音乐盒音量");
+   volume.ValueChanged+=v=>gain=(float)v/100;volume.DragEnded+=_=>SaveOptions();
+   Preferences();Place();
+   var vp=layer.GetViewport();vp.SizeChanged+=Place;
+   layer.TreeExiting+=()=>{if(GodotObject.IsInstanceValid(vp))vp.SizeChanged-=Place;};
+   layer.TreeEntered+=()=>{if(GodotObject.IsInstanceValid(vp)){vp.SizeChanged+=Place;Place();}};
+   bool held=false,moved=false;
+   Vector2 from=default,start=default;
+   handle.GuiInput+=ev=>{
+    if(ev is InputEventMouseButton {ButtonIndex:MouseButton.Left} b){
+     if(b.Pressed){held=true;moved=false;from=vp.GetMousePosition();start=dock.Position;}
+     else if(held){
+      held=false;
+      if(moved)SaveOptions();
+      else{if(library.Length==0)Scan();box.Visible=!box.Visible;Place();}
+     }
+     handle.AcceptEvent();
+    }else if(ev is InputEventMouseMotion&&held){
+     var d=vp.GetMousePosition()-from;
+     if(!moved&&d.Length()<5)return;
+     moved=true;anchor=((start+d)/Span()).Clamp(Vector2.Zero,Vector2.One);Place();
+     handle.AcceptEvent();
+    }
+   };
    voice.Finished+=()=>{if(!enabled||closed||loading)return;if(mode.Selected is 1 or 3)voice.Play();else Change(1);};
-   var timer=new Godot.Timer{WaitTime=.25,Autostart=true};timer.Timeout+=Tick;layer.AddChild(timer);
+   var timer=new Godot.Timer{WaitTime=1d/30,Autostart=true};timer.Timeout+=()=>Tick(host);layer.AddChild(timer);
   }
  }
 }

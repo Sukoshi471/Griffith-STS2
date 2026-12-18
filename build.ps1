@@ -22,12 +22,13 @@ $src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace Wh
 $opt=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary)
 $c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',[Microsoft.CodeAnalysis.SyntaxTree[]]$src,$refs,$opt)
 $stream=[IO.MemoryStream]::new()
-$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'femto.png','light.png','seated.png','mounted.png','rider-motion.png','talon.png','talon-guard.png','talon-eye.png'){
+$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'femto.png','light.png','seated.png','mounted.png','rider-motion.png','talon.png','talon-guard.png','talon-eye.png','hearth0.png','hearth1.png','hearth2.png','hearth3.png','hearth4.png','hearth5.png','hearth6.png'){
  $relative=switch($file){
   {$_ -in "femto.png","light.png","seated.png","mounted.png"} {"art/rebirth/$file"}
   'talon.png' {'art/motion/talon.png'}
   'talon-guard.png' {'Studio/guard.png'}
   'talon-eye.png' {'Studio/cinema.png'}
+  {$_ -like "hearth*.png"} {"art/hearth/$file"}
   default {"art/oath/$file"}
  }
  $path=Join-Path $PSScriptRoot $relative
