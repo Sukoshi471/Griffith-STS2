@@ -5,14 +5,18 @@ using MegaCrit.Sts2.Core.CardSelection;
 namespace WhiteHawk;
 [Pool(typeof(FalconRelics))]
 public class HawkFlag:CustomRelicModel{
- public override L Localization=>new RelicLoc(HawkText.T("鹰之团军旗"),HawkText.T("每场战斗首回合额外抽一张牌。"),HawkText.T("他们看到了你的旗帜。"));
+ const string HelpRules="每场战斗首回合额外抽一张牌。";
+ protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips=>base.ExtraHoverTips.Concat(RuleHelp.Tips("relics",Id.Entry,HelpRules));
+ public override L Localization=>RuleHelp.AddTo(new RelicLoc(HawkText.T("鹰之团军旗"),CardKeywords.Highlight(HawkText.T(HelpRules)),HawkText.T("他们看到了你的旗帜。")),HelpRules);
  public override string PackedIconPath=>Art.Path("flag");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Event;
 }
 [Pool(typeof(FalconRelics))]
 public class MoonSeal:CustomRelicModel{
- public override L Localization=>new RelicLoc(HawkText.T("月下誓约"),HawkText.T("每回合首次同伴行动后，获得1能量。"),HawkText.T("黎明之前还会再见。"));
+ const string HelpRules="每回合首次同伴行动后，获得1能量。";
+ protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips=>base.ExtraHoverTips.Concat(RuleHelp.Tips("relics",Id.Entry,HelpRules));
+ public override L Localization=>RuleHelp.AddTo(new RelicLoc(HawkText.T("月下誓约"),CardKeywords.Highlight(HawkText.T(HelpRules)),HawkText.T("黎明之前还会再见。")),HelpRules);
  public override string PackedIconPath=>Art.Path("moon");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Uncommon;
@@ -45,20 +49,22 @@ public abstract partial class FalconCard:CustomCardModel {
  protected override bool IsPlayable=>Key is not (26 or 27);
  public override bool GainsBlock=>effect=='B'||Key is 2 or 33;
  public override IEnumerable<CardKeyword> CanonicalKeywords=>exhaust?[CardKeyword.Exhaust]:[];
-  static string MusterHelp=>HawkText.T("将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。伏击默认按顺序免费发动，可触发同伴协同。点击伏击区切换手动，可单选或全部发动，回合结束失效。");
+ internal static string MusterHelp=>HawkText.T("将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。伏击默认按顺序免费发动，可触发同伴协同。点击伏击区切换手动，可单选或全部发动，回合结束失效。");
  string BodyText=>HawkText.T(rules).Replace("{HawkValue}","{"+ValueKey+"}");
  public override L Localization{
   get{
    L extra=new();
    if(Type==CardType.Attack)extra.Add(("mirror.title",HawkText.T("因果逆转")));
    if(Muster){extra.Add(("muster.title",HawkText.T("调兵")));extra.Add(("muster.description",MusterHelp));}
+   if(Key is 40 or 53){extra.Add(("supply.title",Label));extra.Add(("supply.description",HawkText.T("主动弃牌或将牌从抽牌堆直接移入弃牌堆（含调兵）均可触发。正常出牌、消耗和洗牌不算。")));}
+   if(Key is 5 or 22)extra.Add(("reset.title",HawkText.T("恢复协同")));
    if(HintCard)extra.Add(("link.title",Key==31?HawkText.T("鹰爪"):CrimsonEgg.Sword(Key)?HawkText.T("剑技连携"):HawkText.T("条件已满足")));
    if(Key is 0 or 1){
     string tag=Key==0?HawkText.T("打击"):HawkText.T("防御");
     extra.Add(("basic.title",HawkText.T("基础")+tag));
     extra.Add(("basic.description",HawkText.F($"视为「{tag}」，可享受对应的卡牌、遗物和事件效果。")));
    }
-   return new CardLoc(Label,Muster?BodyText.Replace(HawkText.T("调兵"),HawkText.T("[gold]调兵[/gold]")):BodyText,extra.ToArray());
+   return new CardLoc(Label,CardKeywords.Highlight(BodyText),RuleHelp.AddTo(extra,rules).ToArray());
   }
  }
  protected override IEnumerable<IHoverTip> ExtraHoverTips{
@@ -66,9 +72,15 @@ public abstract partial class FalconCard:CustomCardModel {
    foreach(var tip in base.ExtraHoverTips)yield return tip;
    if(Type==CardType.Attack&&HandEgg?.Mirrors==true)
     yield return new HoverTip(new LocString("cards",Id.Entry+".mirror.title"),HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"),null);
-   if(HintCard&&HandHint() is string hint)
+   if(Key is 5 or 22){
+    var egg=HandEgg;
+    yield return new HoverTip(new LocString("cards",Id.Entry+".reset.title"),CrimsonEgg.ResetRule+(egg==null?"":"\n"+egg.ResetPreview(Key==22)),null);
+   }
+   if(Key is not (5 or 22)&&HintCard&&HandHint() is string hint)
     yield return new HoverTip(new LocString("cards",Id.Entry+".link.title"),hint,null);
+   if(Key is 40 or 53)yield return new HoverTip(new LocString("cards",Id.Entry+".supply.title"),new LocString("cards",Id.Entry+".supply.description"),null);
    if(Key is 0 or 1)yield return new HoverTip(new LocString("cards",Id.Entry+".basic.title"),new LocString("cards",Id.Entry+".basic.description"),null);
+   foreach(var tip in RuleHelp.Tips("cards",Id.Entry,rules))yield return tip;
    if(Muster)yield return new HoverTip(new LocString("cards",Id.Entry+".muster.title"),new LocString("cards",Id.Entry+".muster.description"),null);
   }
  }
@@ -94,21 +106,34 @@ public abstract partial class FalconCard:CustomCardModel {
  protected override async Task OnPlay(PlayerChoiceContext ctx,CardPlay play){
   var egg=Owner.Relics.OfType<CrimsonEgg>().FirstOrDefault();
   int repeats=VariableCost?Repetitions(ResolveEnergyXValue(),egg?.Sorties??0,egg?.Burned??0):0;
-  if(!VariableCost||repeats>0||Key==10&&egg?.Active>0)
-   Motion.Hero(Owner.Creature,Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,VariableCost&&Type==CardType.Attack?repeats:AttackBeats(Key,egg?.VanguardActed==true,egg?.Sorties??0,egg?.TeamCount??0,Owner.Creature.CurrentHp*2<=Owner.Creature.MaxHp));
+  await Motion.FinishActor(Owner.Creature);
+  Motion.OrderAccepted(Owner.Creature,Key,this,play);
+  if(Key==76||Key==58&&repeats==0)Motion.HeavyOrder(Owner.Creature,Key);
+  if(VariableCost&&Motion.EmptyOrder(Key,repeats,egg?.Active??0))Motion.EmptyRelease(Owner.Creature,Key);
+  else if(Key!=31)
+   Motion.Hero(Owner.Creature,Motion.CommandPose(Key)?2:Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,Motion.CommandPose(Key)?1:VariableCost&&Type==CardType.Attack?repeats:AttackBeats(Key,egg?.VanguardActed==true,egg?.Sorties??0,egg?.TeamCount??0,Owner.Creature.CurrentHp*2<=Owner.Creature.MaxHp));
   int n=Amount;
+  if(Motion.IsScene(Key))await Motion.EmberPlay(Owner.Creature,Key);
   if(VariableCost){
    if(Key==10){
-    for(int i=0;i<repeats;i++)await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
-    if(egg?.Active>0)await CreatureCmd.GainBlock(Owner.Creature,3*egg.Active,ValueProp.Move,play,false);
+    for(int i=0;i<repeats;i++)await Motion.GuardBlock(Owner.Creature,play,Key,n,i,false);
+    if(egg?.Active>0)await Motion.GuardBlock(Owner.Creature,play,Key,3*egg.Active,repeats,true);
    }else if(repeats>0&&play.Target?.IsAlive==true){
-    await DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(repeats).WithNoAttackerAnim().Execute(ctx);
+    var multi=DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(repeats).WithNoAttackerAnim();
+    if(Key==58)await Motion.HeavyStrike(ctx,Owner.Creature,play.Target,Key,multi);
+    else if(Key==83)await Motion.BladeCommand(ctx,Owner.Creature,Key,multi,segments:repeats);
+    else await multi.Execute(ctx);
    }
    return;
   }
-  if(effect=='B')await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
-  if(effect=='A'&&play.Target!=null)await DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim().Execute(ctx);
-  if(effect=='M')await DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(Owner.Creature.CombatState).WithNoAttackerAnim().Execute(ctx);
+  if(effect=='B'){
+   if(Motion.IsGuard(Key))await Motion.GuardBlock(Owner.Creature,play,Key,n,0,false);
+   else if(Key==37)await Motion.ReadBladeGuard(Owner.Creature,play,n);
+   else await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
+  }
+  if(Key==14&&play.Target!=null)await Motion.HeavyStrike(ctx,Owner.Creature,play.Target,Key,DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim());
+  else if(effect=='A'&&play.Target!=null)await Motion.BladeCommand(ctx,Owner.Creature,Key,DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim());
+  if(effect=='M')await Motion.BladeCommand(ctx,Owner.Creature,Key,DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(Owner.Creature.CombatState).WithNoAttackerAnim());
   if(Owner.Creature.CombatState?.HittableEnemies.Any()!=true)return;
   if(effect=='D')await CardPileCmd.Draw(ctx,n,Owner,false);
   if(egg==null)return;
@@ -230,7 +255,7 @@ public sealed class MiuraCamp:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRelay:FalconCard {
  public override string Theme=>HawkText.T("过牌");
- public MiuraRelay():base(22,"白鹰旗下",1,CardRarity.Uncommon,2,1,'D',"抽{HawkValue}张牌。重置全队的首次协同。",exhaust:true){}
+ public MiuraRelay():base(22,"白鹰旗下",1,CardRarity.Uncommon,2,1,'D',"抽{HawkValue}张牌。恢复全队的常规协同次数。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraDestiny:FalconCard {
@@ -240,7 +265,7 @@ public sealed class MiuraDestiny:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSiege:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraSiege():base(24,"易帜",2,CardRarity.Rare,13,5,'A',"造成{HawkValue}点伤害。全队额外行动一次，抽{HawkBonus}张牌。",exhaust:true,bonus:2){}
+ public MiuraSiege():base(24,"鹰旗总攻",2,CardRarity.Rare,13,5,'A',"造成{HawkValue}点伤害。全队额外行动一次，抽{HawkBonus}张牌。",exhaust:true,bonus:2){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOath:FalconCard {
@@ -257,6 +282,8 @@ public sealed class MiuraNo:FalconCard {
  public override string Theme=>HawkText.T("协同");
  public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',"保留鹰之团，解锁全员誓约。下一战开局获得20格挡。每回合第三张手打牌让全队额外行动一次。"){}
 }
+
+
 
 
 

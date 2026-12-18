@@ -66,13 +66,13 @@ Add-Type -AssemblyName System.Drawing
 $atlas=[Drawing.Bitmap]::new((Resolve-Path art/motion/armor.png).Path)
 try{
  $r=[WhiteHawk.Frames]::Regions[112]
- $ratio=323/370
- $cross=[int]($r.Position.X+$r.Size.X*.5+142/$ratio)
+ $ratio=[WhiteHawk.Motion]::ArmorScale(.344,0)/370
+ $cross=[int]($r.Position.X+$r.Size.X*.5+163)
  $start=[int]$r.Position.Y
  $end=[int]($start+$r.Size.Y-1)
  $solid=@($start..$end|Where-Object {$atlas.GetPixel($cross,$_).A -gt 128})
  $mid=($end+1-($solid|Measure-Object -Average).Average)*$ratio
- Assert-Duel ($solid.Count -gt 15 -and [math]::Abs($mid-141) -le 2) "atlas contact $mid"
+ Assert-Duel ($solid.Count -gt 15 -and [math]::Abs($mid-162.5*$ratio) -le 2) "atlas contact $mid"
  "PASS armor 112 painted centerline $([math]::Round($mid,1))"
 }finally{$atlas.Dispose()}
 $tip=[WhiteHawk.LionRig]::Keys[18].Tip
@@ -125,3 +125,4 @@ foreach($form in 0,2){
  }
 }
 "PASS $checked melee contacts at 30/60/120 fps"
+

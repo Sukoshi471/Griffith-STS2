@@ -183,6 +183,43 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./keyword-test.ps1
 . ./upgrade-test.ps1
 . ./hints-test.ps1
+. ./wounded-test.ps1
+. ./talon-test.ps1
+. ./sword-flow-test.ps1
+. ./heavy-test.ps1
+. ./band-test.ps1
+. ./apostle-test.ps1
+. ./rift-test.ps1
+. ./field-band-test.ps1
+. ./charge-flow-test.ps1
+. ./skirmish-flow-test.ps1
+. ./siege-flow-test.ps1
+. ./guard-flow-test.ps1
+. ./ember-flow-test.ps1
+. ./choice-flow-test.ps1
+. ./bond-flow-test.ps1
+. ./march-flow-test.ps1
+. ./crest-flow-test.ps1
+. ./fate-flow-test.ps1
+. ./omen-flow-test.ps1
+. ./hearth-flow-test.ps1
+. ./claw-flow-test.ps1
+. ./read-flow-test.ps1
+. ./step-flow-test.ps1
+. ./grip-test.ps1
+. ./forecast-test.ps1
+. ./renew-test.ps1
+. ./sortie-test.ps1
+. ./trap-preview-test.ps1
+. ./supply-flow-test.ps1
+. ./ballroom-test.ps1
+. ./escape-test.ps1
+. ./tomb-test.ps1
+. ./heel-test.ps1
+. ./foil-test.ps1
+. ./handoff-test.ps1
+. ./claw-relay-test.ps1
+. ./sword-stamps-test.ps1
 . ./ambush-test.ps1
 . ./auto-ambush-test.ps1
 . ./report-test.ps1
@@ -200,8 +237,20 @@ foreach($size in @('1280x720','1920x1080','3840x2160','3440x1440','1024x768','12
  $w,$h=[int[]]($size.Split('x'))
  $k=[Math]::Min(1.0,[Math]::Min($w/1680,$h/1020))
  $pos=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,$null)
+ foreach($bottom in @(0,($h*.13),($h*.205),($h*.265))){
+  $y=[WhiteHawk.CrimsonEgg]::ClearRelics($pos.Y,$bottom,$k)
+  Assert-HawkTest ($y -ge $bottom+11*$k -and ($bottom -gt $h*.13 -or $y -eq $pos.Y)) "relic clearance $size $bottom"
+  Assert-HawkTest ([WhiteHawk.CrimsonEgg]::ClearRelics(0,$bottom,$k) -ge $bottom) 'drag clearance'
+ }
  Assert-HawkTest ($pos.Y -gt $h*.18 -and $pos.Y+244*$k -lt $h*.44) "HUD default $size"
  $pos=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,[Godot.Vector2]::new(2,2))
  Assert-HawkTest ($pos.X+424*$k -le $w -and $pos.Y+244*$k -lt $h+1) "HUD bounds $size"
 }
-Write-Host 'PASS 6 HUD layouts, expanded rows and drag limits'
+Write-Host 'PASS 6 HUD layouts, 24 relic clearances and drag limits'
+
+
+
+
+
+
+

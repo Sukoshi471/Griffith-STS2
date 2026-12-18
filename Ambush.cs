@@ -50,6 +50,7 @@ public partial class CrimsonEgg {
    while(CanDrain(serial)&&Live){
     var card=waiting[0];waiting.RemoveAt(0);lastMill=null;
     await Fire(ctx,card);
+    if(PendingDiscard)await ResolveDiscard(ctx);
    }
   }finally{
    draining=false;
@@ -63,34 +64,49 @@ public partial class CrimsonEgg {
   if(Trap(card.Key)==null||!registered.Add(card))return false;
   waiting.Add(card);return true;
  }
- public bool ObserveMove(FalconCard card,PileType from,PileType to)=>
-  from==PileType.Draw&&to==PileType.Discard&&Register(card);
+ public bool ObserveMove(CardModel card,PileType from,PileType to){
+  RecordSupplyMove(from,to);
+  return from==PileType.Draw&&to==PileType.Discard&&card is FalconCard fc&&Register(fc);
+ }
  public override Task AfterCardChangedPiles(CardModel card,PileType oldPileType,AbstractModel clonedBy){
+  if(started&&card.Owner==Owner){
+   nativeSly.Remove(card);
+   if(oldPileType==PileType.Hand&&card.Pile?.Type==PileType.Discard&&card.IsSlyThisTurn)nativeSly.Add(card);
+  }
   if(started&&bargain!=null&&ReferenceEquals(card,bargain)&&card.Pile?.Type==PileType.Hand){
    bargain=null;card.EnergyCost.SetThisTurnOrUntilPlayed(0);
   }
-  if(started&&card is FalconCard fc&&card.Owner==Owner&&card.Pile!=null&&
-     ObserveMove(fc,oldPileType,card.Pile.Type)){
+  if(started&&card.Owner==Owner&&card.Pile!=null&&
+     oldPileType==PileType.Draw&&card.Pile.Type==PileType.Discard){
+   ReportMill(card,oldPileType,card.Pile.Type);
    if(!milling){QueueAutomatic();Tray();Refresh();}
   }
   return Task.CompletedTask;
  }
- public async Task Mill(int count){
+ public async Task Mill(int count,PlayerChoiceContext ctx,bool scout=false){
   var state=Owner.PlayerCombatState;
-  int before=registered.Count,moved=0;
+  int before=registered.Count,moved=0,discarded=0;
   var outer=milling;
   milling=true;
   try{
    foreach(var card in state.DrawPile.Cards.Take(count).ToArray()){
     if(!state.DrawPile.Cards.Contains(card))continue;
-    if(card is MidlandRat){await CardCmd.Exhaust(new ThrowingPlayerChoiceContext(),card);moved++;continue;}
-     await CardPileCmd.Add(card,PileType.Discard);
+    if(card is MidlandRat){await CardCmd.Exhaust(ctx,card);moved++;continue;}
+    int receipt=supplySerial;
+    await CardPileCmd.Add(card,PileType.Discard);
     if(!state.DiscardPile.Cards.Contains(card))continue;
     moved++;
-    if(card is FalconCard fc)Register(fc);
+    discarded++;
+    if(scout)Motion.ScoutMoved(Owner.Creature,discarded);
+    // Usually AfterCardChangedPiles already reported this movement. Preserve
+    // registration on the fallback path without issuing another visual.
+    if(receipt==supplySerial)ReportMill(card,PileType.Draw,PileType.Discard);
+    else ObserveMove(card,PileType.Draw,PileType.Discard);
    }
   }finally{milling=outer;}
   if(outer)return;
+  if(discarded>0)Motion.MusterResult(Owner.Creature,discarded,registered.Count-before);
+  if(PendingDiscard)await ResolveDiscard(ctx);
   lastMill=moved==0?HawkText.T("调兵 · 抽牌堆已空"):HawkText.F($"调兵 {moved} 张 · ")+(registered.Count==before?HawkText.T("无新增伏击"):HawkText.F($"新增伏击 {registered.Count-before}"));
   Tray();Refresh();
  }
@@ -100,6 +116,7 @@ public partial class CrimsonEgg {
   if(GodotObject.IsInstanceValid(modeButton))modeButton.Hide();
  }
  void CloseTray(){
+  ResetSignals();renewKey=0;
   if(layer!=null&&GodotObject.IsInstanceValid(layer))layer.QueueFree();
   layer=null;row=null;modeButton=null;panel=null;
  }
@@ -137,21 +154,33 @@ public partial class CrimsonEgg {
    }
    Gild(b);row.AddChild(b);UpdateTrap();
    card.Upgraded+=UpdateTrap;
-   b.TreeExiting+=()=>card.Upgraded-=UpdateTrap;
-   b.MouseEntered+=()=>{
+   b.TreeExiting+=()=>{card.Upgraded-=UpdateTrap;PreviewTrap(card,0);};
+   b.MouseExited+=()=>PreviewTrap(card,0);
+   b.FocusExited+=()=>{if(!b.IsHovered())PreviewTrap(card,0);};
+   b.FocusEntered+=Preview;
+   b.MouseEntered+=Preview;
+   void Preview(){
     UpdateTrap();
+    if(b.Disabled)return;
+    PreviewTrap(card,1);
     var cues=Signals(card,true,false);
+    var plan=SortiePlan(card,true);
+    string text=HawkText.T("伏击")+(EchoArmed?" ×2":"")+" · "+Trap(card.Key,card.TrapAmount);
+    int allies=plan.regular|plan.extra;
+    if(allies!=0)text+="\n"+HawkText.T("协同")+" → "+NamesFor(allies);
+    b.TooltipText=text+"\n"+b.TooltipText;
     if(cues.HasFlag(Signal.Chase)&&CanAct(0))b.TooltipText+="\n"+Flight.Names[Lead(0)]+HawkText.T("追击");
     if(cues.HasFlag(Signal.Armor)&&Has(Lead(0)))b.TooltipText+=HawkText.T("\n铠甲额外追击");
     if(cues.HasFlag(Signal.Guard)&&(CanAct(1)||CanAct(8)))b.TooltipText+="\n"+Flight.Names[Dark?8:1]+HawkText.T("提供格挡");
     if(cues.HasFlag(Signal.Lance)&&CanAct(9))b.TooltipText+=HawkText.T("\n洛克斯提供力量");
-   };
+   }
    b.Pressed+=()=>{
     if(!Playing){head.Text=HawkText.T("伏击 ×")+waiting.Count+HawkText.T("\n请在出牌阶段点击");return;}
     if(!waiting.Contains(card)||!queued.Add(card))return;
+    PreviewTrap(card,3);
     b.Disabled=true;
     try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,[card],turnId));}
-    catch(Exception ex){queued.Remove(card);b.Disabled=false;GD.PushError(ex.ToString());}
+    catch(Exception ex){queued.Remove(card);b.Disabled=false;if(b.IsHovered()||b.HasFocus())PreviewTrap(card,1);GD.PushError(ex.ToString());}
    };
   }
  }
@@ -160,7 +189,7 @@ public partial class CrimsonEgg {
  // action's drain. Switching to manual cancels this fallback without losing cards.
  bool CanDrain(int serial)=>serial==turnId&&Automatic&&Pending>0&&queued.Count==0;
  void QueueAutomatic(){
-  if(draining||autoQueued||!CanDrain(turnId)||!LocalSolo||!Playing)return;
+  if(draining||autoQueued||(!PendingDiscard&&!CanDrain(turnId))||!LocalSolo||!Playing)return;
   autoQueued=true;
   try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,null,turnId));}
   catch(Exception ex){autoQueued=false;ManualAmbush=1;GD.PushError(ex.ToString());}
@@ -171,6 +200,7 @@ public partial class CrimsonEgg {
  void QueueAll(){
   var batch=ReserveBatch();
   if(batch.Length==0)return;
+  if(trapSignal!=null)PreviewTrap(trapSignal,3);
   try{RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Trigger(this,batch,turnId));}
   catch(Exception ex){queued.ExceptWith(batch);GD.PushError(ex.ToString());}
  }
@@ -202,6 +232,7 @@ public partial class CrimsonEgg {
    if(serial!=egg.turnId)return;
    if(batch==null){
     egg.autoQueued=false;
+    if(egg.PendingDiscard&&egg.Playing)await egg.ResolveDiscard(new GameActionPlayerChoiceContext(this));
     if(egg.CanDrain(serial)&&egg.Playing)await egg.DrainTraps(new GameActionPlayerChoiceContext(this));
     return;
    }
@@ -212,11 +243,12 @@ public partial class CrimsonEgg {
   var me=Owner.Creature;
   var enemy=me.CombatState.HittableEnemies.FirstOrDefault();if(enemy==null)return;
   RecordTrap(card);bool first=firstTrap;firstTrap=false;Grow(10);
-  Motion.Hero(me,card.Type==CardType.Attack?0:1,enemy,card.Key);
+  // Each real pass gets its own local effect without replacing the card still resolving.
   int amount=card.TrapAmount;
   int copies=first&&ClaimVow(2)?2:1;
   for(int pass=0;pass<copies&&Live;pass++){
    if(pass!=0)enemy=me.CombatState.HittableEnemies.First();
+   Motion.FireTrap(me,enemy,card.Key,pass!=0);
    switch(card.Key){
    case 1:case 36:case 73:await Armor(amount);break;
    case 3:case 66:await CreatureCmd.Damage(ctx,enemy,amount,ValueProp.Move,me);break;
@@ -233,9 +265,10 @@ public partial class CrimsonEgg {
   await Respond(ctx,null,card);
   if(Live)await CaptainVow(ctx);
   if(!Live)return;
-  if(first&&Buff(86)>0){await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(86),Owner,false);}
+  if(first&&Buff(86)>0){await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(86),Owner,false);Motion.CrestProc(Owner.Creature,86);}
   if(first&&War.Changed(10)&&Space&&Owner.PlayerCombatState.DiscardPile.Cards.Contains(card)){
    await CardPileCmd.Add(card,PileType.Hand);card.EnergyCost.SetThisTurnOrUntilPlayed(0);
+   if(Owner.PlayerCombatState.Hand.Cards.Contains(card))await Motion.ApostleEcho(Owner.Creature,10);
   }
   Refresh();
  }
@@ -248,3 +281,4 @@ public partial class CrimsonEgg {
 public static class AmbushReplay {
  public static bool Prefix(GameAction __0)=>__0 is not CrimsonEgg.Trigger;
 }
+

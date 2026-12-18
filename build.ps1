@@ -22,7 +22,21 @@ $src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace Wh
 $opt=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary)
 $c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',[Microsoft.CodeAnalysis.SyntaxTree[]]$src,$refs,$opt)
 $stream=[IO.MemoryStream]::new()
-$r=$c.Emit($stream)
+$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'femto.png','light.png','seated.png','mounted.png','rider-motion.png','talon.png','talon-guard.png','talon-eye.png'){
+ $relative=switch($file){
+  {$_ -in "femto.png","light.png","seated.png","mounted.png"} {"art/rebirth/$file"}
+  'talon.png' {'art/motion/talon.png'}
+  'talon-guard.png' {'Studio/guard.png'}
+  'talon-eye.png' {'Studio/cinema.png'}
+  default {"art/oath/$file"}
+ }
+ $path=Join-Path $PSScriptRoot $relative
+ if(!(Test-Path -LiteralPath $path)){$path=Join-Path $PSScriptRoot "../../$relative"}
+ if(!(Test-Path -LiteralPath $path)){throw "Missing $file"}
+ $provider=[Func[IO.Stream]]({[IO.File]::OpenRead($path)}.GetNewClosure())
+ [Microsoft.CodeAnalysis.ResourceDescription]::new($file,$provider,$false)
+})
+$r=$c.Emit($stream,$null,$null,$null,$resources)
 $r.Diagnostics|Where-Object Severity -ne Hidden|ForEach-Object ToString
 if(!$r.Success){throw "Compile failed"}
 [IO.File]::WriteAllBytes("$PSScriptRoot/Griffith/Griffith.dll",$stream.ToArray())

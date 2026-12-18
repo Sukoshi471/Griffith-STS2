@@ -1,5 +1,7 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 using HarmonyLib;
@@ -7,7 +9,33 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public partial class CrimsonEgg:CustomRelicModel {
- public override L Localization=>new RelicLoc(HawkText.T("霸王之卵"),HawkText.T("连续打出2张攻击牌，先锋追击。每回合限1次。商店可招募同伴，最多3人上阵。"),HawkText.T("它曾从你手中失落，又在此刻回到你身边。"));
+ const string HelpRules="可在商店招募同伴，最多上阵3人。上阵同伴按各自条件协同，每回合各1次。";
+ protected virtual string TipRules=>HelpRules;
+ protected L EggHelp(L loc){
+  loc.Add(("roster.title",HawkText.T("鹰之团")));
+  loc.Add(("apostles.title",HawkText.T("新生鹰之团")));
+  return RuleHelp.AddTo(loc,TipRules);
+ }
+ internal string RosterReadout(){
+  int front=Lead(0),away=Owned&banished,reserve=Owned&Reserves&~banished;
+  string ListNames(int mask)=>mask==0?"—":NamesFor(mask);
+  string leader=VanguardOnField?Flight.Names[front]:(away&(1<<front))!=0?"—":ReserveNotice;
+  string text=HawkText.T("上阵中")+" "+TeamCount+"/3   "+ListNames(Team)
+   +"\n"+HawkText.T("后备")+"   "+ListNames(reserve)
+   +"\n"+HawkText.T("先锋")+"   "+leader;
+  if(away!=0)text+="\n"+NamesFor(away)+HawkText.T("本战离队");
+  return text;
+ }
+ protected override IEnumerable<IHoverTip> ExtraHoverTips{
+  get{
+   foreach(var tip in base.ExtraHoverTips)yield return tip;
+   // Read the instance at hover time. Replacing a member can leave the counter unchanged.
+   if(IsMutable&&Owner!=null)
+    yield return new HoverTip(new LocString("relics",Id.Entry+(Dark?".apostles.title":".roster.title")),RosterReadout(),null);
+   foreach(var tip in RuleHelp.Tips("relics",Id.Entry,TipRules))yield return tip;
+  }
+ }
+ public override L Localization=>EggHelp(new RelicLoc(HawkText.T("霸王之卵"),CardKeywords.Highlight(HawkText.T(HelpRules)),HawkText.T("它曾从你手中失落，又在此刻回到你身边。")));
  public override string PackedIconPath=>Art.Path("egg");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Starter;
@@ -52,7 +80,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(lastMill!=null&&Pending==0)lines.Add(lastMill);
   if(Pending>0)lines.Add(HawkText.T("伏击 ×")+Pending+(Automatic?HawkText.T(" · 自动发动"):HawkText.T(" · 点击发动")));
   for(int i=0;i<12;i++)if(Has(i)){
-   string effect=i==0||i==7?HawkText.T("基础 ")+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
+   string effect=i==0||i==7?Flight.Traits[0]+" · "+HawkText.T("基础 ")+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
    if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):HawkText.T(" · 第三幕 · ")+Flight.Requirement(i));
    lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+(i<7?" ":"")+effect);
   }
@@ -69,9 +97,8 @@ public partial class CrimsonEgg:CustomRelicModel {
   PaintHud();
  }
  bool Space=>Owner.PlayerCombatState.Hand.Cards.Count<CardPile.MaxCardsInHand;
- public static bool Legal(CardModel c)=>c.Type is CardType.Attack or CardType.Skill &&
-  c.TargetType is TargetType.AnyEnemy or TargetType.Self or TargetType.AllEnemies or TargetType.RandomEnemy &&
-  !c.EnergyCost.CostsX&&!c.Keywords.Contains(CardKeyword.Unplayable)&&!c.IsClone;
+ public static bool CanRetrieve(CardModel c)=>c.Type is CardType.Attack or CardType.Skill;
+ public static bool CanWaive(CardModel c)=>!c.EnergyCost.CostsX;
  public async Task<CardModel> Choose(PlayerChoiceContext ctx,IEnumerable<CardModel> source,CardModel prompt,bool optional=false){
   var cards=source.ToArray();
   if(cards.Length==0)return null;
@@ -86,15 +113,20 @@ public partial class CrimsonEgg:CustomRelicModel {
   NewTurn();
   var me=Owner.Creature;
   bool firstRound=!started;
+  if(firstRound)ShowBody();
+  Motion.Team(me,Team,War.Forms,Buff(76)>0);
   if(firstRound&&DawnShield>0&&Route==Road.Defiance){
-   await CreatureCmd.GainBlock(me,DawnShield,ValueProp.Move,null,false);
+   var received=await CreatureCmd.GainBlock(me,DawnShield,ValueProp.Move,null,false);
+   if(received>0)Motion.OpeningShield(me);
    DawnShield=0;
   }
   int bonus=SacrificeEnergy(firstRound);
   if(bonus>0){
+   int prior=Owner.PlayerCombatState.Energy;
    var hand=Owner.Relics.OfType<FifthHand>().FirstOrDefault();
    if(hand!=null)await hand.Grant(bonus);
    else await PlayerCmd.GainEnergy(bonus,Owner);
+   Motion.OpeningWing(me,Owner.PlayerCombatState.Energy-prior,firstRound);
   }
   if(!started){
    started=true;
@@ -102,7 +134,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    if(Owner.Relics.Any(x=>x is HawkFlag))await CardPileCmd.Draw(ctx,1,Owner,false);
   }
 
-  if(RickertSurvived){Motion.Rebuke(me,Light);await Mill(1);}
+  if(RickertSurvived){Motion.Rebuke(me,Light);await Mill(1,ctx);}
   await BeginCouncil(ctx);
   if(!Live)return;
   await OnOrders(ctx);
@@ -110,21 +142,32 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(Dark&&firstRound){
    
    var draw=Owner.PlayerCombatState.DrawPile;
-   var key=Space?await Choose(ctx,draw.Cards.Take(3+Flight.Rank(Scout)),ModelDb.Card<MiuraDestiny>()):null;
+   var top=Space?draw.Cards.Take(3+Flight.Rank(Scout)).ToArray():Array.Empty<CardModel>();
+   CardModel key=null;
+   if(top.Length>0){
+    if(top.Length>1)Motion.FanOpen(me,top.Length);
+    try{key=await Choose(ctx,top,ModelDb.Card<MiuraDestiny>());}
+    finally{if(top.Length>1)Motion.FanClose(me);}
+   }
    if(key!=null&&Space){
     await CardPileCmd.Add(key,PileType.Hand);
-    if(!key.EnergyCost.CostsX)key.EnergyCost.SetThisTurnOrUntilPlayed(0);
+    bool waived=CanWaive(key);
+    if(waived)key.EnergyCost.SetThisTurnOrUntilPlayed(0);
+    if(Owner.PlayerCombatState.Hand.Cards.Contains(key))
+     Motion.FanReceive(me,top.Length,Array.FindIndex(top,c=>ReferenceEquals(c,key)),key is FalconCard fc?fc.Key:-1,waived);
    }
    
    
    if(Captain>=3)await CreatureCmd.GainBlock(me,8,ValueProp.Move,null,false);
   }
+  if(PendingDiscard)await ResolveDiscard(ctx);
   if(Live){Tray();await DrainTraps(ctx);await CaptainVow(ctx);}
  }
  public void GainWarp(Creature target=null){
   if(!Dark)return;
   warpCharges++;
   if(target!=null)aimedWarps.Enqueue(target);
+  Motion.ArmWarp(Owner?.Creature,target);
   Refresh();
  }
  public override Task AfterDamageReceived(PlayerChoiceContext ctx,Creature target,DamageResult result,ValueProp props,Creature dealer,CardModel source){
@@ -158,7 +201,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    var dest=command.SingleTarget;
    warpNote=HawkText.T("扭曲 → ")+dest.Name;
    Motion.Impact(command.Attacker,dest,dest.Block>0);
-   Motion.Warp(Owner.Creature,dest);
+   Motion.Warp(Owner.Creature,dest,command.Attacker);
    Refresh();
   }
   return Task.CompletedTask;
@@ -171,9 +214,12 @@ public partial class CrimsonEgg:CustomRelicModel {
  public override Task AfterAttack(PlayerChoiceContext ctx,AttackCommand command){
   if(warped==command){
    warped=null;
+   Motion.WarpResult(Owner.Creature,command.Results.SelectMany(hit=>hit));
    warpNote=HawkText.T("上次")+WarpResult(command.SingleTarget.Name,command.Results.SelectMany(hit=>hit));
    Refresh();
   }
   return Task.CompletedTask;
  }
 }
+
+

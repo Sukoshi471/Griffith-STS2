@@ -23,7 +23,7 @@ public partial class CrimsonEgg {
  HashSet<CardModel> forged=new(ReferenceEqualityComparer.Instance);
  public bool ClaimVow(int id){
   if(!Sworn(id)||(vowsUsed&(1<<id))!=0)return false;
-  vowsUsed|=1<<id;return true;
+  vowsUsed|=1<<id;Motion.Oath(this,id);return true;
  }
  public bool VowSpent(int id)=>(vowsUsed&(1<<id))!=0;
  void StartVows(){vowsUsed=vowBlock=0;bargain=null;}
@@ -38,6 +38,7 @@ public partial class CrimsonEgg {
  public override async Task AfterBlockCleared(Creature creature){
   if(!awaitingCarry||!Sworn(3)||creature!=Owner.Creature)return;
   awaitingCarry=false;
+  if(carry>creature.Block)Motion.Oath(this,3);
   await Armor(Math.Max(0,carry-creature.Block));
  }
  public override Task AfterPreventingBlockClear(AbstractModel preventer,Creature creature){
@@ -66,3 +67,4 @@ public partial class CrimsonEgg {
   await CardPileCmd.AddGeneratedCardToCombat(copy,PileType.Discard,Owner,CardPilePosition.Top);
  }
 }
+

@@ -13,10 +13,10 @@ public static class DreamBackdrop {
 }
 
 public partial class CrimsonEgg {
- public static bool Conditional(int key)=>key is 6 or 9 or 13 or 25 or 31 or 36 or 39 or 40 or 45 or 47 or 61 or 62 or 69 or 71 or 74;
+ public static bool Conditional(int key)=>key is 5 or 22 or 6 or 9 or 13 or 25 or 31 or 36 or 39 or 40 or 45 or 47 or 61 or 62 or 69 or 71 or 74;
  public bool Enhanced(int key,int drawCount)=>key switch{
-  6=>Skills>0,9=>Active>=2,13 or 47 or 62 or 71=>Sorties>0,69=>Active>0,25 or 31 or 45 or 61=>VanguardActed,39=>!VanguardActed,36=>Attacks>0,
-  40=>Drops>0,74=>drawCount<=3,_=>false
+  5 or 22=>ResetTargets(key==22)!=0,6=>Skills>0,9=>Active>=2,13 or 47 or 62 or 71=>Sorties>0,69=>Active>0,25=>VanguardOnField&&VanguardActed,31 or 45 or 61=>VanguardActed,39=>!VanguardActed,36=>Attacks>0,
+  40=>SupplyReady,74=>drawCount<=3,_=>false
  };
  public string TeamHint(int key,int bonus)=>key switch{
   9 when Active>=2=>HawkText.F($"已有{Active}名同伴行动，获得1能量。"),
@@ -60,7 +60,7 @@ public abstract partial class FalconCard {
    9 or 62 or 69=>egg.TeamHint(Key,Bonus),
    6=>HawkText.F($"已打出技能，施加{Bonus}层易伤。"),13=>HawkText.F($"同伴已行动，抽{Bonus}张牌。"),
    25=>HawkText.T("先锋已出手，额外追击一次。"),36=>HawkText.F($"已打出攻击牌，抽{Bonus}张牌。"),
-   40=>HawkText.T("本回合弃过牌，获得1能量。"),45=>HawkText.T("先锋已出手，攻击全体两次。"),
+   40=>egg.SupplyHint(),45=>HawkText.T("先锋已出手，攻击全体两次。"),
    47=>HawkText.T("同伴已行动，获得1能量。"),61=>HawkText.T("先锋已出手，获得1能量。"),
    71=>HawkText.T("同伴已行动，攻击3次。"),74=>HawkText.F($"抽牌堆剩余{Owner.PlayerCombatState.DrawPile.Cards.Count}张，抽{Bonus}张牌。"),_=>null
   };

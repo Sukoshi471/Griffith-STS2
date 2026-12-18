@@ -4,6 +4,7 @@ namespace WhiteHawk;
 public sealed class HawkOptions:SimpleModConfig {
  public static bool 启用剑风传奇首领 {get;set;}=true;
  public static bool 播放神之手降临特写 {get;set;}=true;
+ public static PlaybackMode 动画速度 {get;set;}=PlaybackMode.标准;
  public override void SetupConfigUI(Control parent){
   base.SetupConfigUI(parent);
   void Translate(Node node){
@@ -43,3 +44,4 @@ public static class HawkBossRoll {
   a.SetBossEncounter(idx==0?ModelDb.Encounter<ZoddGate>():ModelDb.Encounter<RoseGate>());
  }
 }
+

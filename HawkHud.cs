@@ -70,6 +70,7 @@ public partial class CrimsonEgg {
    var pos=OrderDock(v.X,v.Y,k,preferredDock);
    pos.Y=ClearRelics(pos.Y,reserved,k);
    box.Scale=new(k,k);box.Position=pos;
+   if(GodotObject.IsInstanceValid(guide)){guide.Scale=box.Scale;guide.Position=GuideDock(v,pos,k);}
    if(row!=null&&GodotObject.IsInstanceValid(row)&&row.GetParent()==box){
     float room=v.X/k-16;
     float width=Math.Max(1,row.Size.X);
@@ -95,12 +96,18 @@ public partial class CrimsonEgg {
 
   void CheckSlots(){
    if(!root.IsInsideTree()||box.IsQueuedForDeletion())return;
+   if(renewedPortraits!=0&&Time.GetTicksMsec()>=renewedUntil){renewedPortraits=0;box.QueueRedraw();}
+   if(restored!=null&&Time.GetTicksMsec()>=restoredUntil){restored=null;PaintHud();}
    float next=RelicBottom(root);
    if(Math.Abs(next-reserved)<.25f)return;
    reserved=next;Place();
   }
   var watchSlots=new Godot.Timer{WaitTime=.15,Autostart=true};
-  watchSlots.Timeout+=CheckSlots;box.AddChild(watchSlots);
+  watchSlots.Timeout+=()=>{
+   if(box.IsQueuedForDeletion())return;
+   watchSlots.WaitTime=TickSignals(box)?.033:.15;
+   CheckSlots();
+  };box.AddChild(watchSlots);
   root.Resized+=Place;box.TreeExiting+=()=>root.Resized-=Place;CheckSlots();Place();
   box.Draw+=()=>{
    var gold=new Color("ba955d");
@@ -110,6 +117,7 @@ public partial class CrimsonEgg {
     if(faces[i]?.Visible!=true)continue;
     var r=new Rect2(17+56*i,14,53,66);
     box.DrawRect(r,new Color("362825"));box.DrawRect(r,new Color("ac8c5a"),false);
+    RenewBorder(box,i,r);DrawSignals(box,r,i);
    }
    box.DrawLine(new(195,46),new(404,46),gold);
    foreach(int x in new[]{195,404})box.DrawColoredPolygon([new(x-4,46),new(x,42),new(x+4,46),new(x,50)],gold);
@@ -124,7 +132,7 @@ public partial class CrimsonEgg {
   }
   focus=Line(box,new(193,10),new(216,34),20);
   track=Line(box,new(193,47),new(216,25),16);track.Modulate=new Color("e3ded0");
-  modeButton=new Button{Position=new(193,75),Size=new(212,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
+  modeButton=new Button{Position=new(279,75),Size=new(126,28),ClipText=true,FocusMode=Control.FocusModeEnum.None};
   Gild(modeButton,15);box.AddChild(modeButton);
   modeButton.Pressed+=()=>{
    if(!Playing)return;
@@ -134,12 +142,12 @@ public partial class CrimsonEgg {
   };
   row=new HBoxContainer{Name="AmbushCards",Position=new(0,124),MouseFilter=Control.MouseFilterEnum.Ignore};
   box.AddChild(row);row.Resized+=Place;Place();
-  MakeSonia(box);
+  MakeSonia(box);MakeGuide(root,box);Place();
  }
  void FitMode(){
   var f=modeButton.GetThemeFont("font");
   int sz=15;
-  while(sz>12&&f.GetStringSize(modeButton.Text,fontSize:sz).X>203)sz--;
+  while(sz>12&&f.GetStringSize(modeButton.Text,fontSize:sz).X>modeButton.Size.X-10)sz--;
   modeButton.AddThemeFontSizeOverride("font_size",sz);
  }
  void PaintHud(){
@@ -155,8 +163,8 @@ public partial class CrimsonEgg {
    bool ready=!Used(i);
    face.Visible=marks[j].Visible=true;
    face.Modulate=ready?Colors.White:new Color("807a79");
-   face.TooltipText=Flight.Names[i]+" · "+HawkText.T(ready?"可行动":"已行动")+"\n"+Flight.Hint(i)+(i>=7?Progress(i):"");
-   marks[j].Text=ready?"◆":"◇";marks[j].Modulate=ready?new Color("ffda85"):new Color("aaa49a");
+   face.TooltipText=AllyStatus(i)+"\n"+(i==4?Flight.Hint(i):AllyBase(i))+"\n"+AllyChange(i)+"\n"+HawkText.T("点击头像查看协同详情");
+   Fit(marks[j],(ready?"◆":"◇")+(i>=7&&Light?(War.Changed(i)?"★":War.Counts[i-7]+"/"+Campaign.Limits[i-7]):Sworn(i)&&VowSpent(i)?" ✓":""),15);marks[j].Modulate=ready?new Color("ffda85"):new Color("aaa49a");
    badge.Visible=Sworn(i)||i==7&&RickertSurvived;
    if(i==7&&RickertSurvived){badge.TooltipText=HawkText.T("里基特大帝 · 每回合一巴掌");badge.Modulate=Colors.White;}
    else if(badge.Visible){badge.TooltipText=VowArt.Help(i);badge.Modulate=VowSpent(i)?new Color("807878"):Colors.White;}
@@ -172,10 +180,14 @@ public partial class CrimsonEgg {
   if(Mirrors)stats=HawkText.T("首张手打攻击反弹");
   if(Dark&&!Sword(Previous)&&!chase&&!Mirrors)stats=WarpCharges>0?"→ "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者")):HawkText.T("先锋")+"  "+(VanguardOnField?ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1)):"—");
   if(Sword(Previous)&&!Mirrors&&track.GetThemeFont("font").GetStringSize(stats,fontSize:13).X>212)stats=stats[(stats.IndexOf("  ",StringComparison.Ordinal)+2)..];
+  if(!Mirrors&&restored!=null&&Time.GetTicksMsec()<restoredUntil)stats=restored;
+  if(!Mirrors&&renewKey!=0)stats=ResetPreview(renewKey==22);
   Fit(focus,lead,20);Fit(track,stats,16);
   focus.Modulate=Mirrors?new Color("ff8474"):new Color("f3d397");
   panel.TooltipText=lead+"\n"+stats+"\n"+BandReadout()+(Mirrors?"\n"+HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"):"");
   modeButton.Text=(Automatic?HawkText.T("伏击 · 自动"):HawkText.T("伏击 · 手动"))+"   ×"+Pending+(firedCount>0?"   ✓"+firedCount:"");
-  FitMode();panel.QueueRedraw();
+  if(modeButton.GetThemeFont("font").GetStringSize(modeButton.Text,fontSize:12).X>116)
+   modeButton.Text="×"+Pending+" · "+(Automatic?HawkText.T("伏击 · 自动"):HawkText.T("伏击 · 手动"));
+  RefreshSignals();FitMode();PaintGuide();panel.QueueRedraw();
  }
 }

@@ -5,7 +5,9 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public class FifthHand:CustomRelicModel {
- public override L Localization=>new RelicLoc(HawkText.T("神之手 · 费蒙特"),HawkText.T("每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。里基特大帝每回合赏你一巴掌（不扣血）。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。"),HawkText.T("第五根手指，终于有了主人。"));
+ const string HelpRules="每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。里基特大帝每回合赏你一巴掌（不扣血）。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。";
+ protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips=>base.ExtraHoverTips.Concat(RuleHelp.Tips("relics",Id.Entry,HelpRules));
+ public override L Localization=>RuleHelp.AddTo(new RelicLoc(HawkText.T("神之手 · 费蒙特"),CardKeywords.Highlight(HawkText.T(HelpRules)),HawkText.T("第五根手指，终于有了主人。")),HelpRules);
  public override string PackedIconPath=>Art.Path("hand");
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Event;
@@ -82,9 +84,15 @@ public sealed class BlackSun:CustomEventModel {
   new EventPageLoc("BIRTH",HawkText.T("「我献祭。」\n\n第五根手指上，黑翼缓缓张开。\n底下还有人在喊团长。声音越来越远了。")),
   new EventPageLoc("DAWN",HawkText.T("你用尽力气，把手朝格斯挪了一寸。\n他一把握住了。\n\n「这回可抓住你了。」\n\n格斯拔剑转身。断旗下，盾牌一面接一面地靠拢。")));
  protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Listen)];
- void Portrait(int i){NEventRoom.Instance?.SetPortrait(Art.Tex("eclipse"+i));}
+ void Portrait(int i,EventOption[] options=null){
+  var room=NEventRoom.Instance;
+  if(room==null)return;
+  var art=Art.Tex("eclipse"+i);
+  room.SetPortrait(art);
+  FateInk.Show(room,i,art,options);
+ }
  Task Page(int i,string key,params EventOption[] choices){
-  SetEventState(PageDescription(key),choices);Portrait(i);return Task.CompletedTask;
+  SetEventState(PageDescription(key),choices);Portrait(i,choices);return Task.CompletedTask;
  }
  Task Listen()=>Page(1,"DUSK",Option(Look,"DUSK"));
  Task Look()=>Page(2,"ABYSS",Option(Turn,"ABYSS"));

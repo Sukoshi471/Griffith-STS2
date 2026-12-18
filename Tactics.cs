@@ -1,6 +1,9 @@
 using MegaCrit.Sts2.Core.Models.Powers;
 namespace WhiteHawk;
 public abstract partial class FalconCard {
+ public static bool EscapeOpen(int key,CardType? discarded,bool acted,int hand)=>key switch{
+  41=>discarded==CardType.Skill,61=>acted,90=>hand>=3,_=>false
+ };
  public virtual string Theme=>HawkText.T("指挥");
  async Task Tactics(PlayerChoiceContext ctx,CardPlay play,CrimsonEgg e,int n){
   var me=Owner.Creature;
@@ -11,15 +14,34 @@ public abstract partial class FalconCard {
    if(!play.IsAutoPlay)return await e.Choose(ctx,list,this,optional);
    return optional?null:list.FirstOrDefault();
   }
-  async Task Draw(int count)=>await CardPileCmd.Draw(ctx,count,Owner,false);
-  async Task Energy(int count)=>await PlayerCmd.GainEnergy(count,Owner);
+  async Task Draw(int count){
+   var cards=await CardPileCmd.Draw(ctx,count,Owner,false);
+   if(Key is 36 or 42 or 62 or 69&&cards!=null)Motion.BondDraw(me,cards.Count());
+  }
+  async Task Energy(int count){
+   bool feedback=Key==16||Motion.IsEmber(Key)||Motion.IsBond(Key);
+   int before=feedback?p?.Energy??0:0;
+   await PlayerCmd.GainEnergy(count,Owner);
+   if(feedback&&p!=null&&p.Energy>before)Motion.EmberEnergy(me,Key,Math.Min(count,p.Energy-before));
+  }
+  async Task ResolveEscape(bool qualified,int lost=0,int received=0){
+   int before=p.Energy;
+   if(qualified)await Energy(1);
+   Motion.EscapeReceipt(me,Key,qualified,p.Energy>before,lost,received);
+  }
   async Task NextDraw(int count)=>await PowerCmd.Apply<DrawCardsNextTurnPower>(ctx,me,count,me,this);
-  async Task NextEnergy(int count)=>await PowerCmd.Apply<EnergyNextTurnPower>(ctx,me,count,me,this);
+  async Task MarchPower<T>(int count,int cue) where T:PowerModel{
+   int before=me.GetPowerAmount<T>();
+   await PowerCmd.Apply<T>(ctx,me,count,me,this);
+   int gained=me.GetPowerAmount<T>()-before;
+   if(gained>0)Motion.MarchReceipt(me,cue,gained);
+  }
+  Task NextEnergy(int count)=>MarchPower<EnergyNextTurnPower>(count,0);
   async Task Weak(int amount){if(play.Target?.IsAlive==true)await PowerCmd.Apply<WeakPower>(ctx,play.Target,amount,me,this);}
   async Task Vuln(int amount){if(play.Target?.IsAlive==true)await PowerCmd.Apply<VulnerablePower>(ctx,play.Target,amount,me,this);}
   async Task Block(int count)=>await CreatureCmd.GainBlock(me,count,ValueProp.Move,play,false);
   async Task Hit(int dmg,int times){
-   if(play.Target?.IsAlive==true)await DamageCmd.Attack(dmg).FromCard(this,play).Targeting(play.Target).WithHitCount(times).WithNoAttackerAnim().Execute(ctx);
+   if(play.Target?.IsAlive==true)await Motion.BladeCommand(ctx,me,Key,DamageCmd.Attack(dmg).FromCard(this,play).Targeting(play.Target).WithHitCount(times).WithNoAttackerAnim(),Key==64,times);
   }
   async Task<CardModel> Drop(){
    var c=await Choose(p.Hand.Cards);
@@ -31,65 +53,94 @@ public abstract partial class FalconCard {
    if(c!=null)await CardCmd.Exhaust(ctx,c);
    return c;
   }
+  async Task PlaceOnTop(CardModel c){
+   if(c==null)return;
+   await CardPileCmd.Add(c,PileType.Draw,CardPilePosition.Top);
+   if(ReferenceEquals(p.DrawPile.Cards.FirstOrDefault(),c))Motion.ChoiceResult(me,0);
+  }
   async Task Stack(bool grave=false){
    var c=await Choose((grave?p.DiscardPile:p.Hand).Cards,grave&&Key==49);
-   if(c!=null)await CardPileCmd.Add(c,PileType.Draw,CardPilePosition.Top);
+   await PlaceOnTop(c);
   }
-  async Task Keep(){(await Choose(p.Hand.Cards))?.GiveSingleTurnRetain();}
+  async Task Keep(){
+   var c=await Choose(p.Hand.Cards);
+   if(c==null)return;
+   c.GiveSingleTurnRetain();
+   if(c.ShouldRetainThisTurn&&p.Hand.Cards.Contains(c))Motion.ChoiceResult(me,1);
+  }
+  bool Improve(CardModel c){
+   int before=c.CurrentUpgradeLevel;
+   CardCmd.Upgrade(c);
+   return c.CurrentUpgradeLevel>before;
+  }
   async Task Smith(){
    var c=await Choose(p.Hand.Cards.Where(x=>x.IsUpgradable));
-   if(c!=null)CardCmd.Upgrade(c);
+   if(c!=null&&Improve(c))Motion.ChoiceResult(me,2);
   }
   async Task ScoutTop(int limit,bool free=false){
    var c=await Choose(p.DrawPile.Cards.Take(limit));
    if(c==null||!Space())return;
    await CardPileCmd.Add(c,PileType.Hand);
-   if(free&&!c.EnergyCost.CostsX)c.EnergyCost.SetThisTurnOrUntilPlayed(0);
+   bool waive=free&&CrimsonEgg.CanWaive(c);
+   if(waive)c.EnergyCost.SetThisTurnOrUntilPlayed(0);
+   if(p.Hand.Cards.Contains(c))Motion.ChoiceResult(me,Motion.ChoiceTransfer(waive,false));
   }
-  async Task<bool> Fetch(CardType? kind,bool keep,bool free=false){
+  async Task<bool> Fetch(CardType? kind,bool keep,bool free=false,bool optional=false){
    if(!Space())return false;
-   var c=await Choose(p.DiscardPile.Cards.Where(x=>kind==null?CrimsonEgg.Legal(x):x.Type==kind));
+   // "Up to" allows stopping at any pick. Auto-play still takes the first eligible card.
+   var choices=p.DiscardPile.Cards.Where(x=>kind==null?CrimsonEgg.CanRetrieve(x):x.Type==kind);
+   var c=await Choose(choices,optional&&!play.IsAutoPlay);
    if(c==null)return false;
    await CardPileCmd.Add(c,PileType.Hand);
+   if(!p.Hand.Cards.Contains(c))return false;
    if(keep)c.GiveSingleTurnRetain();
-   if(free&&!c.EnergyCost.CostsX)c.EnergyCost.SetThisTurnOrUntilPlayed(0);
+   bool waive=free&&CrimsonEgg.CanWaive(c);
+   if(waive)c.EnergyCost.SetThisTurnOrUntilPlayed(0);
+   Motion.ChoiceResult(me,Motion.ChoiceTransfer(waive,keep&&c.ShouldRetainThisTurn));
    return true;
   }
   switch(Key){
    case 0: {break;}
    case 1: {break;}
-   case 2: {await e.Mill(3);break;}
+   case 2: {await e.Mill(3,ctx);break;}
    case 3: {if(e.Link(Key))await Energy(1);break;}
-   case 4: {var c=await Choose(p.Hand.Cards,true);if(c!=null)await CardPileCmd.Add(c,PileType.Draw,CardPilePosition.Top);break;}
-   case 5: {await e.Mill(n);e.Rearm();break;}
+   case 4: {var c=await Choose(p.Hand.Cards,true);await PlaceOnTop(c);break;}
+   case 5: {await e.Mill(n,ctx);e.Rearm();break;}
    case 6: {if(e.Skills>0)await Vuln(Bonus);break;}
-   case 7: {await e.Mill(2);await Draw(Bonus);break;}
+   case 7: {await e.Mill(2,ctx);await Draw(Bonus);break;}
    case 8: {await e.All(ctx,play);break;}
    case 9: {if(e.Active>=2)await Energy(1);break;}
    case 11: {int count=e.RiftDraw(Bonus);if(count>0)await Draw(count);break;}
-   case 12: {await e.Mill(3);break;}
+   case 12: {await e.Mill(3,ctx);break;}
    case 13: {if(e.Sorties>0)await Draw(Bonus);break;}
    case 14: {await Strength(2);break;}
-   case 15: {await e.Rally(ctx,play,0);break;}
+   case 15: {await e.BannerRally(ctx,play);break;}
    case 16: {await Energy(1);break;}
-   case 17: {await e.Rally(ctx,play,0);if(e.Route==Road.Defiance)await Energy(1);break;}
+   case 17: {await e.BannerRally(ctx,play);if(e.Route==Road.Defiance)await Energy(1);break;}
    case 18: {await e.All(ctx,play);break;}
    case 19: {e.GainWarp(play.Target);await e.Rally(ctx,play,0);break;}
-   case 20: {await e.Mill(2);break;}
+   case 20: {await e.Mill(2,ctx);break;}
    case 21: {await NextEnergy(1);break;}
    case 22: {e.Rearm(true);break;}
    case 23: {await ScoutTop(3);break;}
    case 24: {await e.All(ctx,play);await Draw(Bonus);break;}
-   case 25: {if(e.VanguardActed)await e.Rally(ctx,play,0);break;}
+   case 25: {if(e.VanguardActed)await e.BannerRally(ctx,play);break;}
    case 26: {break;}
    case 27: {break;}
    case 28: {if(e.Link(Key))await Draw(Bonus);break;}
    case 29: {await Weak(Bonus);break;}
    case 30: {await Draw(Bonus);await Drop();break;}
-   case 31: {await Hit(n,e.VanguardActed?3:2);break;}
+   case 31: {
+    if(play.Target?.IsAlive==true){
+     int hits=AttackBeats(31,e.VanguardActed,0,0,false);
+     var strike=DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(hits).WithNoAttackerAnim();
+     await Motion.StrikeTalon(ctx,me,play.Target,strike,hits,e.Link(Key));
+    }
+    break;
+   }
    case 32: {if(e.Skills>0)await Draw(Bonus);break;}
    case 33: {await Block(8);break;}
-   case 34: {await Drop();await e.Mill(3);break;}
+   case 34: {await Drop();await e.Mill(3,ctx);break;}
    case 35: {if(e.Link(Key))await Vuln(Bonus);break;}
    case 36: {if(e.Attacks>0)await Draw(Bonus);break;}
    case 37: {await Stack();break;}
@@ -97,21 +148,29 @@ public abstract partial class FalconCard {
     int before=e.Burned;
     var c=await Burn();
     var reward=MiuraOrder38.Result(c?.Type,e.Burned>before);
-    if(reward==MiuraOrder38.Report.Energy)await Energy(1);
-    else if(reward==MiuraOrder38.Report.Chase)await e.Rally(ctx,play,0);
+    if(reward==MiuraOrder38.Report.Energy){
+     int energy=p.Energy;
+     await Energy(1);
+     Motion.TombReceipt(me,Motion.TombBranch(true,p.Energy>energy,false));
+    }
+    else if(reward==MiuraOrder38.Report.Chase){
+     int prior=e.Sorties;await e.TombRally(ctx,play);
+     if(e.Sorties>prior)Motion.Offering(me,-3);
+     else Motion.TombReceipt(me,0);
+    }else if(c!=null&&e.Burned>before)Motion.TombReceipt(me,0);
     break;
    }
-   case 39: {if(!e.VanguardActed)await PowerCmd.Apply<ThornsPower>(ctx,me,1,me,this);break;}
-   case 40: {await Draw(n);if(e.Drops>0)await Energy(1);break;}
-   case 41: {if((await Drop())?.Type==CardType.Skill)await Energy(1);break;}
-   case 42: {if(e.Sorties==0)await e.Rally(ctx,play,0);else await Draw(Bonus);break;}
+   case 39: {if(!e.VanguardActed)await MarchPower<ThornsPower>(1,2);break;}
+   case 40: {bool ready=e.SupplyReady;await Draw(n);if(ready)await Energy(1);break;}
+   case 41: {var c=await Drop();await ResolveEscape(EscapeOpen(Key,c?.Type,false,0));break;}
+   case 42: {if(e.Sorties==0)await e.BannerRally(ctx,play);else await Draw(Bonus);break;}
    case 43: {await Keep();await NextDraw(Bonus);break;}
    case 44: {await Smith();break;}
-   case 45: {if(e.VanguardActed)await DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(me.CombatState).WithNoAttackerAnim().Execute(ctx);break;}
+   case 45: {if(e.VanguardActed)await Motion.BladeCommand(ctx,me,Key,DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(me.CombatState).WithNoAttackerAnim(),true);break;}
    case 46: {await Vuln(Bonus);break;}
    case 47: {if(e.Sorties>0)await Energy(1);break;}
-   case 48: {if(play.Target.IsAlive)await Weak(Bonus);else await Energy(2);break;}
-   case 49: {await Stack(true);await e.Mill(2);break;}
+   case 48: {bool alive=play.Target.IsAlive;if(alive)await Weak(Bonus);else await Energy(2);Motion.SiegeResult(me,alive);break;}
+   case 49: {await Stack(true);await e.Mill(2,ctx);break;}
    case 50: {e.Learn(Key,n);break;}
    case 51: {e.Learn(Key,n);if(e.TeamCount>1)await Strength(Math.Min(2,e.TeamCount-1));break;}
    case 52: {e.Learn(Key,n);await e.Rally(ctx,play,0);break;}
@@ -121,17 +180,39 @@ public abstract partial class FalconCard {
    case 56: {e.Learn(Key,n);break;}
    case 57: {await Hit(n,me.CurrentHp*2<=me.MaxHp?4:2);break;}
    case 59: {await ScoutTop(n,true);break;}
-   case 60: {await Burn();await Draw(Bonus);break;}
-   case 61: {await Drop();if(e.VanguardActed)await Energy(1);break;}
+   case 60: {
+    int before=e.Burned;
+    var c=await Burn();
+    bool burned=c!=null&&e.Burned>before;
+    var fresh=await CardPileCmd.Draw(ctx,Bonus,Owner,false);
+    int count=fresh?.Count()??0;
+    Motion.TombReceipt(me,Motion.DungeonBranch(burned,count),count);
+    break;
+   }
+   case 61: {await Drop();await ResolveEscape(EscapeOpen(Key,null,e.VanguardActed,0));break;}
    case 62: {await Strength(n);if(e.Sorties>0)await Draw(Bonus);break;}
-   case 63: {for(int i=0;i<n;i++)if(!await Fetch(CardType.Attack,true))break;break;}
+   case 63: {for(int i=0;i<n;i++)if(!await Fetch(CardType.Attack,true,optional:true))break;break;}
    case 64: {await Hit(4,e.TeamCount);break;}
-   case 65: {await PowerCmd.Apply<BlurPower>(ctx,me,1,me,this);break;}
-   case 66: {await e.Mill(2);break;}
-   case 67: {await NextDraw(n);await e.Rally(ctx,play,0);break;}
+   case 65: {await MarchPower<BlurPower>(1,1);break;}
+   case 66: {await e.Mill(2,ctx);break;}
+   case 67: {await NextDraw(n);await e.BannerRally(ctx,play);break;}
    case 68: {var c=p.DiscardPile.Cards.OfType<FalconCard>().LastOrDefault(x=>x.Key!=Key&&CrimsonEgg.Sword(x.Key));if(e.Link(Key)&&c!=null&&Space())await CardPileCmd.Add(c,PileType.Hand);break;}
    case 69: {if(e.Active>0)await Draw(e.Active*Bonus);break;}
-   case 70: {var a=await Drop();var b=await Drop();if(a!=null&&b!=null&&a.Type!=b.Type)await Energy(2);break;}
+   case 70: {
+    var a=await Drop();
+    Motion.DanceChoice(me,a,null,true,false);
+    CardModel b=null;
+    bool paid=false;
+    try{
+     b=await Drop();
+     if(a!=null&&b!=null&&a.Type!=b.Type){
+      int before=p.Energy;
+      await Energy(2);
+      paid=p.Energy>before;
+     }
+    }finally{Motion.DanceChoice(me,a,b,false,paid);}
+    break;
+   }
    case 71: {await Hit(n,e.Sorties>0?3:1);break;}
    case 72: {await NextEnergy(n);await Draw(Bonus);break;}
    case 73: {await Fetch(CardType.Attack,true);break;}
@@ -143,14 +224,35 @@ public abstract partial class FalconCard {
    case 79: {e.Learn(Key,n);break;}
    case 80: {e.Learn(Key,n);break;}
    case 81: {e.Learn(Key,n);break;}
-   case 82: {for(int i=0;i<n;i++)if(!await Fetch(null,false,true))break;break;}
-   case 84: {foreach(var c in p.Hand.Cards.ToArray())if(c.IsUpgradable)CardCmd.Upgrade(c);break;}
-   case 85: {await PowerCmd.Apply<BufferPower>(ctx,me,1,me,this);await Draw(Bonus);break;}
+   case 82: {for(int i=0;i<n;i++)if(!await Fetch(null,false,true,optional:true))break;break;}
+   case 84: {
+    int changed=0;
+    foreach(var c in p.Hand.Cards.ToArray())if(c.IsUpgradable&&Improve(c))changed++;
+    if(changed>0)Motion.ChoiceResult(me,2,changed);
+    break;
+   }
+   case 85: {await MarchPower<BufferPower>(1,3);await Draw(Bonus);break;}
    case 86: {e.Learn(Key,n);break;}
-   case 87: {foreach(var c in await CardPileCmd.Draw(ctx,n,Owner,false))if(!c.EnergyCost.CostsX)c.EnergyCost.SetThisTurnOrUntilPlayed(0);break;}
-   case 88: {await Strength(n);await PowerCmd.Apply<DexterityPower>(ctx,me,n,me,this);if(e.Route!=Road.Hawk)await PowerCmd.Apply<BufferPower>(ctx,me,1,me,this);break;}
+   case 87: {
+    int waived=0,regular=0;
+    foreach(var c in await CardPileCmd.Draw(ctx,n,Owner,false)){
+     bool free=!c.EnergyCost.CostsX;
+     if(free)c.EnergyCost.SetThisTurnOrUntilPlayed(0);
+     if(p.Hand.Cards.Contains(c)){if(free)waived++;else regular++;}
+    }
+    if(regular>0)Motion.ChoiceResult(me,3,regular);
+    if(waived>0)Motion.ChoiceResult(me,4,waived);
+    break;
+   }
+   case 88: {await Strength(n);await PowerCmd.Apply<DexterityPower>(ctx,me,n,me,this);if(e.Route!=Road.Hawk)await MarchPower<BufferPower>(1,3);break;}
    case 89: {await Hit(n,e.Sorties==0?3:2);break;}
-   case 90: {var hand=p.Hand.Cards.ToArray();if(hand.Length>0)await CardCmd.Discard(ctx,hand);await Draw(n);if(hand.Length>=3)await Energy(1);break;}
+   case 90: {
+    var hand=p.Hand.Cards.ToArray();
+    if(hand.Length>0)await CardCmd.Discard(ctx,hand);
+    var fresh=await CardPileCmd.Draw(ctx,n,Owner,false);
+    await ResolveEscape(EscapeOpen(Key,null,false,hand.Length),hand.Length,fresh?.Count()??0);
+    break;
+   }
    case 91: {await Energy(2);if(e.Route==Road.Femto)e.GainWarp();else await e.Rally(ctx,play,0);break;}
    default:throw new InvalidOperationException();
   }
@@ -225,7 +327,7 @@ public sealed class MiuraOrder39:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder40:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraOrder40():base(40,"篝火下的药囊",0,CardRarity.Common,1,1,'S',"抽{HawkValue}张牌。若本回合弃过牌，获得1能量。",exhaust:true){}
+ public MiuraOrder40():base(40,"篝火补给",0,CardRarity.Common,1,1,'S',"抽{HawkValue}张牌。若本回合弃过牌，获得1能量。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder41:FalconCard {
@@ -295,7 +397,7 @@ public sealed class MiuraOrder53:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder54:FalconCard {
  public override string Theme=>HawkText.T("成长");
- public MiuraOrder54():base(54,"再度对峙",1,CardRarity.Uncommon,4,0,'P',"每次洗牌获得{HawkValue}点格挡。",cheaper:true){}
+ public MiuraOrder54():base(54,"重整架势",1,CardRarity.Uncommon,4,0,'P',"每次洗牌获得{HawkValue}点格挡。",cheaper:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder55:FalconCard {
@@ -305,7 +407,7 @@ public sealed class MiuraOrder55:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder56:FalconCard {
  public override string Theme=>HawkText.T("消耗");
- public MiuraOrder56():base(56,"痛意为甲",1,CardRarity.Uncommon,5,0,'P',"每次真正消耗一张牌时获得{HawkValue}点格挡。",cheaper:true){}
+ public MiuraOrder56():base(56,"百炼成钢",1,CardRarity.Uncommon,5,0,'P',"每消耗一张牌，获得{HawkValue}点格挡。",cheaper:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder57:FalconCard {
@@ -355,7 +457,7 @@ public sealed class MiuraOrder65:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder66:FalconCard {
  public override string Theme=>HawkText.T("弃牌");
- public MiuraOrder66():base(66,"夜袭的软剑",1,CardRarity.Uncommon,8,3,'A',"造成{HawkValue}点伤害。调兵2。伏击：造成{HawkTrap}点伤害。"){}
+ public MiuraOrder66():base(66,"夜幕伏击",1,CardRarity.Uncommon,8,3,'A',"造成{HawkValue}点伤害。调兵2。伏击：造成{HawkTrap}点伤害。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder67:FalconCard {
@@ -380,7 +482,7 @@ public sealed class MiuraOrder70:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder71:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraOrder71():base(71,"飞刀掩护",0,CardRarity.Uncommon,3,1,'X',"造成{HawkValue}点伤害。若本回合出击过，改为三次。伏击：抽{HawkBonus}张。",bonus:1){}
+ public MiuraOrder71():base(71,"飞刀掩护",0,CardRarity.Uncommon,3,1,'X',"造成{HawkValue}点伤害。若本回合已有同伴行动，改为三次。伏击：抽{HawkBonus}张。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder72:FalconCard {
@@ -435,7 +537,7 @@ public sealed class MiuraOrder81:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder82:FalconCard {
  public override string Theme=>HawkText.T("选牌");
- public MiuraOrder82():base(82,"因果逆转",1,CardRarity.Rare,1,1,'S',"从弃牌堆拿回至多{HawkValue}张攻击或技能，本回合下次免费（X费除外）。",exhaust:true){}
+ public MiuraOrder82():base(82,"扭转战局",1,CardRarity.Rare,1,1,'S',"从弃牌堆拿回至多{HawkValue}张攻击或技能，本回合下次免费（X费除外）。",exhaust:true){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder83:FalconCard {

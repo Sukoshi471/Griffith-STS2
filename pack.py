@@ -14,6 +14,7 @@ bodies=[tile(a,r) for r in [(0,0,600,580),(627,0,1254,593),(0,580,610,1254),(630
 knight=Image.open(base/"art/knight.png")
 bodies[4]=knight
 for i,body in enumerate(bodies):
+ if i==0:continue # embedded talon.png
  body=body.crop(body.getbbox());save('body'+str(i),body)
 for i in range(4):
  pic=Image.open(base/f'art/council/{i}.png')
@@ -27,7 +28,7 @@ for i in range(3,6):
    save(name,icon)
 with Image.open(base/'art/sonia.png') as portrait:save('sonia',portrait.resize((256,256),Image.Resampling.LANCZOS))
 for i in range(3):save('icon' if i==0 else 'icon'+str(i),Image.open(base/f'art/chibi{i}.png'))
-for i in range(9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
+for i in range(3,9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
 files['Griffith/merchant.tscn']=(base/'merchant.tscn').read_bytes()
 cells=[c.crop((418*(i%4)+3,235*(i//4)+3,418*(i%4)+415,235*(i//4)+232)) for i in range(16)]
 for name,i,x in [('flag',2,35),('moon',7,180)]:
@@ -48,6 +49,7 @@ for i in range(12):save('ally'+str(i),Image.open(base/f'art/shop/{i}.png'))
 save('sky',Image.open(base/'art/kingdom.png'))
 for f in (base/"art/FoleyMix").glob("*.wav"):files["Griffith/"+f.name]=f.read_bytes()
 for sheet in sorted((base/'art/motion').glob('*.png')):
+ if sheet.stem in ('hawk','talon'):continue # retired and embedded respectively
  with Image.open(sheet) as im:
   assert im.mode=='RGBA' and im.size==((1536,1024) if sheet.stem in ('pippin','leap','rebuke','palm_follow') else (1254,1254))
   save('anim_'+sheet.stem,im)

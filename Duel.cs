@@ -75,10 +75,18 @@ public sealed partial class Motion {
  void SwordPose(Vector2 p,Duel d){
   float u=U(main),first=d.Contact(0,main.Hits);
   var aim=main.HasAim?main.Aim:V(290,-152);
+  if(d.Key!=31){
+   if(form==1){DarkSword(d,p,aim,u);return;}
+   if(form==2){DawnSword(d,p,aim,u);return;}
+  }
   bool guard=d.Key==37,far=form==1||d.Key==32;
   var foot=p+SwordStep(d,form,u,main.Hits,aim,out int frame,out float v);
+  if(bladeExit!=default&&u<first&&!guard&&!far)foot=bladeExit.Lerp(foot,FoilTransfer(u,first));
+  if(Silver&&TalonLoaded&&d.Key!=31)InkBlade(d,foot,u,aim);
+  else{
   if(v>.55f&&v<1.26f&&!far&&!guard)Draw(frame,foot-V(58,-8),310,.18f,false);
   Draw(frame,foot,310);
+  }
   var ink=new Color(main.Clip.Ink);
   if(guard){if(u>first)Burst(foot+V(62,-152),ink,(u-first)/(1-first),Clips.Ward);return;}
   if(d.Key==32&&main.Targets.Count>0){
@@ -87,9 +95,17 @@ public sealed partial class Motion {
  }
  void SwordImpact(Duel d,float u,Vector2 aim,Color ink){
   for(int i=0;i<main.Hits;i++){
-   float t=(u-d.Contact(i,main.Hits))*main.Duration;
+   if(steelSync&&i>=steelNext)continue;
+   float t=SteelAge(i,(u-d.Contact(i,main.Hits))*main.Duration);
    if(t<-.044f||t>.16f)continue;
-   var center=form==1||d.Key==32?aim+V(0,HitLevel(i)):SwordTarget(form,aim,i);
+   var center=form==1||d.Key==32?aim+V(0,HitLevel(i)):SwordTarget(form,SteelPoint(i,aim),i);
+   if(d.Key==89&&Silver&&TalonLoaded){
+    var mark=SteelPoint(i,aim);
+    int pose=ClawPose(mark.Y,i);
+    var step=ClawFoot(mark,i);
+    center=step+RapierTip(pose);
+    if(t>=0)FoilBind(step+RapierRoot(pose),center,i,SteelPlate(i),t);
+   }
    float angle=d.Angle*(i%2==0?1:-1)+(i==2?-.75f:0);
    float opacity=1-Ease(t/.16f);
    var axis=Vector2.Right.Rotated(angle);
@@ -138,3 +154,5 @@ public sealed partial class Motion {
   }
  }
 }
+
+

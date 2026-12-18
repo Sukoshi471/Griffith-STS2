@@ -25,7 +25,7 @@ public static class PortraitRefresh {
   void Update(){
    if(!GodotObject.IsInstanceValid(face))return;
    int form=__0?.Relics.OfType<CrimsonEgg>().Any(e=>e.Defiant)==true?3:Identity.Form(__0);if(form==current)return;
-   face.Texture=form==3?VowArt.Tile("vows",7):Art.Tex(Identity.Head(form));current=form;
+   face.Texture=Motion.RebirthFace(form)??(form==3?VowArt.Tile("vows",7):Art.Tex(Identity.Head(form)));current=form;
   }
   var timer=new Godot.Timer{Name="HawkRoute",WaitTime=.55,Autostart=true};
   timer.Timeout+=Update;face.AddChild(timer);Update();
@@ -42,19 +42,21 @@ public static class Stall {
    var player=run==null?null:LocalContext.GetMe(run.Players);
    if(player?.Relics.OfType<CrimsonEgg>().Any(e=>e.Defiant)==true){
     bool mounted=player.RunState.CurrentActIndex>=2;
-    sprite.Texture=Art.Tex(mounted?"rider":"camp14");
+    sprite.Texture=Motion.RebirthIdle(mounted?3:2)??Art.Tex(mounted?"rider":"camp14");
     sprite.Scale=Vector2.One*(mounted?448f:320f)/sprite.Texture.GetHeight();
     sprite.Offset=new(0,-sprite.Texture.GetHeight()/2f);
     return false;
    }
    int form=Identity.Form(player),step=0;
-   var poses=Enumerable.Range(0,3).Select(i=>Art.Tex("stall"+(form*3+i))).ToArray();
+   var poses=Enumerable.Range(0,3).Select(i=>form==0?Motion.HawkPortrait(i switch{1=>9,2=>10,_=>0}):Motion.RebirthIdle(form-1,i==1?1:0)??Art.Tex("stall"+(form*3+i))).ToArray();
    sprite.Scale=Vector2.One*(form==0?.91f:form==1?.87f:.77f);
+   if(form==0){sprite.Scale=Vector2.One*1.14f;sprite.Offset=new(0,-poses[0].GetHeight()*.5f);}
    sprite.Position=new(0,form==1?-16:0);
    sprite.Texture=poses[0];
    var timer=new Godot.Timer{Name="HawkShopClock",WaitTime=1.4,Autostart=true};
    timer.Timeout+=()=>{
     step=(step+1)%4;sprite.Texture=poses[Pose(0,step)];
+    if(form==0)sprite.Offset=new(0,-sprite.Texture.GetHeight()*.5f);
     timer.WaitTime=step switch{0=>1.8,1=>.85,2=>1.12,_=>.36};
     if(form==1)sprite.Position=new(0,step==2?-22:-16);
    };
@@ -68,7 +70,7 @@ public static class StallInteraction {
  static bool Prefix(NMerchantCharacter __instance){
   var sprite=__instance.GetNodeOrNull<Sprite2D>("HawkStall");if(sprite==null)return true;
   var timer=sprite.GetNodeOrNull<Godot.Timer>("HawkShopClock");
-  if(timer!=null)timer.Start(.12);
+  if(timer!=null&&!timer.IsQueuedForDeletion()&&!sprite.HasNode("HawkWoundedClock"))timer.Start(.12);
   return false;
  }
 }
@@ -81,7 +83,7 @@ public static class Curtain {
  static async Task After(Task original,Player player){
   await original;
   try{
-   if(Motion.Finale(player.Creature,Identity.Form(player)))await Cmd.Wait(1.32f,false);
+   if(Motion.Finale(player.Creature,Identity.Form(player)))await Cmd.Wait(1.32f/Motion.PlaybackRate(HawkOptions.动画速度),false);
   }catch(Exception ex){GD.PushWarning(ex.Message);}
  }
 }

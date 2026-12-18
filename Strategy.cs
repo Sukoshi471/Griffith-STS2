@@ -42,6 +42,7 @@ public partial class CrimsonEgg {
  void Grow(int id,int amount=1){
   if(!Light||!Has(id)||amount<=0||War.Changed(id))return;
   if(War.Record(id,amount,Team,Light)==0){Refresh();return;}
+  NotifyBand(Flight.Names[id]+" → "+Flight.Forms[id-7]+" · "+Flight.Brief[id-7],3600);
   Motion.Ally(Owner.Creature,id,beast:true,changing:true);Refresh();
  }
  public override Task AfterBlockGained(Creature creature,decimal amount,ValueProp props,CardModel source){
@@ -51,8 +52,11 @@ public partial class CrimsonEgg {
  public override async Task BeforeSideTurnEnd(PlayerChoiceContext ctx,CombatSide side,IEnumerable<Creature> creatures){
   if(active==null||side!=CombatSide.Player)return;
   ClearTraps();
-  if(War.Changed(8)&&Live&&Owner.Creature.Block>=2)
-   await CreatureCmd.Damage(ctx,Owner.Creature.CombatState.HittableEnemies.ToArray(),Math.Floor(Owner.Creature.Block/2m),ValueProp.Unpowered,Owner.Creature);
+  if(War.Changed(8)&&Live&&Owner.Creature.Block>=2){
+   var foes=Owner.Creature.CombatState.HittableEnemies.ToArray();
+   await Motion.ApostleEcho(Owner.Creature,8,foes);
+   if(Live)await CreatureCmd.Damage(ctx,foes.Where(x=>x.IsAlive).ToArray(),Math.Floor(Owner.Creature.Block/2m),ValueProp.Unpowered,Owner.Creature);
+  }
  }
  async Task BladeTurn(PlayerChoiceContext ctx,CardPlay play,int key,bool attack){
   bool dance=Advance(key,attack);
@@ -60,13 +64,14 @@ public partial class CrimsonEgg {
   if(!Sword(key))return;
   Grow(9);
   if(dance&&Buff(55)>0){
-   await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(55),Owner,false);
+   await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(55),Owner,false);Motion.CrestProc(Owner.Creature,55);
   }
   if(War.Changed(9)&&BladeCount>=3&&!thrustEcho&&attack&&play.Card is FalconCard fc){
    var targets=EchoTargets(fc.TargetType,play.Target,Owner.Creature.CombatState.HittableEnemies);
    if(targets.Length==0)return;
    thrustEcho=true;
-   await CreatureCmd.Damage(ctx,targets,fc.Amount,ValueProp.Move,Owner.Creature);
+   await Motion.ApostleEcho(Owner.Creature,9,targets);
+   if(Live&&targets.Any(x=>x.IsAlive))await CreatureCmd.Damage(ctx,targets.Where(x=>x.IsAlive).ToArray(),fc.Amount,ValueProp.Move,Owner.Creature);
   }
  }
  public static Creature[] EchoTargets(TargetType type,Creature target,IEnumerable<Creature> enemies)=>
@@ -77,3 +82,4 @@ public partial class CrimsonEgg {
   return War.Changed(id)?$" · {Flight.Forms[k]} · {Flight.Brief[k]}":$" · {Flight.Tasks[k]} {War.Counts[k]}/{Campaign.Limits[k]}";
  }
 }
+

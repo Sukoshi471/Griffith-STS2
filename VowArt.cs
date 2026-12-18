@@ -16,23 +16,15 @@ public sealed partial class Motion {
 
  bool slapped;
  public static void Wounded(Sprite2D body,bool mounted){
-  var t=Art.Tex(mounted?"rider":"camp14");
+  var t=RebirthIdle(mounted?3:2)??Art.Tex(mounted?"rider":"camp14");
   float height=mounted?319:214;
   body.Texture=t;body.Scale=Vector2.One*height/t.GetHeight();body.Position=new(0,-height/2);
   Form(body,0);
-  if(actors.TryGetValue(body,out var m)){m.wounded=t;m.woundHeight=height;}
+  if(actors.TryGetValue(body,out var m)){m.wounded=t;m.woundHeight=height;m.ResetWoundOrder();}
  }
  void DrawWounded(Vector2 origin,float fall){
-  var size=wounded.GetSize()*(woundHeight/wounded.GetHeight());
-  canvas.DrawTextureRect(wounded,new Rect2(origin-V(size.X*.5f,size.Y),size),false,Alpha(Colors.White,1-fall));
-  if(main.Clip==null||dead>=0)return;
-  // The seated body never lunges.
-  if(main.Id==0&&main.HasAim){
-   for(int i=0;i<main.Hits;i++){
-    float age=(U(main)-Contact(main,i,false))*main.Duration;
-    if(age>=0&&age<.19f)Burst(main.Aim+V(0,i%2==0?-8:8),new Color("d0e4ff"),age/.19f,Clips.Thrust);
-   }
-  }else Burst(origin+V(0,-125),new Color("e7d7ac"),U(main),Clips.Ward);
+  GroundInk(origin,woundHeight>250?-3:-2,woundHeight,1-fall);
+  if(dead>=0||!WoundOrder(origin))WoundDrawing(origin,fall);
  }
  public static void Rebuke(Creature actor,bool light)=>Try(actor,m=>{
   m.slapStart=m.clock;m.slapped=false;

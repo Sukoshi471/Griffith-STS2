@@ -29,7 +29,7 @@ using BaseLib.Patches.UI;
 namespace WhiteHawk;
 [ModInitializer(nameof(Init))]
 public static class Start {
- public static void Init(){Practice.Load();HawkOptions.Install();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(AmbushReplay),typeof(DreamBackdrop),typeof(EventArt),typeof(Camp),typeof(EclipseRoomPatch),typeof(HillTransition),typeof(HillRoom),typeof(HillTitle),typeof(HawkBossRoll),typeof(HawkMusicMount)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] "+HawkBuild.Version+" loaded "+Practice.Names[Practice.Selected]);}
+ public static void Init(){Practice.Load();HawkOptions.Install();foreach(var t in new[]{typeof(Stall),typeof(StallInteraction),typeof(PortraitRefresh),typeof(Curtain),typeof(EggTransfer),typeof(AmbushReplay),typeof(DreamBackdrop),typeof(EventArt),typeof(Camp),typeof(CampReply),typeof(EclipseRoomPatch),typeof(HillTransition),typeof(HillRoom),typeof(HillTitle),typeof(HawkBossRoll),typeof(TalonInput),typeof(HawkMusicMount)})try{new Harmony("WhiteHawk.Griffith."+t.Name).CreateClassProcessor(t).Patch();}catch(Exception ex){GD.PushError(ex.ToString());}Register<AwakenedEgg>("awakened");Register<FifthHand>("hand");try{Recruit.Install();}catch(Exception ex){GD.PushError("[Griffith] Recruit "+ex);}Register<CrimsonEgg>("egg");Register<HawkFlag>("flag");Register<MoonSeal>("moon");GD.Print("[Griffith] "+HawkBuild.Version+" loaded "+Practice.Names[Practice.Selected]);}
  static void Register<T>(string name) where T:RelicModel{
   var p=Art.Path(name);RelicImageOverridePatch.AddOverride<T>(new RelicIconData(p,p,p));}
 }
@@ -48,7 +48,7 @@ public static class Art {
   return v;
  }
  public static void Set(Sprite2D body,int i,float h=310){
-  var t=Tex("body"+i);if(t==null)return;
+  var t=i==0?Motion.HawkPortrait():(i is 1 or 2?Motion.RebirthIdle(i-1):null)??Tex("body"+i);if(t==null)return;
   body.Texture=t;body.Scale=Vector2.One*h/t.GetHeight();body.Position=new(0,-h*.5f);Motion.Form(body,i);
  }
 }

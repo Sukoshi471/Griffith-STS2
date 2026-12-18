@@ -15,48 +15,19 @@ public sealed partial class Motion {
  int form;
  bool broken;
  double clock;
- double warpStart=-10;
- Vector2 warpEnd;
- public static void Warp(Creature actor,Creature to)=>Try(actor,m=>{
-  if(m.form>=3)return;
-  m.Play(m.main,Clips.Heroes[3*m.form+1],1,to);
-  m.warpStart=m.clock;
-  m.warpEnd=m.main.HasAim?m.main.Aim:V(290,-152);
-  m.PlayWave("Rift_Plate_3",0,-9);
- });
- void DrawWarp(){
-  float u=(float)((clock-warpStart)/.68);
-  if(u<0||u>=1)return;
-  var from=V(0,-152);
-  var ink=new Color("c88aff");
-  float a=1-Ease((u-.45f)/.55f);
-  for(int j=0;j<2;j++){
-   var pos=j==0?from:warpEnd;
-   float open=Ease((u-j*.17f)/.25f);
-   if(open<=0)continue;
-   canvas.DrawSetTransform(pos,-.22f,V(.42f,1));
-   canvas.DrawCircle(Vector2.Zero,86*open,Alpha(new Color("190c29"),a*.78f));
-   canvas.DrawArc(Vector2.Zero,88*open,u*7,u*7+Mathf.Tau,48,Alpha(ink,a),6,true);
-   canvas.DrawArc(Vector2.Zero,81*open,-u*9,-u*9+4,36,Alpha(Colors.White,a),3,true);
-   canvas.DrawSetTransform(Vector2.Zero);
-  }
-  for(int j=0;j<8;j++){
-   float t=(u-.12f-j*.016f)/.33f;
-   if(t<0||t>1)continue;
-   canvas.DrawCircle(from.Lerp(warpEnd,t)-V(0,52*Pulse(t)),9-j,Alpha(j==0?Colors.White:ink,a));
-  }
- }
  double hurt=-10,dead=-10;
  bool blocked;
  sealed class Track {
   public Clip Clip;public Duel Style;public readonly List<Vector2> Targets=new();
-  public int Id,Hits,Next,Lane;public string Tag;public bool Metal;
+  public bool FromReveal;
+  public int CardKey=-1;public bool Sworn,NoUpgrade;
+  public int Id,Hits,Next,Milled;public string Tag;public bool Metal;
   public double Start;
   public float Duration;
   public Vector2 Aim;
   public bool HasAim;
  }
- readonly Track main=new(),chase=new(),left=new(),right=new();
+ readonly Track main=new(),chase=new(),left=new(),right=new(),rear=new();
  Motion(Sprite2D b,int id){
   body=b;form=id;
   canvas=new Node2D{Name="HawkMotion",ZIndex=1};
@@ -70,7 +41,7 @@ public sealed partial class Motion {
   try{actors.Add(b,new Motion(b,id));}catch(Exception ex){Warn(ex);}
  }
  public static void Form(Sprite2D b,int id){
-  if(actors.TryGetValue(b,out var m)){m.form=id;m.wounded=null;m.ending=false;m.canvas.Position=new(0,b.Texture.GetHeight()*.5f);m.canvas.Scale=Vector2.One/b.Scale.X;m.main.Clip=null;m.dead=-10;}
+  if(actors.TryGetValue(b,out var m)){m.form=id;m.foilSerial++;m.steelSerial++;m.steelRecorded=0;m.steelSync=false;m.talonBeat=0;m.DropFoil();m.ClearWarp();m.clawSeen=false;m.clawEchoAt=m.clawReleaseAt=-40;m.intent=0;m.intentAt=m.lastBeat=m.talonEnd=m.bladeEnd=-30;m.talonPlaying=false;m.wounded=null;m.ending=false;m.canvas.Position=new(0,b.Texture.GetHeight()*.5f);m.canvas.Scale=Vector2.One/b.Scale.X;m.main.Clip=null;m.dead=-10;}
  }
  void Start(){
   try{
@@ -79,7 +50,7 @@ public sealed partial class Motion {
    // The parent retains the original bounds, hit testing and the game's transforms.
    canvas.Position=new(0,body.Texture.GetHeight()*.5f);
    canvas.Scale=Vector2.One/body.Scale.X;
-   if(form<3){Prepare("Rapier");Prepare("Falcon");Prepare("Rift");Warm(0,1,10,11,19,21);PreparePalm();}
+   if(form<3){WarmTalon();Prepare("Rapier");Prepare("Falcon");Prepare("Rift");Warm(1,2,5,6,10,11,12,19,21);PreparePalm();}
    else if(form==3)Warm(7);
    else if(form==4)Warm(16,17);
    else Warm(8,9);
@@ -89,8 +60,11 @@ public sealed partial class Motion {
   }catch(Exception ex){Fail(ex);}
  }
  static void Warm(params int[] ids){foreach(int i in ids)if(Sheet(i)==null)throw new Exception(Frames.Sheets[i]);}
- public static void Team(Creature owner,int mask){
+ public static void Team(Creature owner,int mask,int forms=0,bool armor=false){
   Try(owner,m=>{
+   m.knownForms=forms;m.fieldArmor=armor;m.next=0;
+   if(m.fieldMask==mask)return;
+   m.fieldMask=mask;
    if((mask&1)!=0){Warm(2,12,20);Prepare("Greatsword");Prepare("Berserker");}
    if((mask&128)!=0)Warm(7);
    for(int i=7;i<=11;i++)if((mask&(1<<i))!=0)PrepareAlly(i);
@@ -113,6 +87,8 @@ public sealed partial class Motion {
   }catch(Exception ex){Warn(ex);}
  }
  public static void Hero(Creature actor,int kind,Creature to,int key=-1,int hits=1)=>Try(actor,m=>{
+  if(key==76)m.fieldArmor=true;
+  m.main.CardKey=key;
   if(m.form<3)m.Play(m.main,Clips.Heroes[3*m.form+kind],kind,to,hits,Duel.Find(key));
   if(key==32&&m.form<3&&actor.CombatState!=null){
    foreach(var enemy in actor.CombatState.HittableEnemies){
@@ -135,25 +111,41 @@ public sealed partial class Motion {
  void Reveal(int id){
   var t=reveals[id-7];
   Play(t,Clips.Ascended[id-7],id,null);
-  t.Lane=0;
-  while(reveals.Any(other=>other!=t&&other.Clip!=null&&other.Lane==t.Lane))t.Lane++;
-  t.Duration=.86f;t.Tag=null;
+  t.Duration=RevealSpan;t.Tag=null;
+  foreach(var lane in new[]{left,right,rear,chase}){
+   if(lane.Id!=id||lane.Clip==null)continue;
+   if(lane==chase&&vanguardCue is {Valid:true,complete:false})continue;
+   t.Start=Math.Max(t.Start,lane.Start+lane.Duration);
+  }
   revealing=true;
-  PlayWave(ApostleTag(id,true,true),0,-12);
-
-  foreach(var other in new[]{left,right,chase})if(other.Id==id)other.Clip=null;
+  next=0;
  }
- public static void Ally(Creature owner,int id,Creature to=null,int hits=1,bool beast=false,bool changing=false)=>Try(owner,m=>{
+ void RevealTick(Track t){
+  if(t.Clip==null||clock<t.Start)return;
+  if(t.Next==0){
+   t.Next=1;knownForms|=1<<t.Id;
+   PlayWave(ApostleTag(t.Id,true,true),0,-15);
+   RevealSound(t.Id);
+  }
+  Expire(t);
+
+ }
+ public static void Ally(Creature owner,int id,Creature to=null,int hits=1,bool beast=false,bool changing=false,bool sworn=false,bool noUpgrade=false)=>Try(owner,m=>{
   if(id is >=7 and <=11)PrepareAlly(id);
   if(changing&&id is >=7 and <=11){m.Reveal(id);return;}
-  if(to==null&&id is 2 or 4 or 9 or 10 or 11)to=owner.CombatState?.HittableEnemies.FirstOrDefault();
-  var channel=id is 0 or 7 or 12?m.chase:m.left.Clip==null||m.left.Id==id?m.left:m.right.Clip==null||m.right.Id==id?m.right:m.left.Start<m.right.Start?m.left:m.right;
+  if(id is >=3 and <=6 or >=8 and <=11)to=null;
+  var channel=id is 0 or 7 or 12?m.chase:m.SupportTrack(id);
   m.Play(channel,beast?Clips.Ascended[id-7]:Clips.Allies[id],id,to,hits);
-  if(id==2)channel.Tag="Rapier";
-  if(id==3){channel.Tag="Greatsword";channel.Metal=true;}
+  if(id==7&&beast)m.ZoddTargets(owner);
+  if(id==10)channel.Milled=0;
+  channel.Sworn=sworn;channel.NoUpgrade=noUpgrade;
+  if(id is >=1 and <=6){channel.Start=m.clock;m.next=0;m.BandSound(id,sworn);}
   if(id is >=7 and <=11){
    var reveal=m.reveals[id-7];
-   if(reveal.Clip!=null)channel.Start=reveal.Start+reveal.Duration-.065;
+   if(reveal.Clip!=null){
+    channel.Start=Math.Max(m.clock,reveal.Start+reveal.Duration);
+    channel.FromReveal=true;
+   }
    channel.Tag=ApostleTag(id,beast,false);
   }
  });
@@ -163,10 +155,12 @@ public sealed partial class Motion {
  });
  void Play(Track tr,Clip clip,int id,Creature to,int hits=1,Duel style=null){
   if(dead>=0)return;
-  bool repeat=tr.Clip!=null&&tr.Id==id&&style==null&&id!=12;tr.Style=style;
-  tr.Clip=clip;tr.Id=id;tr.Hits=Math.Clamp(hits,1,5);
+  tr.Style=style;
+  tr.FromReveal=false;tr.Clip=clip;tr.Id=id;tr.Hits=Math.Clamp(hits,1,5);
   tr.Duration=(style?.Seconds??(tr==chase&&id==12?LionRig.Duration:clip.Seconds))+(tr.Hits-1)*.115f;
-  tr.Start=clock-(repeat?.14:0)*tr.Duration;
+  if(tr==left||tr==right||tr==rear)tr.Duration=SupportSeconds(tr.Duration,false);
+  tr.Start=clock;
+  if(tr==main&&form<3){PrepareSword(style);ChainSword(style);}
   tr.Targets.Clear();tr.HasAim=false;tr.Metal=to!=null&&to.Block>0;tr.Next=0;
   tr.Tag=tr==chase?id==7?"Zodd":id==12?"Berserker":"Greatsword":
    tr==main&&form<3&&id==0?form==0?"Rapier":form==1?"Rift":"Falcon":null;
@@ -176,17 +170,18 @@ public sealed partial class Motion {
   }
   canvas.QueueRedraw();
  }
- float U(Track t)=>(float)((clock-t.Start)/t.Duration);
+ float U(Track t)=>BladeClock(t,(float)((clock-t.Start)/t.Duration));
  void Expire(Track t){if(t.Clip!=null&&U(t)>=1)t.Clip=null;}
  double next;
  void Step(){
   try{
    if(!canvas.CanProcess())return;
-   clock+=canvas.GetProcessDeltaTime();
+   clock+=canvas.GetProcessDeltaTime()*Rate;
    if(clock<next)return;
-   Sound(main);Sound(chase);Sound(left);Sound(right);Expire(main);Expire(chase);Expire(left);Expire(right);
-   if(revealing){revealing=false;foreach(var t in reveals){Expire(t);revealing|=t.Clip!=null;}}
-   bool moving=clock-arrival<1.3||clock-slapStart<1.17||clock-warpStart<.72||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||clock-hurt<.4||dead>=0;
+   TalonTick();
+   Sound(main);Sound(chase);Sound(left);Sound(right);Sound(rear);Expire(main);Expire(chase);Expire(left);Expire(right);Expire(rear);
+   if(revealing){revealing=false;foreach(var t in reveals){RevealTick(t);revealing|=t.Clip!=null;}}
+   bool moving=clock-lastSortie<.38||ReadBladeMoving||ClawMoving||OmenMoving||CrestMoving||MarchMoving||BondMoving||ChoiceMoving||EmberMoving||GuardMoving||SiegeMoving||RaidMoving||ChargeMoving||EchoMoving||OathMoving||WoundMoving||HeavyMoving||TalonMoving||clock-arrival<1.3||clock-slapStart<1.17||WarpMoving||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||rear.Clip!=null||clock-hurt<.43||dead>=0;
    next=clock+(moving?0:.09);
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -195,6 +190,11 @@ public sealed partial class Motion {
  static Vector2 V(float x,float y)=>new(x,y);
  static Color Alpha(Color c,float a)=>new(c,Math.Clamp(a,0,1));
  void Draw(int idx,Vector2 foot,float height,float alpha=1,bool shade=true,bool mirror=false){
+  int hawk=HawkPose(idx);
+  if(hawk>=0){DrawHawk(hawk,foot,height,alpha,shade,mirror);return;}
+  if((idx is >=9 and <=17 or >=93 and <=98 or >=102 and <=107)&&DrawReborn(idx,foot,height,alpha,shade,mirror))return;
+  if(stepping && StepActor(idx,foot,height,alpha,shade,mirror))return;
+  idx=ArmorCel(idx);
   if(idx is >=144 and <162){DrawKnight(idx,foot,alpha,shade);return;}
   var rect=Frames.Regions[idx];
   float ratio=height/rect.Size.Y;
@@ -207,13 +207,23 @@ public sealed partial class Motion {
   else if(idx is >=45 and <=50)ratio=height/352;
   var size=rect.Size*ratio;
   if(shade){
-   canvas.DrawSetTransform(foot,0,V(1,.15f));
-   canvas.DrawCircle(Vector2.Zero,Math.Min(105,size.X*.4f),Alpha(Colors.Black,.39f*alpha));
-   canvas.DrawSetTransform(Vector2.Zero);
+   if(stepping&&StepFrame(stepId,idx)){
+    float y=BandHome(stepId).Y;
+    GroundInk(V(foot.X,y),idx,height,alpha,mirror,Math.Max(0,y-foot.Y));
+   }else GroundInk(foot,idx,height,alpha,mirror);
   }
   if(mirror)canvas.DrawSetTransform(V(foot.X*2,0),0,V(-1,1));
   canvas.DrawTextureRectRegion(Sheet(idx/9),new Rect2(foot-V(size.X*.5f,size.Y),size),rect,Alpha(Colors.White,alpha));
   if(mirror)canvas.DrawSetTransform(Vector2.Zero);
+ }
+ void RestFigure(int idle,Vector2 origin,float opacity){
+  if(!Silver){Draw(idle,origin,form<3?310:380,opacity);return;}
+  if(!TalonLoaded)WarmTalon();
+  GroundInk(origin,idle,310,opacity);
+  float cycle=(float)clock*2.35f;
+  canvas.DrawSetTransform(origin,.005f*MathF.Sin(cycle));
+  try{TalonFigure(0,Vector2.Zero,opacity);}
+  finally{canvas.DrawSetTransform(Vector2.Zero);}
  }
  void Paint(){
   try{
@@ -223,21 +233,27 @@ public sealed partial class Motion {
    float fall=dead<0?0:Math.Clamp((float)(clock-dead)/.43f,0,1);
    var origin=V((form<3?-1:1)*recoil*(blocked?5:20),0);
    int idle=Clips.Idle[form][(int)(time*2.5f)%4];
+   ReadBladePaint(false);ClawBackdrop();OmenPaint(false);EmberBackdrop();GuardBackdrop();
+   WaitingBand(fall);SortieFeet();
+   if(dead<0)RaidBack();
    if(wounded!=null)DrawWounded(origin,fall);
    else if(form==5)Council(origin,1-fall);
    else if(ending)LastPose(origin,(float)(clock-dead));else if(dead>=0&&form<3)Draw(99+form*3+Math.Min(2,(int)(fall*3)),origin,310);
    else if(clock-slapStart<1.17&&form is 1 or 2)SlapReceiver(origin);
+   else if((talonPlaying||talonBeat>0&&clock-talonEnd<.28)&&DrawTalonBody(origin)){}
+   else if(SiegeBody(origin)||RaidBody(origin)||ChargeBody(origin)||EmberBody(origin)||GuardBody(origin)||DrawTalonBody(origin)){}
    else if(main.Clip!=null&&dead<0)ActionPose(origin);
    else if(recoil>.24f&&form==4)Draw(blocked?154:155,origin,380);
    else if(recoil>.24f&&form<3)Draw(blocked?Clips.Heroes[form*3+1].Keys[1]:99+form*3,origin,310);
-   else Draw(idle,origin,form<3?310:380,1-fall);
+   else RestFigure(idle,origin,1-fall);
    if(dead<0){
-    if(left.Clip!=null)Support(left,0,10);
-    if(right.Clip!=null)Support(right,112,16);
+    if(rear.Clip!=null)Support(rear,SupportOffset(rear,2),4);
+    if(left.Clip!=null)Support(left,SupportOffset(left,0),10);
+    if(right.Clip!=null)Support(right,SupportOffset(right,1),16);
     DrawReveals();DrawWarp();
    }
    if(chase.Clip!=null&&clock>=chase.Start)Follow();
-   DrawSlap();
+   OmenPaint(true);ReadBladePaint(true);DrawSlap();TalonInk();HeavyOverlay();ChargePaint();RaidFront();SiegePaint();EchoInk();OathPaint();MusterPaint();OfferingPaint();ChoicePaint();BondPaint();MarchPaint();CrestPaint();
    if(recoil>0)Burst(origin+V(0,-145),blocked?new Color("82dcff"):new Color("ffb994"),(float)(clock-hurt)/.21f,blocked?Clips.Ward:Clips.Strike);
   }catch(Exception ex){Fail(ex);}
  }
@@ -261,7 +277,7 @@ public sealed partial class Motion {
    }
    return;
   }
-  if(u<.25f)return;
+  if(u<.25f||IsGuard(main.CardKey)||IsScene(main.CardKey))return;
   var center=foot+V(dir*65,-140);
   if(main.HasAim&&c.Fx is Clips.Cut or Clips.Thrust or Clips.Void)center=main.Aim;
   if(main.Id==0&&main.Hits>1){
@@ -297,7 +313,8 @@ public sealed partial class Motion {
   int i=idx-162;
   return 100f-(GuardToes[i]-Frames.Regions[idx].Size.X*.5f)*Clips.Allies[3].Height/502f-(i==0?94:i==1?28:0);
  }
- void Follow(){if(chase.Id==12){Lion();return;}
+ void Follow(){if(chase.Id==12){BerserkStrike();return;}
+  if(chase.Id is 0 or 7){VanguardSignature();return;}
   var c=chase.Clip;float u=U(chase);
   float reach=chase.HasAim?Math.Clamp(chase.Aim.X-120,50,1900):220;
   float x=Mathf.Lerp(55,reach,1-MathF.Pow(1-Math.Min(1,u/.34f),3));
@@ -336,6 +353,18 @@ public sealed partial class Motion {
   }
  }
 }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

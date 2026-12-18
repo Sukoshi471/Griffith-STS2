@@ -46,7 +46,14 @@ public sealed partial class Motion {
   try{
    for(int i=1;i<=3;i++)foreach(string mat in new[]{"Body","Plate"}){
     var key=$"{tag}_{mat}_{i}";
-    if(!audio.ContainsKey(key))audio[key]=AudioStreamWav.LoadFromBuffer(Godot.FileAccess.GetFileAsBytes("res://Griffith/"+key+".wav"));
+    if(audio.ContainsKey(key))continue;
+    var raw=tag switch{
+     "Greatsword" or "Berserker"=>FieldAudio.Timed(2,mat=="Plate"?(i==3?14:15):(i==3?10:i==2?19:8)),
+     "Rapier"=>FieldAudio.Timed(0,mat=="Plate"?(i==3?29:25):41+i),
+     _=>null
+    };
+    if(raw!=null)audio[key]=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,Data=raw};
+    else audio[key]=AudioStreamWav.LoadFromBuffer(Godot.FileAccess.GetFileAsBytes("res://Griffith/"+key+".wav"));
    }
   }catch(Exception ex){muted=true;GD.PushWarning(ex.Message);}
  }
@@ -64,13 +71,15 @@ public sealed partial class Motion {
  void Sound(Track track){
   if(muted||track.Clip==null||clock<track.Start)return;
   if(track==main&&form>=3){BossSound(track);return;}
-  if(track.Tag==null)return;
+  bool steel=track==main&&track.Style!=null&&track.Style.Key!=31;
+  if(steel&&steelSync||!steel&&track.Tag==null)return;
   var u=U(track);
   while(track.Next<track.Hits){
    float contact=Contact(track,track.Next,track==chase);
-   if((contact-u)*track.Duration>.12f)break;
+   if((contact-u)*track.Duration>(steel&&form is 1 or 2?0:.12f))break;
    var k=track.Next++;
    if((u-contact)*track.Duration>.075f)continue;
+   if(steel){SteelSound(track.Style.Key,k,track.Metal);if(form is 1 or 2)RiftAudio(form+1,k);continue;}
    var name=track.Tag.StartsWith("Apostle")?track.Tag:track.Tag+(track.Metal?"_Plate_":"_Body_")+(k==track.Hits-1?3:k%2+1);
    PlayWave(name,Math.Max(0,.12f+(u-contact)*track.Duration),track.Tag.StartsWith("Apostle")?-13:-10);
   }
@@ -88,3 +97,5 @@ public sealed partial class Motion {
    }catch(Exception ex){muted=true;GD.PushWarning(ex.Message);}
  }
 }
+
+

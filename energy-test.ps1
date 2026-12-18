@@ -42,7 +42,7 @@ try{
    $xc.Owner=$pc
    $types['CardPile'].GetField('_cards',52).GetValue($playPile).Add($xc)
    if($upgrade){$xc.GetType().GetMethod('UpgradeInternal',52).Invoke($xc,@($false))}
-   Assert-HawkTest ($xc.EnergyCost.CostsX -and ![WhiteHawk.CrimsonEgg]::Legal($xc)) "native X $key"
+   Assert-HawkTest ($xc.EnergyCost.CostsX -and [WhiteHawk.CrimsonEgg]::CanRetrieve($xc) -and ![WhiteHawk.CrimsonEgg]::CanWaive($xc)) "native X $key"
    foreach($hasChem in 0,1){
     $combat.listeners=[MegaCrit.Sts2.Core.Models.AbstractModel[]]@()
     if($hasChem){$combat.listeners=[MegaCrit.Sts2.Core.Models.AbstractModel[]]@($chem)}
@@ -78,3 +78,23 @@ foreach($origin in $baseDeck){
  }
 }
 'PASS 84 native X resolutions, 336 effect counts and 184 basic / Strike Dummy / Perfected Strike checks'
+$dropEgg=$x.StartingRelics[0].ToMutable()
+$dropEgg.Owner=$pc
+$dropEgg.ResetBattle()
+$dropCard=$baseDeck[1].ToMutable()
+$dropCard.Owner=$pc
+$dropEgg.AfterCardDiscarded($null,$dropCard).GetAwaiter().GetResult()
+Assert-HawkTest ($dropEgg.Drops -eq 1 -and $dropEgg.Enhanced(40,0)) 'actual native discard callback'
+$dropEgg.NewTurn()
+$null=$dropEgg.Hire(4)
+$dropEgg.Learn(53,2)
+$null=$dropEgg.ObserveMove($dropCard,'Draw','Discard')
+$pendingBook=[WhiteHawk.CrimsonEgg].GetField('pendingLibrary',52)
+$pendingAlly=[WhiteHawk.CrimsonEgg].GetField('pendingCorkus',52)
+Assert-HawkTest ($pendingBook.GetValue($dropEgg) -eq 2 -and $pendingAlly.GetValue($dropEgg) -and !$dropEgg.Drops) 'mill activates Library and Corkus only'
+$dropEgg.AfterCardDiscarded($null,$dropCard).GetAwaiter().GetResult()
+$null=$dropEgg.ObserveMove($dropCard,'Draw','Discard')
+Assert-HawkTest ($pendingBook.GetValue($dropEgg) -eq 0 -and $dropEgg.Drops -eq 1) 'no repeated library on mixed discard'
+$dropEgg.NewTurn()
+Assert-HawkTest (!$pendingAlly.GetValue($dropEgg) -and !$dropEgg.SupplyReady) 'new turn clears pending effects'
+'PASS native discard hook, Library, Corkus, mixed triggers and reset'

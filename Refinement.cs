@@ -2,7 +2,9 @@ using HarmonyLib;
 namespace WhiteHawk;
 [Pool(typeof(FalconRelics))]
 public sealed class AwakenedEgg:CrimsonEgg {
- public override L Localization=>new RelicLoc(HawkText.T("觉醒的霸王之卵"),HawkText.T("连续打出2张攻击牌，先锋追击。每回合限1次。每次追击多打1段。"),HawkText.T("贴近耳边，里面竟有心跳。"));
+ const string AwakeRules="可在商店招募同伴，最多上阵3人。格斯或佐德上阵时，每次追击多打1段。";
+ protected override string TipRules=>AwakeRules;
+ public override L Localization=>EggHelp(new RelicLoc(HawkText.T("觉醒的霸王之卵"),CardKeywords.Highlight(HawkText.T(AwakeRules)),HawkText.T("贴近耳边，里面竟有心跳。")));
  public override RelicRarity Rarity=>RelicRarity.Event;
  public override string PackedIconPath=>Art.Path("awakened");
  public override RelicModel GetUpgradeReplacement()=>null;

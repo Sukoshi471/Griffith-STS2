@@ -15,7 +15,7 @@ public static class HawkPlaylist {
  public static int Step(int at,int n,int d)=>n==0?-1:at<0?(d<0?n-1:0):(at+d+n)%n;
  public static string Scene(bool eclipse,bool final,bool zodd,bool boss,bool camp,bool light,bool dark)=>eclipse?"Eclipse":final?"GodHand":zodd?"Zodd":boss?"Boss":camp?"Camp":light?"Falcon":dark?"Femto":"Hawk";
  static readonly Dictionary<string,string[]> hints=new(){
-  ["Hawk"]=["forces","aria","earth"],["Camp"]=["guts","gatsu","behelit","earth"],
+  ["Hawk"]=["forces","aria","earth"],["Camp"]=["gats","guts","gatsu","behelit","earth"],
   ["Eclipse"]=["murder","fear","sacrifice"],["Femto"]=["sign","ashcrow"],
   ["Falcon"]=["aria","forcesii","indra"],["Zodd"]=["zoddo","sign"],
   ["Boss"]=["灰よ","haiyo","forcesii","sign"],["GodHand"]=["ashcrow","sign3","灰よ"]

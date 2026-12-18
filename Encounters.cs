@@ -34,7 +34,7 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
    int Hit()=>entry.hit+cycles*(ArtId==3?3:2);
    async Task Perform(IReadOnlyList<Creature> targets){
     if(entry.shield>0)await CreatureCmd.GainBlock(Creature,entry.shield,ValueProp.Move,null,false);
-    Motion.Enemy(Creature,i,targets.FirstOrDefault(),entry.hit>0?Hit():0);
+    await Motion.EnemyBeat(Creature,i,targets.FirstOrDefault(),entry.hit>0?Hit():0);
     if(entry.hit>0){
      if(targets.Count==1)await DamageCmd.Attack(Hit()).FromMonster(this).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
      else await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);

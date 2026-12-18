@@ -18,6 +18,25 @@
     $id=$model.GetType().Name+'.'+$line.Item1
     $v=$line.Item2
     if(!$v){continue}
+    # Localized descriptions may repeat a keyword or express it with a pronoun.
+    # Validate generated spans against each language's text before comparing format tokens.
+    if($line.Item1 -eq 'description' -and ($model -is [WhiteHawk.FalconCard] -or $model -is [WhiteHawk.MidlandRat] -or $model -is [MegaCrit.Sts2.Core.Models.RelicModel])){
+     $plain=$v -creplace '\[gold\]([^\[\]{}]+)\[/gold\]','$1'
+     Assert-HawkTest ($plain -notmatch '\[/?gold\]') "invalid keyword markup $code $id"
+     if($model -is [WhiteHawk.FalconCard]){
+      $body=[WhiteHawk.FalconCard].GetProperty('BodyText',52).GetValue($model)
+      Assert-HawkTest ($plain -ceq $body) "rules changed $code $id"
+      foreach($term in '剑技','调兵','伏击'){
+       $needed=switch($term){
+        '剑技' {[WhiteHawk.CrimsonEgg]::Sword($model.Key)}
+        '调兵' {$model.Key -in 2,5,7,12,20,34,49,66}
+        '伏击' {$model.Key -in 1,3,6,13,29,36,46,66,71,73}
+       }
+       if($needed){Assert-HawkTest ($v.Contains('[gold]'+[WhiteHawk.HawkText]::T($term)+'[/gold]')) "unmarked $term $code $id"}
+      }
+     }
+     $v=$plain
+    }
     $parts=([regex]::Matches($v,'\{[^}]+\}|\[/?gold\]').Value|Sort-Object) -join '|'
     if($code -eq 'zhs'){$baseline[$id]=$parts}
     elseif($baseline[$id] -ne $parts){throw "$code token mismatch $id $parts expected $($baseline[$id])"}

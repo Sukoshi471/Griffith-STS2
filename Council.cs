@@ -28,7 +28,7 @@ public partial class GodHand {
    async Task Act(IReadOnlyList<Creature> targets){
     if(Last)return;
     int hit=Damage();
-    Motion.Enemy(Creature,i,targets.FirstOrDefault(),hit*Hits[i]);
+    await Motion.EnemyBeat(Creature,i,targets.FirstOrDefault(),hit*Hits[i]);
     await DamageCmd.Attack(hit).FromMonster(this).WithHitCount(Hits[i]).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
     if(i==3)cycle++;
    }
@@ -38,7 +38,7 @@ public partial class GodHand {
   }).ToArray();
   for(int i=0;i<4;i++)moves[i].FollowUpState=moves[(i+1)%4];
   async Task Doom(IReadOnlyList<Creature> targets){
-   Motion.Enemy(Creature,3,targets.FirstOrDefault(),999);
+   await Motion.EnemyBeat(Creature,3,targets.FirstOrDefault(),999);
    await DamageCmd.Attack(999).FromMonster(this).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
   }
   var doom=new MoveState("MOVE_7",Doom,new SingleAttackIntent(999));
@@ -63,7 +63,14 @@ public sealed class MidlandRat:CustomCardModel {
  public MidlandRat():base(-1,CardType.Status,CardRarity.Token,TargetType.None,false,false){}
  public override CardPoolModel Pool=>ModelDb.CardPool<FalconCards>();
  public override string CustomPortraitPath=>Art.Path("vermin");
- public override L Localization=>new CardLoc(HawkText.T("疫鼠"),HawkText.T("回合结束时，若仍在手牌中，将一张疫鼠放入弃牌堆。被调兵时消耗。"));
+ public override L Localization=>new CardLoc(HawkText.T("疫鼠"),CardKeywords.Highlight(HawkText.T("回合结束时，若仍在手牌中，将一张疫鼠放入弃牌堆。被调兵时消耗。")),
+  ("muster.title",HawkText.T("调兵")),("muster.description",FalconCard.MusterHelp));
+ protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips{
+  get{
+   foreach(var tip in base.ExtraHoverTips)yield return tip;
+   yield return new MegaCrit.Sts2.Core.HoverTips.HoverTip(new MegaCrit.Sts2.Core.Localization.LocString("cards",Id.Entry+".muster.title"),FalconCard.MusterHelp,null);
+  }
+ }
  public override IEnumerable<CardKeyword> CanonicalKeywords=>[CardKeyword.Unplayable];
  protected override bool IsPlayable=>false;
 }
@@ -104,7 +111,7 @@ public partial class CrimsonEgg {
  }
  public async Task Accept(PlayerChoiceContext ctx){
   if(offered<0||!Has(offered)||council?.Face!=0)return;
-  banished|=1<<offered;Notice(HawkText.T("远方的城堡　·　")+Flight.Names[offered]+HawkText.T("本战离队"));offered=-1;
+  banished|=1<<offered;Motion.Team(Owner.Creature,Team,War.Forms,Buff(76)>0);Notice(HawkText.T("远方的城堡　·　")+Flight.Names[offered]+HawkText.T("本战离队"));offered=-1;
   await PlayerCmd.GainEnergy(2,Owner);await CardPileCmd.Draw(ctx,3,Owner,false);Refresh();
  }
  async Task Rat(PileType pile){
@@ -122,7 +129,7 @@ public partial class CrimsonEgg {
    int id=turn<=survivors.Length?survivors[turn-1]:-1;
    string[] help=[HawkText.T("全队重新行动，格斯追击"),HawkText.T("20格挡，1能量"),HawkText.T("发动弃牌堆里的伏击"),HawkText.T("抵挡下一次伤害"),HawkText.T("换掉无法打出的牌"),HawkText.T("取回一张消耗牌并升级，免费"),HawkText.T("抽2张牌，1能量")];
    Notice(HawkText.T("命定之死　·　")+(turn>=3?HawkText.T("本回合结束时发动"):HawkText.T("还剩 ")+(4-turn)+HawkText.T(" 回合"))+(id<0?"":"\n"+Flight.Names[id]+"　"+help[id]));
-   if(id>0)Motion.Ally(me,id);
+   if(id>0){await Motion.FinishActor(me,id);Motion.Ally(me,id);}
    switch(id){
     case 0:Rearm(true);await Rally(ctx,null,0);break;
     case 1:await Armor(20);await PlayerCmd.GainEnergy(1,Owner);break;
@@ -174,3 +181,4 @@ public partial class CrimsonEgg {
   for(int n=0;n<rats;n++)await Rat(PileType.Discard);
  }
 }
+

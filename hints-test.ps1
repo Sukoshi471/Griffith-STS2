@@ -93,3 +93,64 @@ foreach($n in 1..5){
  }
 }
 'PASS 96 attack beat cases and 15 contact timestamps'
+$supplyEgg=$x.StartingRelics[0].ToMutable()
+$supplyEgg.ResetBattle()
+$ordinary=$x.CardPool.AllCards | Where-Object Key -eq 0 | Select-Object -First 1
+$trapCard=$x.CardPool.AllCards | Where-Object Key -eq 3 | Select-Object -First 1
+foreach($pair in 'Play Discard','Draw Exhaust','Discard Draw','None Discard','Hand Play'){
+ $a,$b=$pair.Split(' ')
+ $null=$supplyEgg.ObserveMove($ordinary,$a,$b)
+ Assert-HawkTest (!$supplyEgg.SupplyReady -and !$supplyEgg.Enhanced(40,0)) "false supply $pair"
+}
+Assert-HawkTest (!$supplyEgg.ObserveMove($ordinary,'Draw','Discard')) 'ordinary mill is not ambush'
+Assert-HawkTest ($supplyEgg.SupplyReady -and $supplyEgg.Enhanced(40,0) -and $supplyEgg.Drops -eq 0) 'mill lights supply only'
+$supplyEgg.NewTurn()
+Assert-HawkTest (!$supplyEgg.SupplyReady) 'supply resets'
+Assert-HawkTest ($supplyEgg.ObserveMove($trapCard,'Draw','Discard') -and $supplyEgg.SupplyReady) 'ambush and supply'
+Assert-HawkTest (!$supplyEgg.ObserveMove($trapCard,'Draw','Discard') -and $supplyEgg.Pending -eq 1) 'no duplicate trap'
+$supplyEgg.NewTurn()
+[WhiteHawk.CrimsonEgg].GetProperty('Drops').SetValue($supplyEgg,1)
+Assert-HawkTest ($supplyEgg.SupplyReady -and $supplyEgg.Enhanced(40,0)) 'actual discard lights supply'
+'PASS camp supply / direct discard, mill, ambush, exclusions and reset'
+foreach($road in 0,1,2){
+ $guideEgg=$x.StartingRelics[0].ToMutable()
+ $guideEgg.Fate=$road
+ $guideEgg.ResetBattle()
+ $v=if($road -eq 1){7}else{0}
+ $g=$v+1
+ $null=$guideEgg.Hire($g)
+ Assert-HawkTest (!$guideEgg.Enhanced(5,0) -and !$guideEgg.Enhanced(22,0)) "fresh $road"
+ $null=$guideEgg.Take($g,$false)
+ Assert-HawkTest (!$guideEgg.Enhanced(5,0) -and $guideEgg.Enhanced(22,0) -and $guideEgg.ResetPreview($true).Contains([WhiteHawk.Flight]::Names[$g])) "team only $road"
+ $null=$guideEgg.Take(0,$false)
+ $null=$guideEgg.ClaimVow(0)
+ Assert-HawkTest ($guideEgg.Enhanced(5,0) -and $guideEgg.ResetTargets($false) -eq (1 -shl $v)) "front only $road"
+ $guideEgg.Rearm()
+ Assert-HawkTest ($guideEgg.Used($g) -and !$guideEgg.Used($v) -and $guideEgg.AllyStatus($v).Contains('本回合已行动')) "front history $road"
+ $guideEgg.Rearm($true)
+ Assert-HawkTest (!$guideEgg.Enhanced(22,0) -and $guideEgg.Active -eq 2) "history preserved $road"
+ if($road -eq 2){Assert-HawkTest ($guideEgg.AllyChange(0).Contains('本回合已触发') -and $guideEgg.AllyChange(0).Contains([WhiteHawk.CrimsonEgg]::Vows[0])) 'oath unaffected'}
+ if($road -eq 1){
+  Assert-HawkTest ($guideEgg.AllyChange(7).Contains('第三幕')) 'before act 3'
+  [WhiteHawk.CrimsonEgg].GetProperty('Light').SetValue($guideEgg,$true)
+  foreach($i in 7..11){
+   $limit=[WhiteHawk.Campaign]::Limits[$i-7]
+   $null=$guideEgg.War.Record($i,1,4095,$true)
+   Assert-HawkTest ($guideEgg.AllyChange($i).Contains("1/$limit")) "progress $i"
+   $null=$guideEgg.War.Record($i,$limit,4095,$true)
+   Assert-HawkTest ($guideEgg.AllyChange($i).Contains('已解放') -and $guideEgg.AllyChange($i).Contains([WhiteHawk.Flight]::Gifts[$i-7])) "form $i"
+  }
+ }
+ $null=$guideEgg.Change($v)
+ Assert-HawkTest ($guideEgg.ResetPreview($false) -eq $guideEgg.ReserveNotice) "reserve $road"
+}
+foreach($w in 960,1280,1920,3840){
+ $h=$w*9/16
+ $k=[math]::Min(1.0,[math]::Min($w/1680,$h/1020))
+ foreach($u in 0,.5,1){
+  $origin=[WhiteHawk.CrimsonEgg]::OrderDock($w,$h,$k,[Godot.Vector2]::new($u,$u))
+  $xy=[WhiteHawk.CrimsonEgg]::GuideDock([Godot.Vector2]::new($w,$h),$origin,$k)
+  Assert-HawkTest ($xy.X -ge 0 -and $xy.Y -ge 0 -and $xy.X+510*$k -le $w+1 -and $xy.Y+470*$k -le $h+1) "guide bounds $w $u"
+ }
+}
+'PASS regular versus extra actions, rearm previews, oaths, 5 awakened forms and 12 guide layouts'

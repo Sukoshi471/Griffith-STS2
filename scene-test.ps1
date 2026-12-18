@@ -4,7 +4,7 @@ foreach($i in 0..2){
  Assert-HawkTest ($form -eq $i) 'merchant form'
  foreach($t in 0..7){
   $n=[WhiteHawk.Stall]::Pose($form,$t)
-  Assert-HawkTest ($n -eq ($i*3+@(0,1,2,1)[$t%4]) -and (Test-Path "art/stall$n.png")) 'merchant animation'
+  Assert-HawkTest ($n -eq ($i*3+@(0,1,2,1)[$t%4]) -and ($(if($i -eq 0){Test-Path "art/motion/talon.png"}else{Test-Path "art/stall$n.png"}))) 'merchant animation'
  }
 }
 $tags=foreach($i in 7..11){
@@ -26,3 +26,16 @@ foreach($s in @(@(1280,960),@(1920,1080),@(2560,1080),@(3658,1978))){
  }
 }
 "PASS $n layout checks, 15 distinct cues and three character variants"
+foreach($frame in (0..8+90..92+99..101)){
+ $pose=[WhiteHawk.Motion]::HawkPose($frame)
+ Assert-HawkTest ($pose -ge 0 -and $pose -lt 18) "white mantle pose $frame"
+}
+foreach($frame in (9..89+93..98+102..107)){
+ Assert-HawkTest ([WhiteHawk.Motion]::HawkPose($frame) -eq -1) "other actors unaffected $frame"
+}
+foreach($name in 'talon.png','talon-guard.png'){
+ $resource=[WhiteHawk.Motion].Assembly.GetManifestResourceStream($name)
+ $path=if($name -eq 'talon.png'){'art/motion/talon.png'}else{'Studio/guard.png'}
+ try{Assert-HawkTest ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($resource)) -eq (Get-FileHash $path).Hash) "white mantle resource $name"}finally{$resource.Dispose()}
+}
+'PASS white mantle idle, action, guard, hit and fall routing and both embedded sheets'

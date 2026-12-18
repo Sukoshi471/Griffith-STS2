@@ -1,0 +1,212 @@
+using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.TestSupport;
+namespace WhiteHawk;
+public sealed partial class Motion {
+ // Intent and playback are independent. A new drag may begin while damage is resolving.
+ int intent,talonBeat,talonCount;
+ bool talonPlaying,talonLinked,talonMetal;
+ double intentAt=-30,talonAt=-30,talonEnd=-30,bladeEnd=-30,lastBeat=-30;
+ Vector2 talonPoint,bladeExit;
+ CrimsonEgg previewEgg;
+ Creature lockTarget;
+ float windup;
+ int priorBlade=-1;
+ readonly double[] impacts=[-30,-30,-30];
+ static Texture2D talonArt,guardArt,talonEye;
+ static Texture2D ReadTalon(string name){
+  using var stream=typeof(Motion).Assembly.GetManifestResourceStream(name);
+  if(stream==null)return null;
+  using var buf=new System.IO.MemoryStream();stream.CopyTo(buf);
+  using var image=new Godot.Image();
+  return image.LoadPngFromBuffer(buf.ToArray())==Error.Ok?ImageTexture.CreateFromImage(image):null;
+ }
+ static void WarmTalon(){
+  try{talonArt??=ReadTalon("talon.png");guardArt??=ReadTalon("talon-guard.png");talonEye??=ReadTalon("talon-eye.png");}
+  catch(Exception ex){Warn(ex);}
+ }
+ // Body, shop and combat use the same registered white-mantle drawings.
+ internal static Texture2D HawkPortrait(int pose=0){
+  if(talonArt==null||guardArt==null)WarmTalon();
+  if(talonArt==null)pose=9;
+  else if(guardArt==null)pose=0;
+  var sheet=pose>=9?guardArt:talonArt;
+  if(sheet==null)return null;
+  var r=cuts[pose];
+  return new AtlasTexture{Atlas=sheet,Region=new Rect2(r[0],r[1],r[2],r[3]),FilterClip=true};
+ }
+ static bool TalonLoaded=>talonArt!=null&&guardArt!=null;
+ bool Silver=>form==0&&wounded==null;
+ bool TalonMoving=>intent!=0||clock-intentAt<.19||talonPlaying||clock-talonEnd<.3||clock-lastBeat<.22;
+ bool Point(Creature target,out Vector2 pos){
+  pos=default;
+  if(target?.GetCreatureNode() is not NCreature node||!node.IsInsideTree())return false;
+  pos=canvas.ToLocal(node.VfxSpawnPosition);
+  return pos.IsFinite()&&pos.Length()<2600;
+ }
+ public static void TalonAim(Creature actor,int stage,Creature target,int key=31)=>Try(actor,m=>{
+  if(m.form>=3||m.dead>=0||!TalonLoaded)return;
+  int old=m.intent;
+  if(stage is 0 or 3&&m.selectedBlade!=key)return;
+  if(m.selectedBlade==31&&old==2&&stage is 0 or 1)m.LoseClaw();
+  if(stage is 2 or 3){m.clawSeen=false;m.clawReleaseAt=-40;}
+  m.selectedBlade=key;
+  if(stage==3){if(old>0){m.intent=3;m.intentAt=m.clock;}return;}
+  if(stage==0&&old==0)return;
+  m.foilLocked=stage==0&&old==2;m.foilOwner=stage==0?null:actor;
+  m.intent=stage;m.intentAt=m.clock;m.lockTarget=target;
+  m.previewEgg=stage==0?null:actor.Player?.Relics.OfType<CrimsonEgg>().FirstOrDefault();
+  if(stage==0||stage==2||old==0||old==3){
+   if(key==31)m.ClawVoice(m.ClawLook,stage);else m.TalonSound(stage);
+  }
+  m.next=0;m.canvas.QueueRedraw();
+ });
+ public static float TalonContact(int index,float first)=>first+(index switch{0=>0,1=>.169f,_=>.387f});
+ public static float TalonWindup(int ready,double age,bool chain)=>chain?.082f:ready>=2?.111f:ready==1?.17f-.05f*Math.Clamp((float)age/.12f,0,1):.19f;
+ public static async Task StrikeTalon(PlayerChoiceContext ctx,Creature actor,Creature target,AttackCommand command,int hits,bool linked){
+  Motion fx=null;int serial=0;
+  Try(actor,m=>{
+   if(!TalonLoaded||m.dead>=0||!m.Point(target,out var p))return;
+   m.talonLinked=(linked&&m.clock-m.bladeEnd<.68)||m.clock-m.talonEnd<.42;
+   bool committed=m.acceptedKey==31;
+   serial=++m.foilSerial;
+   m.foilLaunch=m.ReturningFoot();
+   m.windup=TalonWindup(committed?m.intent:0,m.clock-m.intentAt,m.talonLinked);
+   m.clawSource=ClawVanguard(actor.Player?.Relics.OfType<CrimsonEgg>().FirstOrDefault()?.Dark==true,m.chase.Id==12);
+   if(committed)m.acceptedKey=-1;
+   m.talonPoint=p;m.talonCount=hits;m.talonBeat=0;
+   m.talonAt=m.clock;m.talonPlaying=true;m.talonEnd=-30;
+   m.main.Clip=null;m.next=0;m.canvas.QueueRedraw();fx=m;
+  });
+  if(fx==null){Hero(actor,0,target,31,hits);await command.Execute(ctx);return;}
+  int beat=0;
+  try{
+   await command.BeforeDamage(async ()=>{
+    int i=beat++;
+    if(serial!=fx.foilSerial||i>=hits||fx.tree==null||fx.broken||fx.dead>=0)return;
+    double deadline=Math.Max(fx.talonAt+TalonContact(i,fx.windup),fx.lastBeat+.075);
+    float wait=(float)(deadline-fx.clock);
+    if(wait>0)await BeatWait(wait);
+    if(serial!=fx.foilSerial||!fx.talonPlaying||fx.tree==null||fx.broken||fx.dead>=0)return;
+    try{
+     if(fx.Point(target,out var pos))fx.talonPoint=pos;
+     fx.talonBeat=i+1;fx.impacts[i]=fx.lastBeat=fx.clock;
+     fx.clawHits[i]=fx.talonPoint;fx.clawForms[i]=fx.form;fx.clawBlocks[i]=fx.talonMetal=target.Block>0;fx.CaptureClaw(i);
+     if(fx.wounded!=null)fx.WoundClawTone(i,fx.woundHeight>250);
+     else fx.TalonSound(3+i);
+     if(fx.form is 1 or 2)fx.RiftAudio(fx.form+1,i);fx.canvas.QueueRedraw();
+    }catch(Exception ex){Warn(ex);}
+   }).Execute(ctx);
+  }finally{
+   if(serial==fx.foilSerial&&fx.talonPlaying){
+    fx.talonPlaying=false;fx.talonEnd=fx.clock;
+    fx.bladeEnd=fx.clock;fx.priorBlade=31;
+   }
+  }
+ }
+ void ChainSword(Duel style){
+  if(style==null){priorBlade=-1;bladeEnd=-30;talonEnd=-30;return;}
+  if(priorBlade==31&&style.Key!=31&&clock-talonEnd<.48&&Silver){
+   main.Start=clock-Math.Min(.19f,style.Contact(0,main.Hits)*.62f)*main.Duration;
+   bladeExit=ReturningFoot();
+  }else bladeExit=default;
+  priorBlade=style.Key;bladeEnd=clock+main.Duration;
+  talonEnd=-30;
+ }
+ void TalonTick(){
+  if(intent!=0&&(dead>=0||FoilExpired(intent,(float)(clock-intentAt),TalonInput.Holding(foilOwner,selectedBlade))))DropFoil();
+ }
+ // Source rectangle and registration point. Positions 9–12 are the fencing guard sheet.
+ static readonly int[][] cuts=[
+  [0,0,297,399,180,391],[391,30,415,368,550,385],[800,60,454,335,982,379],
+  [0,405,393,354,165,750],[353,451,503,305,563,749],[813,441,441,315,1018,750],
+  [0,853,390,364,183,1205],[350,782,452,453,545,1218],[784,776,470,444,1000,1206],
+  [0,0,397,405,173,394],[413,0,393,406,590,395],[410,823,407,420,570,1230],[825,820,425,425,1005,1235],
+  [833,0,421,406,1025,393],[0,410,398,402,183,789],[410,422,395,388,597,791],
+  [818,439,436,366,1018,785],[0,828,387,426,186,1226]];
+ // Resolve legacy clip numbers before generic sheet lookup, including recoil and fall.
+ public static int HawkPose(int idx)=>idx switch{
+  0=>1,1=>4,2=>5,3=>9,4=>10,5=>0,6=>13,7=>14,8=>17,
+  >=90 and <=92=>0,99=>12,100=>8,101=>8,_=>-1
+ };
+ void DrawHawk(int pose,Vector2 foot,float height,float alpha,bool shade,bool mirror){
+  if(!TalonLoaded)WarmTalon();
+  if(!TalonLoaded)throw new InvalidOperationException("White Hawk atlas unavailable");
+  if(shade)GroundInk(foot,90,height,alpha,mirror);
+  if(mirror)canvas.DrawSetTransform(V(foot.X*2,0),0,V(-1,1));
+  TalonFigure(pose,foot,alpha);
+  if(mirror)canvas.DrawSetTransform(Vector2.Zero);
+ }
+ void TalonFigure(int pose,Vector2 foot,float alpha=1){
+  var b=cuts[pose];
+  void Band(int x,int y,int right,int bottom){
+   var src=new Rect2(x,y,right-x,bottom-y);
+   const float k=.795f;
+   var dest=new Rect2(foot+V(x-b[4],y-b[5])*k,src.Size*k);
+   canvas.DrawTextureRectRegion(pose>=9?guardArt:talonArt,dest,src,Alpha(Colors.White,alpha));
+  }
+  // Partition the sheet along the gaps between projecting blades and adjacent capes.
+  switch(pose){
+   case 3:Band(0,405,393,569);Band(0,569,346,759);break;
+   case 4:Band(393,451,856,575);Band(353,575,812,756);break;
+   case 5:Band(856,441,1254,575);Band(813,575,1254,756);break;
+   case 6:Band(0,853,343,1064);Band(0,1064,390,1217);break;
+   case 7:Band(350,782,802,895);Band(350,895,774,1064);Band(395,1064,774,1235);break;
+   case 8:Band(810,776,1254,895);Band(784,895,1254,1220);break;
+   default:Band(b[0],b[1],b[0]+b[2],b[1]+b[3]);break;
+  }
+  if(pose<cups.Length)LongSteel(foot+RapierRoot(pose),foot+RapierTip(pose),alpha);
+ }
+ bool DrawTalonBody(Vector2 origin){
+  if(!TalonLoaded||dead>=0||ending||form>=3||wounded!=null)return false;
+  float age=(float)(clock-intentAt),after=(float)(clock-lastBeat);
+  bool exit=!talonPlaying&&clock-talonEnd<.28&&talonBeat>0;
+  if(!talonPlaying&&main.Clip!=null)return false;
+  if(!talonPlaying&&!exit&&intent==0&&age>=.17f)return false;
+  if(!Silver){
+   if(!talonPlaying&&!exit&&selectedBlade!=31)EclipseReady(origin,age);
+   else EclipseClaw(origin,age,after,exit);
+   return true;
+  }
+  if(!talonPlaying&&!exit){
+   int ready=intent switch{0=>age<.075f?11:12,1=>age<.05f?0:age<.11f?9:age<.17f?10:11,_=>age<.045f?10:1};
+   if(selectedBlade!=31)ready=intent==0?(age<.08f?BladeFrame(selectedBlade,6):12):BladeFrame(selectedBlade,intent==1&&age<.13f?0:1);
+   var guard=origin+V(-8*(intent==0?1-Ease(age/.17f):Ease(age/.12f)),0);
+   TalonFigure(ready,guard);
+   float shine=intent==0?1-Ease(age/.17f):Ease(age/.29f);
+   if(intent==0)FoilCancel(guard+RapierRoot(ready),guard+RapierTip(ready),age/.17f,foilLocked);
+   else FoilInk(guard+RapierRoot(ready),guard+RapierTip(ready),1,intent==2,shine);
+   return true;
+  }
+  int i=Math.Max(0,talonBeat-1);
+  var foot=ClawFoot(talonPoint,i);
+  int pose;
+  if(talonBeat==0){
+   float u=(float)(clock-talonAt)/windup;
+   pose=u<.25f&&!talonLinked?1:u<.57f?2:3;
+   foot=(foilLaunch==Vector2.Zero?V(-18,0):foilLaunch).Lerp(foot,Ease((u-.34f)/.66f))-V(0,28*Pulse(u));
+   if(u>.45f)FoilWake(foot,Pulse((u-.45f)/.55f),talonLinked);
+  }else if(exit||talonBeat>=talonCount){
+   float u=ReturnPhase;
+   pose=after<.081f?ClawPose(talonPoint.Y,i):u<.37f?8:u<.57f?6:u<.86f?11:intent>0?1:12;
+   var from=foot;
+   foot=FoilHome(from,u);
+   FoilReturn(from,foot,u,talonLinked||intent>0);
+  }else{
+   pose=after<.082f?ClawPose(talonPoint.Y,i):i==0?after<.103f?2:5:after<.142f?6:7;
+   foot=foot.Lerp(ClawFoot(talonPoint,i+1),Ease((after-.054f)/(i==0?.095f:.153f)));
+   foot.X-=Pulse((after-.048f)/.1f)*39;
+  }
+  if(talonBeat>0&&after<.054f){
+   pose=ClawPose(talonPoint.Y,i);
+   foot=ClawFoot(talonPoint,i)-origin;
+   FoilWake(foot,1-Ease(after/.054f),talonLinked);
+  }
+  TalonFigure(pose,foot+origin);
+  if(talonBeat==0)FoilInk(foot+origin+RapierRoot(pose),foot+origin+RapierTip(pose),1,talonLinked,(float)(clock-talonAt)/windup);
+  return true;
+ }
+}
+
+
+
+
