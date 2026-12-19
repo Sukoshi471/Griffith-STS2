@@ -36,12 +36,15 @@ public sealed partial class Motion {
   float phase=talonPlaying?(talonBeat>0?.54f:.27f):main.Clip==null?.4f:U(main);
   float impact=action==0&&!talonPlaying?Contact(main,0,false):.5f;
   int pose=WoundPose(clock,action,phase,impact,(float)(clock-hurt),blocked,fall);
+  if(action<0&&fall==0&&clock-hurt>.42)pose=HeldReins(pose);
+  if(fall==0&&clock-hurt>.42)pose=OrderReins(pose);
+  if(StrokePlaying&&fall==0&&clock-hurt>.42&&!talonPlaying)pose=WindTime<0?1:WindTime<.14?3:WindTime<.26?2:1;
   var r=WoundRect(mounted,pose);
   float k=woundHeight/(mounted?410:400);
   var source=new Rect2(r[0],r[1],r[2],r[3]);
   var dest=new Rect2(origin+V(r[0]-r[4],r[1]-r[5])*k,source.Size*k);
   canvas.DrawTextureRectRegion(sheet,dest,source,Alpha(Colors.White,1-fall));
-  if(talonPlaying||dead>=0||action!=0||!main.HasAim||clock-hurt<.42)return;
+  if(StrokePlaying||talonPlaying||dead>=0||action!=0||!main.HasAim||clock-hurt<.42)return;
   for(int i=0;i<main.Hits;i++){
    float age=(phase-Contact(main,i,false))*main.Duration;
    if(age<-.08f||age>.14f)continue;

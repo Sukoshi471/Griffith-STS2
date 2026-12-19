@@ -70,6 +70,7 @@ public partial class CrimsonEgg {
  }
  public override Task AfterCardChangedPiles(CardModel card,PileType oldPileType,AbstractModel clonedBy){
   if(started&&card.Owner==Owner){
+   if(card is DistantKeep)RefreshKeepView(oldPileType,card.Pile?.Type);
    nativeSly.Remove(card);
    if(oldPileType==PileType.Hand&&card.Pile?.Type==PileType.Discard&&card.IsSlyThisTurn)nativeSly.Add(card);
   }

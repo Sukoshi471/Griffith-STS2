@@ -24,7 +24,7 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
  public override string CustomVisualPath=>(string)HarmonyLib.AccessTools.Property(typeof(MonsterModel),"VisualsPath").GetValue(ModelDb.Monster<MegaCrit.Sts2.Core.Models.Monsters.CeremonialBeast>());
  public override Task AfterDamageReceived(PlayerChoiceContext ctx,Creature target,DamageResult result,ValueProp props,Creature dealer,CardModel source){
   if(target==Creature)Motion.Hurt(target,result);
-  if(dealer==Creature)Motion.Impact(dealer,target,result.WasFullyBlocked);
+  if(dealer==Creature)Motion.BossResult(dealer,target,result);
   return Task.CompletedTask;
  }
  protected override MonsterMoveStateMachine GenerateMoveStateMachine(){
@@ -35,10 +35,11 @@ public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConvers
    async Task Perform(IReadOnlyList<Creature> targets){
     if(entry.shield>0)await CreatureCmd.GainBlock(Creature,entry.shield,ValueProp.Move,null,false);
     await Motion.EnemyBeat(Creature,i,targets.FirstOrDefault(),entry.hit>0?Hit():0);
-    if(entry.hit>0){
+    using var lethal=Motion.ObserveLethal(Creature);
+    try{if(entry.hit>0){
      if(targets.Count==1)await DamageCmd.Attack(Hit()).FromMonster(this).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
      else await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),targets,Hit(),ValueProp.Move,Creature);
-    }
+    }}finally{Motion.EndEnemy(Creature);}
     if(i==pattern.Length-1)cycles++;
    }
    var intents=new List<AbstractIntent>();
@@ -92,8 +93,3 @@ public class AbyssGate:EclipseBoss<GodHand>{
  protected override string Caption=>HawkText.T("神之手");protected override string Badge=>"boss5";
  public override bool IsValidForAct(ActModel a)=>false;
 }
-
-
-
-
-

@@ -22,8 +22,11 @@ public sealed partial class Motion {
  public static Vector2 SkirmishPin(Vector2 aim,int side,float wind,float age){
   var axis=V(.831f,.556f*side);
   if(age<0){
-   float t=1-Ease(wind);
-   return aim-axis*(21+321*t)+V(0,side*81*Pulse(t));
+   float t=Ease((wind-.63f)/.37f);
+   var shoulder=RaidFoot(6,aim,wind,-1)+V(6,-206);
+   var safe=aim-axis*113;
+   var approach=shoulder.Lerp(safe,.37f*t);
+   return V(Math.Min(safe.X,approach.X),approach.Y+side*(13+34*t));
   }
   float pass=Ease(age/.216f);
   return aim+axis*(173*pass)+V(0,side*22*pass);
@@ -37,7 +40,8 @@ public sealed partial class Motion {
   }
  }
  void FlankCross(Vector2 aim,float wind,float age){
-  float fade=age<0?Ease(wind/.34f):1-Ease(age/.26f);
+  float fade=age<0?.55f*Ease((wind-.52f)/.4f):1-Ease(age/.22f);
+  if(age>=0&&!raidLoss)return;
   if(fade<.008f)return;
   for(int side=-1;side<=1;side+=2){
    Color tint=side==1?FlankScarlet:FlankIvory;
@@ -50,31 +54,26 @@ public sealed partial class Motion {
     for(int i=1;i<=9;i++){
      float f=i/9f;
      float wave=MathF.Sin(f*5.6f+wind*3.6f+Math.Max(0,age)*13);
-     var next=point-axis*((194+j*53)*f)+n*(side*f*(wave*22+27*j));
+     var next=point-axis*((144+j*42)*f)+n*(side*f*(wave*12+15*j));
      float width=(.08f+Pulse(f))*(j==0?14:5);
      canvas.DrawLine(prev,next,Alpha(RearShade,.79f*fade),width+3,true);
      canvas.DrawLine(prev,next,Alpha(tint,fade),width,true);
      prev=next;
     }
    }
-   canvas.DrawLine(point-axis*78,point,Alpha(Colors.White,fade),2,true);
-   if(age>=0)SignatureArc(aim,side*.59f,159,side==1?15:8,side*22,age/.18f,tint,fade);
+   if(age>=0)canvas.DrawLine(point-axis*58,point,Alpha(Colors.White,fade),1.5f,true);
   }
-  if(age>=0)IronSparks(aim,age/.19f,FlankIvory,fade,11);
+  if(age>=0){
+   SignatureArc(aim,.07f,132,12,8,age/.163f,FlankIvory,fade);
+   ChipSpray(aim,V(.97f,.08f),age/.19f,FlankIvory,fade,4,6,false);
+  }
  }
  void HoldRear(Vector2 aim,float wind,float age){
   if(age<0){
-   // A moonlit line of steel gathering behind the withdrawing column.
-   for(int i=0;i<4;i++){
-    float t=Ease((wind-.095f*i)/.67f);
-    if(t<=0)continue;
-    var head=aim+V(132+28*i,-40-14*i);
-    var end=head+V(38,-78-8*i)*t;
-    canvas.DrawLine(head,end,Alpha(RearShade,t),6,true);
-    canvas.DrawLine(head,end,Alpha(RearSky,t),2,true);
-   }
+   Relief(rearPort,Canopy(aim,260),.79f,Ease(wind/.53f));
    return;
   }
+  if(age<.149f)Relief(rearPort,Canopy(aim,260),.79f,1-Ease(age/.149f));
   float fade=1-Ease((age-.28f)/.14f);
   SignatureArc(aim,.17f,180,17,-24,age/.162f,RearSky,fade);
   IronSparks(aim,age/.152f,FlankIvory,fade,9);

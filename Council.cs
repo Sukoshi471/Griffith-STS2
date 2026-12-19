@@ -15,6 +15,10 @@ public partial class GodHand {
  public int Face=>Last||moves==null?-1:Array.IndexOf(moves,NextMove);
  MoveState[] moves;
  MoveState pause;
+ public override Task AfterDeath(PlayerChoiceContext choiceContext,Creature creature,CardModel source,bool wasRemovalPrevented,float deathAnimLength){
+  if(creature==Creature&&Last&&!wasRemovalPrevented&&creature.IsDead)Motion.ReleaseOnDeath(creature);
+  return base.AfterDeath(choiceContext,creature,source,wasRemovalPrevented,deathAnimLength);
+ }
  public async Task Rise(){
   Last=true;Clock=0;
   await CreatureCmd.SetCurrentHp(Creature,LastHp);
@@ -29,7 +33,9 @@ public partial class GodHand {
     if(Last)return;
     int hit=Damage();
     await Motion.EnemyBeat(Creature,i,targets.FirstOrDefault(),hit*Hits[i]);
-    await DamageCmd.Attack(hit).FromMonster(this).WithHitCount(Hits[i]).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
+    using var lethal=Motion.ObserveLethal(Creature);
+    try{await DamageCmd.Attack(hit).FromMonster(this).WithHitCount(Hits[i]).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());}
+    finally{Motion.EndEnemy(Creature);}
     if(i==3)cycle++;
    }
    AbstractIntent intent=Hits[i]==1?new SingleAttackIntent(()=>Damage()):new MultiAttackIntent(Damage(),Hits[i]);
@@ -39,7 +45,9 @@ public partial class GodHand {
   for(int i=0;i<4;i++)moves[i].FollowUpState=moves[(i+1)%4];
   async Task Doom(IReadOnlyList<Creature> targets){
    await Motion.EnemyBeat(Creature,3,targets.FirstOrDefault(),999);
-   await DamageCmd.Attack(999).FromMonster(this).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());
+   using var lethal=Motion.ObserveLethal(Creature);
+   try{await DamageCmd.Attack(999).FromMonster(this).WithNoAttackerAnim().Execute(new ThrowingPlayerChoiceContext());}
+   finally{Motion.EndEnemy(Creature);}
   }
   var doom=new MoveState("MOVE_7",Doom,new SingleAttackIntent(999));
   var wait=Enumerable.Range(4,3).Select(i=>new MoveState("MOVE_"+i,_=>Task.CompletedTask,new StunIntent())).ToArray();
@@ -87,6 +95,7 @@ public partial class CrimsonEgg {
   if(GodotObject.IsInstanceValid(rule))rule.QueueFree();
   rule=null;message=null;council=null;banished=0;offered=-1;mirror=allyAttack=false;reflected=null;survivors=[];
  }
+ internal bool AssignedRift(CardPlay play)=>reflected!=null&&reflected==play;
  public bool Mirrors=>mirror&&council is {Last:false};
  public override bool ShouldDie(Creature creature)=>creature.Monster is not GodHand {Last:false}||creature.CombatState!=Owner.Creature.CombatState||!Defiant;
  public override async Task AfterPreventingDeath(Creature creature){
@@ -109,8 +118,27 @@ public partial class CrimsonEgg {
   rule.AddThemeStyleboxOverride("normal",Ink("160f12ef",Mirrors?"cf5148":"97784c"));
   rule.AutowrapMode=TextServer.AutowrapMode.WordSmart;rule.Text=text;PaintHud();
  }
+ // No change to the offered companion or reward. The image exists
+ // only while an actual copy remains usable. A manual play owns its
+ // departure until Accept, so don't fade it during the card flight.
+ void RefreshKeepView(PileType from,PileType? to){
+  if(council is not {Last:false,Face:0}||offered<0||!Has(offered)||to==PileType.Play)return;
+  if(to==PileType.Hand){
+   if(from is PileType.Discard or PileType.Draw or PileType.Exhaust)Motion.OfferedView(council.Creature,offered);
+  }else if((from is PileType.Hand or PileType.Play)&&Owner.PlayerCombatState is {} state
+           &&!state.Hand.Cards.Any(c=>c is DistantKeep))Motion.LoseView(council.Creature);
+ }
+ internal void HideFallenOrders(){
+  if(GodotObject.IsInstanceValid(panel))panel.Hide();
+ }
+ public override Task AfterDeath(PlayerChoiceContext ctx,Creature creature,CardModel source,bool wasRemovalPrevented,float deathAnimLength){
+  if(!wasRemovalPrevented&&creature==Owner.Creature&&council!=null&&creature.IsDead)
+   Motion.ConfirmDefeat(creature);
+  return base.AfterDeath(ctx,creature,source,wasRemovalPrevented,deathAnimLength);
+ }
  public async Task Accept(PlayerChoiceContext ctx){
   if(offered<0||!Has(offered)||council?.Face!=0)return;
+  Motion.AcceptedView(Owner.Creature,offered);
   banished|=1<<offered;Motion.Team(Owner.Creature,Team,War.Forms,Buff(76)>0);Notice(HawkText.T("远方的城堡　·　")+Flight.Names[offered]+HawkText.T("本战离队"));offered=-1;
   await PlayerCmd.GainEnergy(2,Owner);await CardPileCmd.Draw(ctx,3,Owner,false);Refresh();
  }
@@ -122,14 +150,25 @@ public partial class CrimsonEgg {
   var me=Owner.Creature;
   council=me.CombatState?.HittableEnemies.Select(c=>c.Monster).OfType<GodHand>().FirstOrDefault();
   if(council==null||!Defiant){council=null;return;}
+  Motion.OnTheHill(me);
   offered=-1;mirror=false;reflected=null;
   var p=Owner.PlayerCombatState;
   if(council.Last){
    int turn=council.Advance();
+   Motion.CouncilClock(council.Creature,turn);
    int id=turn<=survivors.Length?survivors[turn-1]:-1;
    string[] help=[HawkText.T("全队重新行动，格斯追击"),HawkText.T("20格挡，1能量"),HawkText.T("发动弃牌堆里的伏击"),HawkText.T("抵挡下一次伤害"),HawkText.T("换掉无法打出的牌"),HawkText.T("取回一张消耗牌并升级，免费"),HawkText.T("抽2张牌，1能量")];
    Notice(HawkText.T("命定之死　·　")+(turn>=3?HawkText.T("本回合结束时发动"):HawkText.T("还剩 ")+(4-turn)+HawkText.T(" 回合"))+(id<0?"":"\n"+Flight.Names[id]+"　"+help[id]));
-   if(id>0){await Motion.FinishActor(me,id);Motion.Ally(me,id);}
+   if(id>0){
+    await Motion.FinishActor(me,id);
+    bool eligible=id switch{
+     2=>p.DiscardPile.Cards.OfType<FalconCard>().Any(c=>Trap(c.Key)!=null),
+     4=>p.Hand.Cards.Any(c=>c.Keywords.Contains(CardKeyword.Unplayable)),
+     5=>Space&&p.ExhaustPile.Cards.Any(c=>c is FalconCard&&!c.EnergyCost.CostsX),
+     _=>true
+    };
+    Motion.HoldTheLine(me,id,eligible);
+   }
    switch(id){
     case 0:Rearm(true);await Rally(ctx,null,0);break;
     case 1:await Armor(20);await PlayerCmd.GainEnergy(1,Owner);break;
@@ -147,9 +186,11 @@ public partial class CrimsonEgg {
   switch(i){
    case 0:
     offered=Enumerable.Range(0,7).Where(Has).DefaultIfEmpty(-1).Last();
+    Motion.MarkWitness(council.Creature,offered);
     if(offered>=0&&Space){
      Notice(name+HawkText.T("城堡的代价　·　")+Flight.Names[offered]+HawkText.T("本战离队"));
      await CardPileCmd.AddGeneratedCardToCombat(me.CombatState.CreateCard<DistantKeep>(Owner),PileType.Hand,Owner,CardPilePosition.Bottom);
+     if(p.Hand.Cards.Any(card=>card is DistantKeep))Motion.OfferedView(council.Creature,offered);
     }else Notice(name+HawkText.T("城堡已远去"));
     break;
    case 1:Notice(name+HawkText.T("洗入 ")+GodHand.Rats+HawkText.T(" 张疫鼠　·　调兵可清除"));for(int n=0;n<GodHand.Rats;n++)await Rat(PileType.Draw);break;
@@ -158,11 +199,15 @@ public partial class CrimsonEgg {
   }
  }
  public override async Task BeforeCardPlayed(CardPlay play){
+  if(council!=null&&play.Player==Owner)Motion.FoldOpening(council.Creature);
   if(council==null||council.Last||play.Player!=Owner||play.IsAutoPlay||!play.IsFirstInSeries||play.Card.Type!=CardType.Attack)return;
   if(council.Face==2){
    var ctx=new ThrowingPlayerChoiceContext();
    await CreatureCmd.Damage(ctx,Owner.Creature,1,ValueProp.Unblockable|ValueProp.Unpowered,null);
-   if(Owner.Creature.IsAlive)await PowerCmd.Apply<TemporaryStrengthPower>(ctx,Owner.Creature,2,Owner.Creature,null);
+   // TemporaryStrengthPower is an abstract rule, not a registered power.
+   // Use the game's stackable positive effect, which removes the strength
+   // on side end. Never modify permanent Strength directly.
+   if(Owner.Creature.IsAlive)await PowerCmd.Apply<FlexPotionPower>(ctx,Owner.Creature,2,Owner.Creature,null);
   }
   if(Mirrors){reflected=play;mirror=false;Notice(HawkText.T("波特　→　下回合 尤比克\n裂隙已闭合"));}
  }
@@ -171,14 +216,15 @@ public partial class CrimsonEgg {
   if(cmd.IsMultiTargeted)targetSet.SetValue(cmd,null);
   AccessTools.Property(typeof(AttackCommand),"SingleTarget").SetValue(cmd,Owner.Creature);
   AccessTools.Property(typeof(AttackCommand),"TargetSide").SetValue(cmd,Owner.Creature.Side);
+  Motion.BendRow(council?.Creature);
   Motion.Warp(Owner.Creature,Owner.Creature);
  }
 
  public override async Task BeforeSideTurnEndVeryEarly(PlayerChoiceContext ctx,CombatSide side,IEnumerable<Creature> creatures){
   if(side!=CombatSide.Player||council==null)return;
+  Motion.LoseView(council.Creature);
   offered=-1;reflected=null;mirror=false;
   int rats=Owner.PlayerCombatState.Hand.Cards.OfType<MidlandRat>().Count();
   for(int n=0;n<rats;n++)await Rat(PileType.Discard);
  }
 }
-

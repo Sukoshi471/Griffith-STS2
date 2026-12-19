@@ -53,20 +53,15 @@ public sealed partial class Motion {
   var tint=new Color(clip.Ink);
   if(move==2&&frame==157)Draw(frame,foot+V(67,14),380,.19f,false);
   Draw(frame,foot,380);
-  if(move==3&&t>=-.13f&&t<.26f){
-   float f=Ease((t+.13f)/.26f),a=1-Ease(t/.26f);
-   var tangent=V(-.58f,.815f);
-   var first=aim-tangent*255;
-   var end=aim+tangent*(510*f-255);
-   if(f>0){
-    canvas.DrawLine(first,end,Alpha(tint,.72f*a),27,true);
-    canvas.DrawLine(first,end,Alpha(new Color("120c22"),a),18,true);
-    canvas.DrawLine(first,end,Alpha(Colors.White,a),2,true);
+  if(move==3&&t>=-.19f&&t<0){
+   float u0=Ease((t+.19f)/.19f);
+   var hand=foot+KnightTip(move);
+   var end=hand.Lerp(aim+V(62,-91),u0);
+   if(end.DistanceSquaredTo(hand)>1){
+    var tail=hand.Lerp(end,u0*.69f);
+    canvas.DrawLine(tail,end,Alpha(new Color("180e26"),.81f),9,true);
+    canvas.DrawLine(tail,end,Alpha(tint,.83f),3,true);
    }
   }
-  if(t<0)return;
-  float v=t/(main.Duration*(1-BossContact(4,move)));
-  Burst(aim,tint,v,clip.Fx);
-  if(v<.55f)Burst(aim,main.Metal?new Color("99ddff"):new Color("fff3d5"),v/.55f,Clips.Strike);
  }
 }

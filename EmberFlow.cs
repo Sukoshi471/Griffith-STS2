@@ -9,7 +9,7 @@ public sealed partial class Motion {
   int cards=actor.Player?.PlayerCombatState?.Hand.Cards.Count??0;
   return EmberForecast(key,egg?.SupplyReady==true,egg?.VanguardActed==true,cards-(held?1:0));
  }
- int emberKey,wickKey,wickStage,emberGeneration,emberGain,offeringNext;
+ int emberGainKey,emberKey,wickKey,wickStage,emberGeneration,emberGain,offeringNext;
  float emberSpeed=1,releaseHeat;
  double wickAt=-80,emberStart=-80,emberPaid=-80,emberGainAt=-80,lastOffer=-80;
  bool wickReady,emberReady,emberPending;
@@ -35,6 +35,7 @@ public sealed partial class Motion {
   }
   if(stage is 0 or 3&&(key!=wickKey||wickStage==0))return;
   bool start=!WickVisible||wickStage==0||wickKey!=key;
+  if(start)ArmStudy(key);
   if(start&&key==90)wagerMarks=WagerMarks(actor.Player?.PlayerCombatState?.Hand.Cards.Count??0,true);
   if(key==40)SupplyHand(actor,stage,start);
   else if(start)supplyHeld=null;
@@ -50,7 +51,7 @@ public sealed partial class Motion {
    if(m.acceptedKey!=key)m.releaseHeat=0;
    m.bondSnapshot=IsBond(key)?BondOwner(actor)?.BondMask(key)??0:0;
    m.emberReady=IsMarch(key)?MarchReady(key,BondOwner(actor)):IsEmber(key)&&EmberReady(actor,key,false);
-   m.emberSpeed=m.BandTempo;m.emberStart=m.clock;m.emberPending=true;m.emberKey=key;
+   m.emberSpeed=m.BandTempo;m.emberStart=m.clock;m.emberPending=true;m.emberKey=key;m.Drill(key);m.OpenStudy(key);
    serial=++m.emberGeneration;m.next=0;fx=m;m.SceneSound(key,-1);
   });
   if(fx==null)return;
@@ -66,7 +67,7 @@ public sealed partial class Motion {
  // Reward time is independent of the original play: a hand choice can stay open indefinitely.
  public static void EmberEnergy(Creature actor,int key,int amount)=>Try(actor,m=>{
   if(m.dead>=0||m.form>=3||amount<=0)return;
-  m.emberGain=Math.Min(amount,2);m.emberGainAt=m.clock;m.next=0;if(IsBond(key)||key==16)m.BondSound(-1,4);else if(key!=70&&EscapeSpan(key)==0)m.EmberSound(key,0);
+  m.emberGainKey=key;m.emberGain=Math.Min(amount,2);m.emberGainAt=m.clock;m.next=0;if(IsBond(key)||key==16)m.BondSound(-1,4);else if(key!=70&&EscapeSpan(key)==0)m.EmberSound(key,0);
  });
  public static void Offering(Creature actor,int kind)=>Try(actor,m=>{
   if(m.dead>=0||m.form>=3)return;
@@ -91,6 +92,7 @@ public sealed partial class Motion {
   if(!active&&(!WickVisible||main.Clip!=null))return false;
   float wind=active?EmberWind:WickHeat,age=active?EmberAge:-1;
   int key=active?emberKey:wickKey;
+  if(key is 50 or 54 or 55 or 81)return false;
   float move=wind*(1-Ease((age-.08f)/.34f));
   float step=key switch{41 or 44 or 73=>38,61 or 82=>-43,70 or 84=>27,90 or 59=>-28,_=>-9};
   var foot=origin+V(step*move,key==70?-13*Pulse(age/.34f):0);
@@ -126,10 +128,11 @@ public sealed partial class Motion {
   for(int i=0;i<emberGain;i++){
    float t=((float)(clock-emberGainAt)*speed-.094f*i)/.41f;
    if(t<=0||t>=1)continue;
-   var p=EmberSpark(i,t);
+   Vector2 At(float q)=>emberGainKey==40?SupplyCinder(q):EmberSpark(i,q);
+   var p=At(t);
    float a=Pulse(t);
    var gold=Alpha(new Color("ffca55"),a);
-   canvas.DrawLine(EmberSpark(i,t-.1f),p,gold,3,true);
+   canvas.DrawLine(At(t-.1f),p,gold,3,true);
    canvas.DrawCircle(p,14,Alpha(new Color("ad4a12"),a*.84f));
    canvas.DrawArc(p,14,0,Mathf.Tau,23,gold,2,true);
    canvas.DrawColoredPolygon([p+V(6,-13),p+V(-8,1),p+V(-1,1),p+V(-5,12),p+V(8,-2),p+V(2,-2)],Alpha(Colors.White,a));

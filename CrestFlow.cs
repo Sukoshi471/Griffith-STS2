@@ -63,9 +63,11 @@ public sealed partial class Motion {
    canvas.DrawPolyline([p-dy,p+dx,p+dy,p-dx,p-dy],gold,2,true);
    float flash=Pulse(t/.42f);
    if(flash>.01f){
-    var tip=p-dy.Lerp(dx,Ease(t/.42f));
-    canvas.DrawLine(tip-V(26,0)*flash,tip+V(26,0)*flash,Alpha(Colors.White,flash),2,true);
-    canvas.DrawLine(tip-V(0,11)*flash,tip+V(0,11)*flash,gold,2,true);
+    // Specular moves on the bevel instead of a free cross in the portrait.
+    float run=Ease(t/.42f);
+    var tip=p+(-dy).Lerp(dx,run);
+    var tail=p+(-dy).Lerp(dx,Math.Max(0,run-.51f));
+    canvas.DrawColoredPolygon([tail,tip,new Vector2(-3,3)*flash+tip.Lerp(tail,.37f)],Alpha(hotSpine,a*flash));
    }
   }
  }

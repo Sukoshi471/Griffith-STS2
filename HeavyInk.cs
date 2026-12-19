@@ -1,13 +1,11 @@
 namespace WhiteHawk;
 public sealed partial class Motion {
- // Only BeforeDamage moves beat forward. The follow-through is interrupted by
- // the next swing, so neither attack speed nor an odd bonus hit needs a loop.
+ // Only an actual result moves the painted contact forward.
+ // The next swing may take over a previous follow-through.
  void HeavyInk(int key,Vector2 aim,float u,int beat,float after){
   float lead=Math.Clamp(u/.4f,0,1);
-  float tail=Math.Clamp(after/.30f,0,1);
-  float a=Ease(lead*5)*(1-Ease((tail-.63f)/.37f));
-  if(key==14)BorrowedSteel(aim,lead,after,a);
-  if(key==58)HundredCuts(aim,lead,after,beat,a);
+  if(key==14)BorrowedSteel(aim,lead,after);
+  if(key==58)HundredCuts(aim,lead,after,beat);
  }
  public static int HundredPose(float lead,float age,int beat,bool armored){
   if(beat<0)return armored
@@ -17,70 +15,99 @@ public sealed partial class Motion {
   bool up=(beat&1)!=0;
   return age switch{<.036f=>up?25:22,<.078f=>up?21:23,<.126f=>up?20:24,_=>26};
  }
- void HundredCuts(Vector2 aim,float lead,float age,int beat,float a){
+ static Vector2 HundredFist=>V(656-625.5f,616-787)*(550f/370);
+ static Vector2 HundredFang=>V(820-656,630-616)*(550f/370);
+ static float HundredTurn(float y){
+  float dy=y-HundredFist.Y-Math.Clamp(y+317,-110,0);
+  return MathF.Asin(Math.Clamp(dy/HundredFang.Length(),-.999f,.999f))-HundredFang.Angle();
+ }
+ public static Vector2 HundredAnchor(Vector2 aim,int beat,bool armored)=>armored?
+  aim-HundredFist-HundredFang.Rotated(HundredTurn(aim.Y)):GutsPlant(aim,beat);
+ public static Vector2 HundredEdge(Vector2 aim,int beat,bool armored){
+  var foot=HundredAnchor(aim,beat,armored);
+  return armored?foot+HundredFist+HundredFang.Rotated(HundredTurn(aim.Y)):
+   foot+GutsContactEdge(aim.Y,beat,GreatFraction(aim.Y));
+ }
+ // Only a confirmed impact whose entire value was absorbed kicks
+ // back. A break with damage must still complete its cutting motion.
+ public static float HeavyBounce(float age,int blocked,int loss)=>
+  blocked>0&&loss==0?Ease((age-.027f)/.096f):0;
+ float HeavyBounce(float age)=>heavyHit==null?0:HeavyBounce(age,heavyHit.blocked,heavyHit.lost);
+ void HundredArmor(Vector2 foot,float y,float recoil=0){
+  var source=Sheet(12);
+  const float scale=550f/370;
+  void Part(int x,int y0,int right,int bottom,Vector2 pivot){
+   var r=new Rect2(x,y0,right-x,bottom-y0);
+   canvas.DrawTextureRectRegion(source,new Rect2((r.Position-pivot)*scale,r.Size*scale),r,Colors.White);
+  }
+  var basePoint=V(625.5f,787);
+  GroundInk(V(foot.X,0),112,550,1,false,Math.Max(0,-foot.Y));
+  try{
+   canvas.DrawSetTransform(foot,0);
+   Part(416,510,835,581,basePoint);
+   Part(416,581,667,641,basePoint);
+   Part(416,641,835,787,basePoint);
+   canvas.DrawSetTransform(foot+HundredFist,HundredTurn(y)-recoil*.238f);
+   Part(656,581,835,641,V(656,616));
+  }finally{canvas.DrawSetTransform(Vector2.Zero);}
+ }
+ void HundredCuts(Vector2 aim,float lead,float age,int beat){
   bool rising=beat>=0&&(beat&1)!=0;
-  float sign=rising?-1:1;
-  int pose=HundredPose(lead,age,beat,fieldArmor);
-  if(beat<0&&lead<.55f&&heavyFrom>0)pose=GripPose(58,fieldArmor,false,true,Math.Max(heavyFrom,lead*1.05f));
   var home=GripHome(0,heavyFrom);
   float back=Ease((age-.176f)/.124f);
+  int index=Math.Max(0,beat);
+  var planted=HundredAnchor(aim,index,fieldArmor);
   var root=HundredFoot(home,aim,heavyFrom,lead,age)+(GripHome(0,0)-home)*back;
-  root.X+=sign*21*Pulse(age/.108f)*(1-back);
-  float height=HundredHeight(heavyFrom,lead,age);
-  var rust=new Color("b42c25");
-  if(lead<1&&!GutsChasing){
-   SwordWeight(root,height,Pulse((lead-.38f)/.62f),fieldArmor?ArmorCinder:ArmorSteel);
-   for(int i=0;i<5;i++){
-    var p=root-V(58+i*7,49+i*29);
-    var end=p-V(110+18*i,-24+7*i);
-    canvas.DrawColoredPolygon([p+V(0,5),end,p-V(0,3)],Alpha(i==2?Colors.White:rust,a*.82f));
-   }
-  }
+  root+=(planted-GutsPlant(aim,0))*GutsAdvance(lead)*(1-back);
+  float height=fieldArmor?FieldHeight(12):HundredHeight(heavyFrom,lead,age);
+  float recoil=HeavyBounce(age);
+  bool touch=beat>=0&&(age<.046f||recoil>0&&age<.215f);
+  var brace=planted.Lerp(home,back)+V(-61*recoil*(1-back),0);
+  if(recoil>0&&age>=.215f)root=brace;
   if(!GutsChasing){
-   float bodyAlpha=BorrowVisibility(0,heavyFrom,lead,back);
-   if(age>=0&&age<.038f)Draw(pose,root-V(41,0),height,.21f*bodyAlpha,false);
-   Draw(back>.5f?fieldArmor?108:18:pose,root,height,bodyAlpha);
+   if(touch&&fieldArmor)HundredArmor(brace,aim.Y,recoil);
+   else if(touch&&GutsContactPose(aim.Y)==22)GutsGrip(brace,GreatPitch(aim.Y,index),GreatTurn(aim.Y,index)-.236f*recoil);
+   else if(touch)VanguardBody(0,false,21,brace,339,1,0,1,false,GreatPitch(aim.Y,index));
+   else{
+    int pose=HundredPose(lead,age,beat,fieldArmor);
+    if(beat<0&&lead<.55f&&heavyFrom>0)pose=GripPose(58,fieldArmor,false,true,Math.Max(heavyFrom,lead*1.05f));
+    if(lead<1)SwordWeight(root,height,Pulse((lead-.38f)/.62f),fieldArmor?ArmorCinder:ArmorSteel);
+    float alpha=BorrowVisibility(0,heavyFrom,lead,back);
+    if(age>=0)root.Y=Mathf.Lerp(root.Y,0,Ease((age-.05f)/.083f)*(1-back));
+    Draw((back>.5f||recoil>0)?WaitingPose(0,false,fieldArmor):pose,root,height,alpha);
+   }
   }
   if(beat<0)return;
-  float t=age/.17f;
-  if(t>=1)return;
-  var steel=heavyPlate?new Color("99e8ff"):new Color("ffc47e");
-  // Keep a fine cut from the previous stroke for a single crossed impact.
-  if(beat>0){
-   var line=V(81,-sign*117);
-   canvas.DrawLine(aim-line,aim+line,Alpha(steel,.8f*(1-Ease(t*2))),2,true);
+  var hand=planted+(fieldArmor?HundredFist:GutsContactEdge(aim.Y,index,0));
+  HeavyContactInk(aim,hand,HundredEdge(aim,index,fieldArmor),age,rising,!GutsChasing);
+ }
+ void HeavyContactInk(Vector2 aim,Vector2 hand,Vector2 edge,float age,bool rising,bool present){
+  if(heavyHit is not {Visible:true}||age<0)return;
+  var axis=(edge-hand).Normalized();
+  var stroke=V(-axis.Y,axis.X)*(rising?-1:1);
+  FoilReceipt(aim,axis,stroke,heavyHit,age);
+  if(!clawBare&&present&&age<.045f){
+   float weight=1-Ease(age/.045f);
+   var shade=heavyHit.Metal?foilSky:gilt;
+   ClawBrush(hand.Lerp(edge,.17f),edge,15*weight,Alpha(midnight,.71f*weight));
+   ClawBrush(hand.Lerp(edge,.39f),edge,6*weight,Alpha(shade,.87f*weight));
   }
-  float swing=Ease(t/.56f);
-  var axis=V(.49f,sign*.872f);
-  var normal=V(.872f,-sign*.49f);
-  float opacity=a*(1-Ease(t));
-  var strip=new Vector2[30];
-  for(int layer=0;layer<4;layer++){
-   float width=(layer switch{0=>27,1=>21,2=>7,_=>1.8f})*(1-.76f*t);
-   var tint=layer switch{0=>new Color("23151d"),1=>rust,2=>Colors.White,_=>steel};
-   for(int j=0;j<15;j++){
-    float q=j/14f;
-    float v=Mathf.Lerp(-1+1.52f*Ease(t),.36f+.69f*swing,q);
-    var p=aim+axis*(v*212)-normal*(109*v*v+(layer==3?42:0));
-    var edge=normal*(width*(.025f+Pulse(q)));
-    strip[j]=p+edge;strip[29-j]=p-edge;
-   }
-   canvas.DrawColoredPolygon(strip,Alpha(tint,opacity));
-  }
-  SteelFragments(aim,axis,t,steel,beat,a);
+  HeavyPainted(present?edge:aim);
  }
  // Extract the blade from Zodd's extended pose. The guard is its pivot.
- void CastBlade(Vector2 pivot,float angle,float size,float a){
+ void CastBlade(Vector2 pivot,float angle,float size,float a,bool airborne){
   canvas.DrawSetTransform(pivot,angle,V(size,size));
-  var region=Frames.Regions[46];
-  canvas.DrawTextureRectRegion(Sheet(5),new Rect2(0,-44,132,66),
-   new Rect2(region.Position+V(292,80),V(132,66)),Alpha(Colors.White,a));
-  canvas.DrawLine(V(-49,0),V(-1,0),Alpha(new Color("352125"),a),11,true);
-  for(int i=0;i<7;i++)
-   canvas.DrawLine(V(-47+i*6,-4),V(-44+i*6,4),Alpha(new Color("c19760"),a),2,true);
-  canvas.DrawCircle(V(-51,0),7,Alpha(new Color("95714c"),a));
-  canvas.DrawArc(V(-51,0),6,2.7f,5.7f,9,Alpha(Colors.White,a),1.4f,true);
-  canvas.DrawSetTransform(Vector2.Zero);
+  try{
+   var region=Frames.Regions[46];
+   canvas.DrawTextureRectRegion(Sheet(5),new Rect2(0,-44,132,66),
+    new Rect2(region.Position+V(292,80),V(132,66)),Alpha(Colors.White,a));
+   if(!airborne)return;
+   canvas.DrawLine(V(-49,0),V(-1,0),Alpha(new Color("352125"),a),11,true);
+   for(int i=0;i<7;i++)
+    canvas.DrawLine(V(-47+i*6,-4),V(-44+i*6,4),Alpha(new Color("c19760"),a),2,true);
+   canvas.DrawCircle(V(-51,0),7,Alpha(new Color("95714c"),a));
+   canvas.DrawArc(V(-51,0),6,2.7f,5.7f,9,Alpha(Colors.White,a),1.4f,true);
+  }finally{canvas.DrawSetTransform(Vector2.Zero);}
  }
  // Frame 18 has a full sword. Clip along the gap between cloak and blade,
  // preserving the hilt, a short broken stub, and the entire trailing leg.
@@ -104,52 +131,66 @@ public sealed partial class Motion {
   Part(92,224,20,52);
   canvas.DrawLine(top+V(128,168)*scale,top+V(126,195)*scale,Alpha(new Color("ffdda4"),a),2*scale,true);
  }
- void BorrowedSteel(Vector2 aim,float lead,float age,float a){
-  float flight=Math.Clamp((lead-.31f)/.69f,0,1);
-  float fall=Ease(age/.067f);
-  var gold=new Color("ffbf63");
-  if(!ZoddChasing)BorrowThrower(aim,lead,age);
-  if(lead>.44f&&!GutsChasing)BorrowRunner(aim,lead,age);
-  if(lead<.31f)return;
-  var ground=V(aim.X-24,12);
-  var start=BorrowRelease(aim)+V(80,-213);
-  var end=ground+V(99,-184);
-  var contact=aim+V(53,-88);
-  var pivot=start.Lerp(contact,flight)-V(0,126*Pulse(flight));
-  pivot=pivot.Lerp(end,fall);
-  float angle=Mathf.Lerp(0,2.33f,flight)+.068f*MathF.Sin(108*age)*fall*(1-Ease(age/.18f));
-  if(flight<1){
-   var axis=Vector2.Right.Rotated(angle);
-   var p=pivot+axis*112;
-   canvas.DrawColoredPolygon([p+axis.Orthogonal()*9,p-V(148,97*(flight-.55f)),p-axis.Orthogonal()*7],
-    Alpha(gold,a*.79f));
+ void BorrowedSteel(Vector2 aim,float lead,float age){
+  bool cast=!ZoddChasing;
+  if(cast)BorrowThrower(aim,lead,age);
+  if(lead<.16f)return;
+  float flight=BorrowArc(lead);
+  bool caught=lead>=BorrowCatch;
+  float back=BorrowBack(0,age);
+  var foot=BorrowFoot(0,GripHome(0,0),aim,0,lead,age);
+  float alpha=BorrowVisibility(0,0,Ease((lead-BorrowRun)/.29f),back);
+  bool raised=lead<BorrowSwing;
+  bool moving=!GutsChasing&&lead>=BorrowRun;
+  float angle=BorrowSwingAngle(aim.Y,lead,age);
+  float recoil=HeavyBounce(age);
+  if(recoil>0){
+   angle=BorrowPitch(aim.Y)-.315f*recoil;
+   foot.X-=65*recoil*(1-back);
   }
-  CastBlade(pivot,angle,1+flight*.59f,a);
-  if(age<0)return;
-  float t=Math.Clamp(age/.19f,0,1);
-  SteelFragments(aim,V(-.42f,.91f),t,heavyPlate?new Color("bcf7ff"):gold,14,a);
-  if(age<.042f)return;
-  float shock=Math.Clamp((age-.042f)/.245f,0,1);
-  for(int i=-1;i<=1;i+=2){
-   var p=ground+V(i*169*Ease(shock),0);
-   canvas.DrawColoredPolygon([ground,p-V(i*71,10+24*Pulse(shock)),p],Alpha(gold,a*(1-shock)));
-   for(int j=0;j<6;j++){
-    var rock=ground+V(i*(32+j*27)*shock,-(26+j%3*28)*Pulse(shock));
-    var d=Vector2.Right.Rotated(i*shock*7+j)*(4+j);
-    canvas.DrawColoredPolygon([rock+d,rock-d,rock+d.Orthogonal()*1.22f],Alpha(new Color("533730"),a));
-    canvas.DrawLine(rock+d,rock+d.Orthogonal()*1.22f,Alpha(gold,a),2,true);
+  var guard=BorrowGuard(foot,lead,angle);
+  var axis=Vector2.Right.Rotated(angle);
+  if(moving&&alpha>.001f){
+   if(caught&&back<=.78f){
+    // The plate sits 13 pixels ahead of the palm. Hide just two more
+    // pixels of leather inside it, behind the painted knuckles.
+    var heel=guard-axis*15;
+    var lip=guard+axis*3;
+    var ridge=axis.Orthogonal()*2;
+    canvas.DrawLine(heel,lip,Alpha(new Color("3e2820"),alpha),9,true);
+    canvas.DrawLine(heel+ridge,lip+ridge,Alpha(new Color("bd9061"),alpha),2,true);
+   }
+   if(back>.78f)Draw(WaitingPose(0,false,fieldArmor),foot,fieldArmor?FieldHeight(12):339,alpha);
+   else if(lead<.56f){
+    GroundInk(V(foot.X,0),18,339,alpha,false,Math.Max(0,-foot.Y));
+    BrokenSwordRun(foot,339,alpha);
+   }else BorrowGripDrawing(foot,raised,alpha);
+  }
+  if(!caught){
+   if(!cast||GutsChasing)return;
+   var launch=BorrowRelease(aim)+V(80,-213);
+   var hand=BorrowGuard(BorrowPlant(aim),BorrowCatch,-.84f);
+   var grip=BorrowFlight(launch,hand,flight);
+   float pitch=-.84f*Ease(flight);
+   float scale=Mathf.Lerp(1,BorrowScale,Ease(flight));
+   if(flight>.035f&&flight<.97f&&!clawBare){
+    var old=BorrowFlight(launch,hand,Math.Max(0,flight-.095f));
+    var blade=V(83,8).Rotated(pitch)*scale;
+    ClawBrush(old+blade,grip+blade,10*Pulse(flight),Alpha(gilt,.68f));
+   }
+   CastBlade(grip,pitch,scale,1,flight>.025f);
+   return;
+  }
+  if(back>.78f)return;
+  var point=guard+(BorrowPressure*BorrowScale).Rotated(angle);
+  if(moving){
+   CastBlade(guard,angle,BorrowScale,alpha,false);
+   if(!clawBare&&raised){
+    float catchLight=1-Ease((lead-BorrowCatch)/.131f);
+    ClawBrush(guard-axis*9,guard+axis*32,8*catchLight,Alpha(gilt,catchLight));
    }
   }
- }
- void SteelFragments(Vector2 hit,Vector2 axis,float t,Color tint,int seed,float a){
-  if(t<0||t>=1)return;
-  float alpha=a*(1-t);
-  for(int j=0;j<13;j++){
-   var ray=axis.Rotated(j*2.4f+.31f*seed);
-   var tip=hit+ray*(17+(80+23*(j%4))*t)+V(0,65*t*t);
-   var tail=tip-ray*((17+8*(j%5))*(1-t));
-   canvas.DrawColoredPolygon([tip,tail,tail+ray.Orthogonal()*(2+j%4)],
-    Alpha(j%3==0?Colors.White:tint,alpha));
-  }
+  if(age<0)return;
+  HeavyContactInk(aim,guard,point,age,false,moving);
  }
 }

@@ -56,6 +56,7 @@ public sealed class SwordHill:CustomEventModel {
  protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Fight)];
  Task Fight(){
   Egg.HillSeen=1;
+  Motion.ApproachHill(Egg.Team);
   SetEventFinished(PageDescription("MARCH"));
   return Task.CompletedTask;
  }

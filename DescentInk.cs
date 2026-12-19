@@ -29,41 +29,32 @@ public sealed partial class Motion {
   if(key==83)AbyssGrip(point,beat,count,w,t,force,alpha);
   if(key==91)HeavenFall(aim,targets,beat,w,t,force,alpha);
  }
- // Foreshortened bat-wing panels. The long outer rib leads the closing
- // gesture; the inner ribs keep unfolding after the leading edges meet.
+ // A negative silhouette closes in front of the observer. The wing roots
+ // stay outside the number column, the lowest inner tips meet the target.
  void FoldWings(Vector2 point,float w,float t,float force,float alpha,bool hit){
-  float open=Ease(t/.25f);
-  float reach=Ease(w);
-  var crown=point-V(0,hit?117:66);
-  BlackSun(crown,(27+16*force)*reach,alpha,w*5+t*9,riftBlood);
-  for(int side=-1;side<=1;side+=2){
-   var shoulder=crown+V(6*side,10);
-   var joint=crown+V(side*(94+69*(1-reach)+56*open),-55+62*reach+16*open);
-   var wrist=joint+V(side*(65-47*reach+82*open),119+46*reach);
-   var prev=wrist;
-   for(int j=0;j<5;j++){
-    float q=(j+1)/5f;
-    var finger=point+V(side*((163-142*q)*(1-.56f*reach)+84*(1-reach)+open*(185-98*q)),
-                        18+q*128+33*Pulse(q)-45*open);
-    var root=joint.Lerp(shoulder,q*.34f);
-    var notch=prev.Lerp(finger,.53f).Lerp(root,.16f);
-    var shadow=Alpha(j%2==0?riftNight:new Color("261432"),alpha*(.84f-.38f*open));
-    canvas.DrawColoredPolygon([root,prev,notch],shadow);
-    canvas.DrawColoredPolygon([root,notch,finger],shadow);
-    canvas.DrawLine(root,finger,Alpha(riftRim,alpha*(.42f+.36f*force)),2,true);
-    canvas.DrawPolyline([prev,notch,finger],Alpha(new Color("af4b77"),alpha),1.4f,true);
-    prev=finger;
-   }
-   canvas.DrawColoredPolygon([shoulder,joint,wrist],Alpha(riftNight,.85f*alpha));
-   canvas.DrawPolyline([shoulder,joint,wrist],Alpha(riftRim,alpha),3,true);
-   if(!hit)continue;
-   var axis=V(side*.52f,.855f);
-   var corner=point+axis.Orthogonal()*side*61*open;
-   var end=corner+axis*181;
-   canvas.DrawColoredPolygon([corner-axis*139,end,corner-V(17*side,0)],Alpha(riftBlood,force));
-   canvas.DrawLine(corner-axis*139,end,Alpha(Colors.White,force),2,true);
+  fifthPortrait??=Art.Tex("eclipse4");
+  if(fifthPortrait==null)return;
+  fifthLight??=[new Color[fifthPinions[0].vertices.Length],new Color[fifthPinions[1].vertices.Length]];
+  float approach=Ease(w);
+  float open=Ease(t/.267f);
+  for(int i=0;i<2;i++){
+   int side=i*2-1;
+   var piece=fifthPinions[i];
+   float z=.39f+.13f*approach-.15f*open;
+   float turn=side*(.18f+1.03f*approach-.94f*open);
+   var root=point+V(side*(74+91*(1-approach)+106*open),-(hit?103:54)-38*open);
+   float opacity=alpha*(.77f-.54f*open);
+   piece.Light(fifthLight[i],.13f*w+.87f*t,opacity);
+   canvas.DrawSetTransform(root,turn,V(z,z));
+   try{canvas.DrawPolygon(piece.vertices,fifthLight[i],piece.uv,fifthPortrait);}
+   finally{canvas.DrawSetTransform(Vector2.Zero);}
+   if(!hit||force<.01f)continue;
+   var cutting=root+V(-side*24,36);
+   var barb=point+V(-side*(4+25*open),16+28*open);
+   var line=(barb-cutting).Normalized();var edge=line.Orthogonal();
+   canvas.DrawColoredPolygon([cutting,point+edge*8,barb,point-edge*3],Alpha(riftBlood,force*alpha));
+   canvas.DrawLine(cutting,point,Alpha(new Color("ffd8d2"),force*alpha),1.7f,true);
   }
-  if(hit&&force>.02f)BlackSun(point,57*force,force,t*16,riftRim);
  }
  // Finger chains have fixed phalanx lengths. The knuckles flex before the
  // tips; the thumb opposes the four fingers from the other side of the palm.
@@ -82,10 +73,14 @@ public sealed partial class Motion {
   var coal=new Color("ef7136");
   var edge=new Color("ffb76c");
   var shadow=Alpha(soot,alpha*.92f);
-  canvas.DrawSetTransform(wrist,-.09f,V(1,.17f));
-  canvas.DrawCircle(Vector2.Zero,148*w,Alpha(riftNight,.8f*alpha));
-  canvas.DrawArc(Vector2.Zero,150*w,0,Mathf.Tau,40,Alpha(coal,alpha),4,true);
-  canvas.DrawSetTransform(Vector2.Zero);
+  var cleft=wrist+V(0,-3);
+  float mouth=124*w*(1-.87f*sink);
+  if(mouth>2){
+   var left=cleft-V(mouth,4);var right=cleft+V(mouth*.92f,1);
+   canvas.DrawColoredPolygon([left,cleft-V(13,16),right,cleft+V(15,9)],Alpha(riftNight,.78f*alpha));
+   canvas.DrawLine(left,cleft-V(13,16),Alpha(coal,.73f*alpha),1.8f,true);
+   canvas.DrawLine(right,cleft+V(15,9),Alpha(coal,.61f*alpha),1.4f,true);
+  }
   canvas.DrawColoredPolygon([wrist-V(59,0),palm-V(70,15),palm+V(56,-16),wrist+V(61,0)],shadow);
   canvas.DrawLine(wrist+V(61,0),palm+V(56,-16),Alpha(coal,alpha),3,true);
   canvas.DrawColoredPolygon([palm+V(-47,35),palm+V(-78,-34),palm+V(-34,-52),
@@ -111,20 +106,22 @@ public sealed partial class Motion {
    }
   }
   if(!hit)return;
-  var sun=point-V(0,22);
-  BlackSun(sun,(last?65:29)*force,alpha,progress*8,coal);
-  if(force<.01f)return;
-  int rays=last?13:5;
-  for(int i=0;i<rays;i++){
-   var d=Vector2.Right.Rotated(beat*2.4f+i*Mathf.Tau/rays);
-   var end=sun+d*((last?172:106)*(1-.35f*force));
-   var splinter=end-d*(force*61);
-   canvas.DrawColoredPolygon([end,splinter,splinter+d.Orthogonal()*7],Alpha(i%2==0?edge:riftBlood,force));
-  }
+  if(force<.01f||abyssHeld)return;
+  // The fingers close in sequence. Light travels into the contracting
+  // palm from one knuckle instead of shooting out in all directions.
+  var contact=point-V(0,18);
+  var root=contact+V(-85+pulse*39,-63+7*pulse);
+  var edgeTip=root.Lerp(contact,force);
+  canvas.DrawLine(root,edgeTip,Alpha(coal,.78f*alpha*force),3,true);
+  if(last)RiftGate(contact,56*force,alpha*force,progress,true);
  }
+ public static Vector2 HeavenPin(Vector2 target,float height,float tilt)=>
+  target+V(tilt*Math.Clamp(height,0,1),-426*Math.Clamp(height,0,1));
+ // Register the break in the page's clouds and a fan of the silver
+ // shoulder feathers independently. No second figure or UI card border.
+ static readonly RelicPiece daybreak=new(91,V(76,52),V(2,17),V(44,2),V(197,3),V(211,23),V(227,39),V(198,60),V(218,84),V(173,112),V(108,97),V(71,105),V(55,91),V(8,108));
+ static readonly RelicPiece mantle=new(91,V(323,88),V(308,104),V(314,82),V(332,46),V(350,28),V(346,53),V(379,35),V(363,60),V(394,48),V(369,78),V(384,80),V(354,93),V(368,102),V(335,99),V(308,110));
  void HeavenFall(Vector2 aim,List<Vector2> targets,int beat,float w,float t,float force,float alpha){
-  // Only the light columns repeat per target. The crown, winged fan and
-  // drifting pinions are a single shared effect regardless of enemy count.
   int total=targets?.Count??0;
   var center=total==0?aim:targets[0];
   float left=center.X,right=center.X;
@@ -133,36 +130,51 @@ public sealed partial class Motion {
    center.Y=Math.Min(center.Y,targets[i].Y);
   }
   center.X=(left+right)*.5f;
-  center.Y-=231;
-  float spread=Ease(w/.79f);
-  float flutter=Ease(t/.43f);
-  for(int side=-1;side<=1;side+=2){
-   for(int j=0;j<7;j++){
-    var axis=Vector2.Right.Rotated(-.82f+j*.171f+.45f*flutter);
-    axis.X*=side;
-    var start=center+V(side*(22+j*2),j*3-10)+axis*(19+flutter*(74+11*j));
-    start.Y+=flutter*flutter*(73+9*j);
-    var mid=start+axis*(39*spread);
-    var n=axis.Orthogonal()*(8*spread);
-    var end=start+axis*((133-10*j)*spread);
-    canvas.DrawColoredPolygon([start,mid+n,end,mid-n],Alpha(j%2==0?dawnPearl:dawnGold,alpha*.88f));
-   }
+  center.Y-=354;
+  float spread=Ease(w/.78f),fold=Ease(t/.29f);
+  if(!sceneTextures.TryGetValue(91,out var tex))sceneTextures[91]=tex=Art.Tex("card91");
+  if(tex!=null&&spread>.02f){
+   try{
+    canvas.DrawSetTransform(center+V(-41,18),-.1f,V(1.8f,1.8f));
+    InkEdge(daybreak,tex,alpha*.63f*spread,31);
+    for(int sign=-1;sign<=1;sign+=2){
+     var hinge=center+V(7*sign,7+fold*15);
+     float ang=(.49f*(1-spread)+.82f*fold)*sign;
+     canvas.DrawSetTransform(hinge,ang,V(1.72f*sign,1.72f));
+     InkEdge(mantle,tex,alpha*spread,6);
+    }
+   }finally{canvas.DrawSetTransform(Vector2.Zero);}
   }
-  canvas.DrawArc(center,44+19*force,0,Mathf.Tau,36,Alpha(dawnGold,alpha),4,true);
-  DawnGlint(center,alpha,43+33*force);
+  // The broad penumbra reaches the locked mark only on impact.
+  // The taper and a displaced glint preserve the silhouettes of intents.
   for(int i=0;i<Math.Max(total,1);i++){
    var mark=total==0?aim:targets[i];
    var stop=DescentPoint(91,mark,beat,w,t);
-   var beam=mark-V(-46,426);
-   var end=stop+V(0,beat<0?0:104*Ease(t/.083f));
-   float width=(total>3?23:39)*force+4;
-   var n=V(width,0);
-   canvas.DrawColoredPolygon([beam-n*.33f,beam+n*.33f,end+n,end-n],Alpha(dawnGold,.42f*alpha));
-   canvas.DrawLine(beam,end,Alpha(dawnPearl,alpha),width*.43f,true);
+   float angle=Math.Clamp(center.X-mark.X+36,-208,208);
+   var head=HeavenPin(mark,(mark.Y-stop.Y)/426,angle);
+   var tail=HeavenPin(mark,1-Ease((t-.028f)/.23f)*.95f,angle);
+   if(tail.Y<head.Y-2){
+    float strength=alpha*(.39f+.48f*force+.13f*w);
+    var n=(head-tail).Normalized().Orthogonal();
+    var clear=Alpha(dawnPearl,0);
+    var light=Alpha(dawnGold,strength*.32f);
+    var depth=Alpha(dawnPearl,strength*.62f);
+    for(int side=-1;side<=1;side+=2){
+     var x=n*side*(side==1?1:.72f);
+     var upper=tail+x*(12+5*force);
+     var lower=head+x*(total>3?29:53);
+     canvas.DrawPolygon([tail,upper,lower,head],[clear,clear,clear,light]);
+     canvas.DrawPolygon([tail,tail+x*3,head+x*(5+8*force),head],[clear,clear,light,depth]);
+    }
+    var gleam=tail.Lerp(head,Math.Clamp(.26f+.51f*w,0,1));
+    canvas.DrawLine(gleam,head,Alpha(dawnPearl,strength),1.6f+force,true);
+   }
    if(beat<0||force<.01f)continue;
-   var ray=V((total>3?69:100)*force,0);
-   canvas.DrawColoredPolygon([mark-ray,mark-V(0,11),mark+ray,mark+V(0,11)],Alpha(dawnPearl,force));
-   canvas.DrawArc(mark,16+67*(1-force),.16f,Mathf.Pi-.16f,14,Alpha(dawnGold,force),3,true);
+   var lit=Alpha(dawnPearl,alpha*force);
+   float run=(total>3?50:72)*(1-.73f*force);
+   var foot=mark+V(0,6);
+   canvas.DrawColoredPolygon([foot-V(run,0),mark-V(1,16*force),foot+V(run*1.46f,0),foot+V(-3,3)],lit);
+   ChipSpray(foot,V(.93f,-.35f),t/.255f,dawnGold,alpha,total>3?2:4,91+i,false);
   }
  }
 }

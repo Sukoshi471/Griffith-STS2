@@ -55,9 +55,13 @@ public sealed partial class Motion {
   var p=EscapePoint(key,qualified,age);
   var ink=Alpha(EmberNight,a);
   var edge=Alpha(paid?trapGold:qualified?trapBlue:EmberAsh,a);
-  var sky=Alpha(key==41?new Color("9bbcb0"):new Color("b1c6de"),a*.77f);
-  canvas.DrawColoredPolygon([center+V(-91,-22),center+V(71,-36),center+V(90,-18),
-   center+V(90,29),center+V(-72,36),center+V(-91,21)],sky);
+  var origin=EmberFocus(key,1,age);
+  Relief(key==41?clearing:escapeBridge,origin,.82f,.81f*a);
+  // A cut-paper silhouette follows the ground just under the treeline.
+  // Keep it off the player's portrait, even when the route stays closed.
+  var offset=origin+V(-26,64)-center*1.48f;
+  canvas.DrawSetTransform(offset,0,V(1.48f,1.48f));
+  try{
   if(key==41){
    void Fir(float x,float y,float height,float opacity){
     var basePt=center+V(x,y);
@@ -110,6 +114,7 @@ public sealed partial class Motion {
   }
   if(!paid)return;
   var glint=p+(key==41?V(22,-24):V(18,-18));
-  DawnGlint(glint,a*Pulse((age-.29f)/.41f),14);
+  canvas.DrawLine(glint,glint+V(-8,3),Alpha(EmberHoney,a*Pulse((age-.29f)/.41f)),2.4f,true);
+  }finally{canvas.DrawSetTransform(Vector2.Zero);}
  }
 }

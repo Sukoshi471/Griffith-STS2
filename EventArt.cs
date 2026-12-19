@@ -54,6 +54,7 @@ public static class EventArt {
     plate.Texture=portrait;
     Callable.From(Fit).CallDeferred();
    }else {panel.Texture=portrait;panel.GetMeta("FitPlate").AsCallable().CallDeferred();}
+   if(____event is BlackSun)FateInk.OnPortrait(__instance,panel,portrait);
   }catch(Exception ex){____portrait.SelfModulate=Colors.White;GD.PushWarning(ex.ToString());}
  }
  public static Rect2 FitLeft(Vector2 viewport,Vector2 picture,float boundary){

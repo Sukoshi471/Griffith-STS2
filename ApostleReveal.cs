@@ -67,14 +67,13 @@ public sealed partial class Motion {
   if(leap>0&&leap<1)GroundInk(V(p.X,foot.Y),frame,407,a,false,foot.Y-p.Y);
   RevealPose(frame,p,a,leap<=0||leap>=1);
   RevealDebris(foot,(u-.34f)/.39f,ink,a,14);
-  // Three pressure fronts radiate from the open jaws, never from the enemy.
-  for(int i=0;i<3;i++){
-   float t=(u-.66f-i*.053f)/.23f;
+  // Settle from weight into a shout. Two broken slivers of breath cling
+  // to the muzzle. They never reach the target or suggest extra damage.
+  for(int i=0;i<2;i++){
+   float t=(u-.66f-i*.043f)/.20f;
    if(t<=0||t>=1)continue;
    var jaw=foot+V(38,-300);
-   float radius=18+177*Ease(t);
-   canvas.DrawArc(jaw,radius,-1.31f,.46f,26,Alpha(ink,a*(1-t)),8-6*t,true);
-   canvas.DrawArc(jaw,radius+6,-1.19f,.34f,25,Alpha(Colors.White,a*(1-t)),1.5f,true);
+   SignatureArc(jaw+V(39+72*Ease(t),-16-18*t+i*15),-.32f+i*.14f,32+47*t,9-i*4,9,t,ink,a*.72f);
   }
  }
  void RevealScales(int frame,Vector2 foot,float u,float a,Color ink){
@@ -102,8 +101,13 @@ public sealed partial class Motion {
   float moon=Pulse((u-.09f)/.71f);
   if(moon>.01f){
    var center=foot-V(14,186);
-   canvas.DrawCircle(center,139*moon,Alpha(new Color("344667"),a*.56f*moon));
-   canvas.DrawArc(center,140*moon,-2.9f,-.3f,44,Alpha(ink,a*moon),4,true);
+   // A lancet aperture closes at the change of silhouette.
+   var top=center-V(16,221*moon);
+   var toe=center+V(18,180*moon);
+   var left=center-V(97*moon,0);var right=center+V(73*moon,0);
+   canvas.DrawColoredPolygon([toe,left,top,right],Alpha(new Color("141c32"),a*.57f*moon));
+   canvas.DrawColoredPolygon([top,right,center+V(27*moon,9)],Alpha(ink,a*.32f*moon));
+   canvas.DrawLine(left,top,Alpha(ink,a*.77f*moon),1.8f,true);
   }
   if(u>.53f&&u<.86f){
    for(int j=2;j>=1;j--){
@@ -115,33 +119,31 @@ public sealed partial class Motion {
   if(frame==131){
    float t=(u-.64f)/.19f;
    var tip=p+V(161,-143);
-   canvas.DrawLine(tip-V(166,0),tip+V(38*Pulse(t),0),Alpha(Colors.White,a*Pulse(t)),3,true);
-   canvas.DrawLine(tip-V(0,19),tip+V(0,19),Alpha(ink,a*Pulse(t)),2,true);
+   SignatureArc(tip-V(75-24*Ease(t),0),0,85,5,1,t,ink,a*Pulse(t));
   }
   RevealDebris(p,(u-.59f)/.32f,ink,a,7);
  }
  void RevealBow(int frame,Vector2 foot,float u,float a,Color ink){
   // Two currents fold back towards the nock. Hold the draw until the real
   // action begins; frame 134 already contains a free-flying arrow.
-  var nock=foot+V(8,-196);
-  for(int j=0;j<2;j++){
-   float t=(u-.12f-j*.105f)/.62f;
+  // The shadow of the mantle opens in long overlapping vanes. Dark to
+  // light from root to tip, then the new pelt occludes it.
+  for(int j=0;j<5;j++){
+   float t=(u-.12f-j*.032f)/.42f;
    if(t<=0||t>=1)continue;
-   float sign=j==0?1:-1;
-   var last=nock;
-   for(int i=0;i<=16;i++){
-    float k=Math.Max(0,t-(16-i)*.032f);
-    var pos=nock+V(sign*163*MathF.Sin(k*MathF.PI*1.45f)*(1-k),222*(1-k)-132*Pulse(k));
-    if(i>0&&k>0)canvas.DrawLine(last,pos,Alpha(ink,a*(i/16f)*Pulse(t)),1+i*.19f,true);
-    last=pos;
-   }
+   float unfurl=Ease(t/.58f);
+   var root=foot+V(-16,-241+j*14);
+   var end=root+V(-(132+14*j)*unfurl,(-83+57*j)*unfurl+14*t);
+   var ridge=root.Lerp(end,.64f)+V(0,-26*unfurl);
+   if(unfurl<.04f)continue;
+   canvas.DrawColoredPolygon([root,ridge,end,root.Lerp(end,.6f)+V(0,16*unfurl)],Alpha(new Color("1d1819"),a*Pulse(t)));
+   canvas.DrawLine(ridge,end,Alpha(arrowGold,a*Pulse(t)*.58f),2,true);
   }
   RevealPose(frame,foot,a);
   if(frame!=133)return;
-  float glint=Pulse((u-.56f)/.4f);
-  canvas.DrawCircle(nock,16*glint,Alpha(ink,.36f*a*glint));
-  canvas.DrawLine(nock-V(24,0),nock+V(64,0),Alpha(Colors.White,a*glint),2,true);
-  canvas.DrawLine(nock-V(0,12),nock+V(0,12),Alpha(ink,a*glint),2,true);
+  float draw=(u-.56f)/.30f;
+  var shaft=foot+V(128-98*Ease(draw),-266)*FormScale(133);
+  SignatureArc(shaft,0,38,3.8f,0,draw,arrowGold,a*Pulse(draw));
  }
  void RevealMask(int frame,Vector2 foot,float u,float a,Color ink){
   float change=Ease((u-.32f)/.26f);

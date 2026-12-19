@@ -53,14 +53,19 @@ public sealed partial class Motion {
   if(spark>.01f)canvas.DrawCircle(blast-V(0,15),8*spark,Alpha(crownSun,a));
   if(t<.279f&&t>0){
    float flare=Pulse(t/.28f);
-   canvas.DrawCircle(blast,117*flare,Alpha(crownFlame,.39f*a*flare));
-   for(int j=0;j<15;j++){
-    var d=Vector2.Right.Rotated(2.4f*j);
-    var n=d.Orthogonal()*15*flare;
-    canvas.DrawColoredPolygon([blast-n,blast+d*(65+j%5*27)*Ease(t/.119f),blast+n],
-     Alpha(j%2==0?crownSun:crownFlame,flare*a));
+   // The charge vents upwards between keystones. The leading edge
+   // breaks into chips carried by the moving stones, not a circular flash.
+   for(int i=-3;i<=3;i++){
+    float f=Ease((t-.007f*Math.Abs(i))/.126f);
+    if(f<.015f)continue;
+    var crack=blast+V(11*i,5);
+    var dust=crack+V((14*i-9)*f,-(97-15*Math.Abs(i)+9*MathF.Sin(i*4))*f+36*t);
+    var r=V(7+5*f,0);
+    var ash=new Color("9e715f");
+    canvas.DrawPolygon([crack-r,crack+r,dust+r*1.34f,dust-r*.52f],
+     [Alpha(crownSun,a*flare),Alpha(crownFlame,a*.88f*flare),Alpha(ash,0),Alpha(ash,a*.13f*flare)]);
+    canvas.DrawLine(crack-r,crack+r,Alpha(crownSnow,a*flare),3.4f,true);
    }
-   canvas.DrawCircle(blast,52*flare,Alpha(crownSnow,.93f*flare*a));
   }
   for(int i=-3;i<=3;i++){
    var p=CrownStone(i,t);
@@ -71,62 +76,45 @@ public sealed partial class Motion {
    canvas.DrawLine(p-x+y,p+x+y,Alpha(lit,a),2,true);
   }
  }
+ // A mounted silhouette catches the light of the painted moon. It
+ // stays above the squad, leaving the actual shield to the game.
+ static readonly RelicPiece moonHill=new(75,V(361,54),
+  V(327,14),V(385,4),V(461,37),V(439,98),V(466,82),V(407,202),V(418,163),V(336,181),V(323,124),V(317,80));
  void CrownRider(float w,float age,float a){
   float t=Math.Max(0,age);
-  var moon=V(257,-369);
-  canvas.DrawCircle(moon,88,Alpha(crownSky,.19f*a));
-  canvas.DrawCircle(moon,64,Alpha(crownSun,.89f*a));
-  for(int i=0;i<5;i++){
-   var cloud=moon+V(-112+83*Ease(t/.58f)+i%2*53,-35+21*i);
-   canvas.DrawColoredPolygon([cloud,cloud+V(118,-7),cloud+V(189,6)],Alpha(crownSteel,.51f*a));
-  }
-  // Same three mounted drawings as the rider encounter. Keep the cloak
-  // trailing the horse. Rear on the planted hind legs and settle in place.
+  var moon=V(18,-515);
+  Relief(moonHill,moon,1.21f,a);
   int frame=CrownKnightFrame(w,age);
   var rect=Frames.Regions[frame];
-  float rate=frame switch{156=>.934f,157=>1.185f,_=>1.021f};
+  float rate=frame switch{156=>.695f,157=>.879f,_=>.758f};
   var size=rect.Size*rate;
   float rush=Ease((w-.54f)/.46f);
-  var foot=V(318-113*rush-56*Ease(t/.104f),-61-38*Pulse(rush)-21*Pulse(t/.108f));
-  if(frame==156)foot.X-=34;
-  canvas.DrawTextureRectRegion(Sheet(17),new Rect2(foot-V(size.X/2,size.Y),size),rect,Alpha(crownSnow,a*.90f));
-  if(t<.1f)return;
-  for(int j=0;j<3;j++){
-   float v=(t-.1f-j*.047f)/.29f;
-   if(v<=0||v>=1)continue;
-   var c=V(18,-182);
-   canvas.DrawArc(c,161+54*Ease(v),-1.24f,1.14f,36,Alpha(j==0?crownSun:crownSky,Pulse(v)*a),4-j,true);
-  }
+  var foot=V(-138+63*rush+24*Ease(t/.104f),-347-14*Pulse(rush)-10*Pulse(t/.108f));
+  if(frame==156)foot.X-=26;
+  canvas.DrawTextureRectRegion(Sheet(17),new Rect2(foot-V(size.X/2,size.Y),size),rect,Alpha(crownSnow,a*.955f));
  }
+ static readonly RelicPiece retreat=new(82,V(236,181),
+  V(11,43),V(53,8),V(190,1),V(251,20),V(337,5),V(323,49),V(411,7),V(402,48),V(468,17),
+  V(432,157),V(461,131),V(347,332),V(302,309),V(216,354),V(238,299),V(138,347),V(100,281),V(22,292),V(63,226),V(12,186));
  void CrownReversal(float w,float t,float a){
-  var p=V(146,-317);
-  float turn=Ease(t/.346f);
-  float phase=1.63f*w-4.76f*turn;
-  var rim=new Color("c4a2ee");
-  canvas.DrawCircle(p,86,Alpha(crownInk,.85f*a));
-  // Two counter-rotating discontinuities reverse at resolution. The five
-  // articulated gauntlet tips curl inward instead of pointing at an enemy.
-  for(int s=-1;s<=1;s+=2){
-   float begin=phase*s+s*1.3f;
-   canvas.DrawArc(p,105+s*14,begin,begin+3.97f,42,Alpha(rim,a),3,true);
-   var axis=Vector2.Right.Rotated(begin);
-   var point=p+axis*(105+s*14);
-   canvas.DrawColoredPolygon([point-axis*8,point+axis.Orthogonal()*26,point+axis*8],Alpha(crownSnow,a));
+  // The read runs back down the steel claws to the palm, in the
+  // direction of retrieval. Actual cards return via the pile command.
+  var p=V(-40,-464);
+  const float scale=.77f;
+  Relief(retreat,p,scale,a);
+  Vector2 Pin(float x,float y)=>p+V(x-236,y-181)*scale;
+  for(int i=0;i<4;i++){
+   float travel=(t-i*.045f)/.29f;
+   if(travel<=0||travel>=1)continue;
+   var start=i switch{0=>Pin(436,65),1=>Pin(389,44),2=>Pin(339,23),_=>Pin(290,44)};
+   var grip=Pin(341-i*27,207+i*11);
+   var tip=start.Lerp(grip,Ease(travel));
+   var tail=start.Lerp(grip,Ease((travel-.28f)/.72f));
+   if(tip.DistanceSquaredTo(tail)<1)continue;
+   float light=a*Pulse(travel);
+   canvas.DrawLine(tip,tail,Alpha(new Color("9066bb"),light),4,true);
+   canvas.DrawLine(tip,tail,Alpha(crownSnow,light),1.47f,true);
   }
-  for(int i=-2;i<=2;i++){
-   float length=85-10*Math.Abs(i);
-   var joint=p+V(i*23,82);
-   var d=Vector2.Up.Rotated(.19f*i+.32f);
-   var mid=joint+d*length;
-   var tip=mid+d.Rotated(-.68f*turn-.16f*i)*length*.62f;
-   var n=d.Orthogonal()*9;
-   canvas.DrawPolyline([joint,mid,tip],Alpha(crownInk,a),17,true);
-   canvas.DrawPolyline([joint+n,mid+n,tip],Alpha(rim,a),2,true);
-   canvas.DrawLine(mid-n,mid+n,Alpha(crownSky,a),3,true);
-   canvas.DrawColoredPolygon([tip-n,tip+(tip-mid)*.64f,tip+n],Alpha(crownSky,a));
-  }
-  float slit=1-.88f*Pulse(t/.32f);
-  canvas.DrawLine(p-V(49*slit,0),p+V(49*slit,0),Alpha(riftBlood,a),4,true);
  }
  void CrownPendant(float w,float t,float a){
   crownEgg??=Art.Tex("egg");
@@ -140,51 +128,59 @@ public sealed partial class Motion {
    canvas.DrawLine(start,gem-direction*36,Alpha(crownInk,a),5,true);
    canvas.DrawLine(start,gem-direction*36,Alpha(crownSun,a),1.6f,true);
   }
-  canvas.DrawCircle(gem,60+26*shine,Alpha(crownSun,(.14f+.22f*shine)*a));
-  for(int j=0;j<15;j++){
-   var ray=Vector2.Right.Rotated(j*Mathf.Tau/15+t*.68f);
-   var point=gem+ray*(52+22*shine);
-   var rim=ray.Orthogonal()*4;
-   canvas.DrawColoredPolygon([point-rim,point+ray*(11+shine*(37+j%3*19)),point+rim],Alpha(crownSun,a));
-  }
-  if(crownEgg==null)return;
-  float size=83+13*shine;
-  canvas.DrawSetTransform(gem,angle);
-  canvas.DrawTextureRect(crownEgg,new Rect2(-size/2,-size/2,size,size),false,Alpha(Colors.White,a));
-  canvas.DrawSetTransform(Vector2.Zero);
- }
- void CrownFarewell(float w,float t,float a){
-  var sun=V(112,-352);
-  float flare=Pulse(t/.43f);
-  canvas.DrawCircle(sun,95+46*flare,Alpha(crownSun,.23f*a));
-  for(int i=-3;i<=3;i++){
-   var top=sun+V(i*82,69+27*MathF.Sin(i*2.23f));
-   var left=top+V(-119,126);
-   var right=top+V(127,126);
-   canvas.DrawColoredPolygon([left,top,right],Alpha(crownSteel,a*.83f));
-   canvas.DrawColoredPolygon([left,top,top+V(16,46)],Alpha(crownSnow,.88f*a));
-  }
-  for(int i=-2;i<=2;i++){
-   var pine=sun+V(i*107+18,73+24*(i%2));
-   for(int j=0;j<3;j++){
-    var q=pine+V(0,j*41);
-    canvas.DrawColoredPolygon([q,q+V(-21-9*j,78),q+V(21+9*j,78)],Alpha(crownInk,.76f*a));
+  var ruby=new Color("d32d29");
+  // Each half-link catches reflection on the inward edge. The only peak
+  // on the gem follows its swinging convex side.
+  var neck=gem-direction*36;
+  for(int side=-1;side<=1;side+=2){
+   var anchor=link+V(46*side,-16);
+   var along=(neck-anchor).Normalized();
+   var across=along.Orthogonal();
+   for(int i=0;i<8;i++){
+    var pos=anchor.Lerp(neck,(i+.5f)/8);
+    float gleam=Pulse((t-.027f*i)/.23f);
+    canvas.DrawLine(pos-2*along+across,pos+2*along+across,Alpha(crownSnow,a*(.32f+.68f*gleam)),1.2f,true);
    }
   }
-  for(int s=-1;s<=1;s+=2){
-   var hilt=sun+V(s*202,159);
-   var tip=sun+V(s*(104*(1-w)+127*Ease(t/.41f)),62*(1-w)+71*Ease(t/.41f));
-   var normal=(tip-hilt).Normalized().Orthogonal();
-   canvas.DrawLine(hilt-normal*27,hilt+normal*27,Alpha(crownSun,a),5,true);
-   canvas.DrawColoredPolygon([hilt-normal*8,tip,hilt+normal*8],Alpha(crownSnow,a));
-   canvas.DrawLine(hilt-normal*8,tip,Alpha(crownSky,a),2,true);
+  if(crownEgg==null)return;
+  const float size=97;
+  canvas.DrawSetTransform(gem,angle);
+  try{
+   canvas.DrawTextureRect(crownEgg,new Rect2(-size/2,-size/2,size,size),false,Alpha(Colors.White,a));
+   if(shine>.005f){
+    float drift=Ease(t/.52f);
+    var start=V(-7-11*drift,-31+36*drift);
+    var mid=start+V(-5+6*drift,9);
+    canvas.DrawPolyline([start,mid,mid+V(2,10)],Alpha(ruby,a*.63f*shine),5,true);
+    canvas.DrawLine(start,mid,Alpha(crownSun,a*shine),1.8f,true);
+   }
+  }finally{canvas.DrawSetTransform(Vector2.Zero);}
+ }
+ static readonly RelicPiece snowLine=new(87,V(236,184),
+  V(1,160),V(97,105),V(62,92),V(122,56),V(157,77),V(179,11),V(260,31),V(352,3),V(316,41),
+  V(448,22),V(395,80),V(470,86),V(435,217),V(471,188),V(466,341),V(313,320),V(340,349),V(217,312),
+  V(150,339),V(132,308),V(22,354),V(1,276),V(34,228),V(1,240));
+ void CrownFarewell(float w,float t,float a){
+  var center=V(0,-466);
+  const float size=.92f;
+  Relief(snowLine,center,size,a);
+  Vector2 Pin(float x,float y)=>center+(V(x,y)-V(236,184))*size;
+  // One reflection traverses the steel toward the morning sun. Only
+  // after it reaches the edge do the two windswept snow paths diverge.
+  var hilt=Pin(350,179);var tip=Pin(275,71);
+  float lead=Ease(t/.226f);var lit=hilt.Lerp(tip,lead);
+  var tail=hilt.Lerp(tip,Ease((t-.075f)/.189f));
+  if(lit.DistanceSquaredTo(tail)>1){
+   canvas.DrawLine(tail,lit,Alpha(crownSun,a*.73f),4,true);
+   canvas.DrawLine(tail+V(1,0),lit,Alpha(crownSnow,a),1.5f,true);
   }
-  canvas.DrawCircle(sun,18+14*flare,Alpha(crownSnow,a));
-  for(int j=0;j<13;j++){
-   var d=Vector2.Right.Rotated(j*2.4f);
-   canvas.DrawLine(sun,sun+d*(31+flare*(71+j%5*16)),Alpha(crownSun,a),2,true);
-   var flake=sun+V((j*107)%491-245+39*t,(j*61)%228-44+95*t);
-   canvas.DrawCircle(flake,1.8f+j%3,Alpha(crownSnow,a));
+  if(t<.197f)return;
+  for(int i=0;i<13;i++){
+   float u=(t-.197f-i%4*.019f)/.263f;
+   if(u<=0||u>=1)continue;
+   int side=i%2==0?1:-1;
+   var flake=Pin(side<0?81:397,264+7*(i%6))+V(side*(43+i)*u,u*(48*u-53-i*2));
+   canvas.DrawLine(flake,flake-V(6*side,6*u-4),Alpha(crownSnow,a*Pulse(u)),1.5f,true);
   }
  }
 }

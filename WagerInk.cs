@@ -1,7 +1,7 @@
 namespace WhiteHawk;
 
 public sealed partial class Motion {
- static readonly Vector2 wagerCenter=new(45,-225);
+ static readonly Vector2 wagerCenter=new(-95,-452);
  static readonly Color wagerDusk=new("451c32"),wagerRed=new("ee5241"),wagerCloud=new("ffa192"),
   wagerMist=new("d6eefa"),wagerLight=new("ffcf62");
  public static float WagerOpacity(float age)=>age<=0||age>=.92f?0:Ease(age/.052f)*(1-Ease((age-.738f)/.182f));

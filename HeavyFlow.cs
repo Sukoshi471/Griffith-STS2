@@ -1,11 +1,29 @@
 using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 namespace WhiteHawk;
 public sealed partial class Motion {
  // AttackCommand owns the hit count (including X above five). No artificial hit timers.
  int heavyKey,heavyGeneration,heavyBeat,handKey,handStage;
+ const float BorrowRun=.24f;
  double lockArmorAt=-60;
  double heavyStart=-60,heavyImpact=-60,handTime=-60;
- bool heavyLive,heavyPlate;
+ bool heavyLive;
+ SteelSample heavyHit;
+ void HeavyTrace(string phase,SteelSample h,float error=0){
+  if(clawTrace)GD.Print($"[WhiteHawk/steel] {phase} card={heavyKey} serial={-heavyGeneration} form={ClawLook} hit={h.beat+1} slot={h.beat} result={h.surface} lost={h.lost} blocked={h.blocked} error={error:F3} frame={Engine.GetProcessFrames()} us={Godot.Time.GetTicksUsec()}");
+ }
+ // Never infer the outcome from an existing block icon. The unmodified
+ // receiver point is retained for later swings and re-targeting.
+ public static Vector2 HeavySurface(Vector2 receiver,int absorbed,int lost)=>
+  absorbed>0&&lost==0?receiver-V(86,19):receiver;
+ Vector2 HeavyMark()=>heavyHit==null?heavyPoint:HeavySurface(heavyPoint,heavyHit.blocked,heavyHit.lost);
+ void HeavyPainted(Vector2 contact){
+  if(heavyHit is not {Visible:true,painted:false})return;
+  heavyHit.painted=true;
+  HeavyTrace("painted",heavyHit,contact.DistanceTo(HeavyMark()));
+ }
  Vector2 heavyPoint;
  Creature handTarget;
  float heavyLead,heavySpeed=1;
@@ -13,7 +31,7 @@ public sealed partial class Motion {
  bool ArmorLatch=>(clock-lockArmorAt)*BandTempo<.52&&chase.Clip==null&&!heavyLive;
  bool HeavyDrawing=>heavyLive&&heavyBeat<0||(clock-heavyImpact)*heavySpeed<.30;
  bool HeavyHandVisible=>handKey!=0&&(handStage!=0||(clock-handTime)*BandTempo<.16);
- bool GutsPerforming=>GutsChasing||ArmorLatch||HeavyDrawing&&(heavyKey!=14||heavyBeat>=0||(clock-heavyStart)*heavySpeed>.44*heavyLead)||GripBody&&handKey!=14;
+ bool GutsPerforming=>GutsChasing||ArmorLatch||HeavyDrawing&&(heavyKey!=14||heavyBeat>=0||(clock-heavyStart)*heavySpeed>BorrowRun*heavyLead)||GripBody&&handKey!=14;
  bool ZoddPerforming=>GripBody&&handKey==14||HeavyDrawing&&heavyKey==14;
  bool HeavyMoving=>ArmorLatch||HeavyDrawing||HeavyHandVisible;
  public static float HundredGap(int beat)=>beat switch{0=>.161f,1=>.132f,<4=>.108f,<7=>.083f,_=>0};
@@ -32,32 +50,75 @@ public sealed partial class Motion {
    bool ready=m.acceptedKey==key&&Committed(key,m.handKey,m.handStage);
    m.heavyFrom=ready?m.TakeGrip(false):0;
    generation=++m.heavyGeneration;m.heavyKey=key;m.heavyPoint=aim;
-   m.heavyStart=m.clock;m.heavyBeat=-1;m.heavyImpact=-60;
+   m.heavyStart=m.clock;m.heavyBeat=-1;m.heavyImpact=-60;m.heavyHit=null;
    m.heavySpeed=m.BandTempo;
    m.heavyLead=key==14?(ready?.22f:.265f):(ready?.293f:.353f);
    m.heavyLive=true;m.next=0;fx=m;
    m.HeavySound(key,-1,false);
   });
   if(fx==null){HeavyOrder(actor,key);await cmd.Execute(ctx);return;}
+  // Keep the original BeforeDamage cadence independent of the stamped
+  // result. A miss still consumes its command slot but produces no cut.
+  CombatHistory history=null;
+  int tick=-1,armed=-1;
+  double scheduled=fx.heavyStart;
   bool Valid()=>fx.heavyGeneration==generation&&fx.tree!=null&&!fx.broken&&fx.dead<0;
+  void Receive(DamageResult result){
+   if(armed<0||result==null||!ReferenceEquals(result.Receiver,target)||!Valid())return;
+   var hit=new SteelSample{beat=armed,at=fx.clock,point=fx.heavyPoint,resolved=true,placed=true,
+    blocked=result.BlockedDamage,lost=result.UnblockedDamage,
+    surface=ClawResult(result.BlockedDamage,result.UnblockedDamage,result.WasBlockBroken)};
+   armed=-1;
+   if(fx.Point(target,out var at))hit.point=at;
+   fx.HeavyTrace("resolved",hit);
+   if(!hit.Visible)return;
+   // Uncapped X can produce several results in a single paint interval.
+   // Fold those into one contact. Never replay stale hits on later frames.
+   bool merge=fx.heavyHit is {painted:false};
+   if(merge)fx.HeavyTrace("merged",fx.heavyHit);
+   fx.heavyHit=hit;fx.heavyBeat=hit.beat;fx.heavyPoint=hit.point;
+   fx.heavyImpact=hit.at;fx.next=0;
+   fx.canvas.QueueRedraw();
+   if(!merge)fx.HeavySound(key,hit.beat,hit.Metal);
+  }
+  void Changed(){
+   try{
+    if(armed>=0&&history.Entries.LastOrDefault() is DamageReceivedEntry e&&
+       ReferenceEquals(e.Dealer,actor)&&ReferenceEquals(e.CardSource,cmd.ModelSource))Receive(e.Result);
+   }catch(Exception ex){Warn(ex);}
+  }
+  void Flush(){
+   if(armed<0)return;
+   try{
+    if(Valid()&&cmd.Results.ElementAtOrDefault(armed) is {} list)
+     foreach(var result in list)Receive(result);
+   }catch(Exception ex){Warn(ex);}
+   armed=-1;
+  }
   try{
+   try{
+    history=CombatManager.Instance?.History;
+    if(history!=null)history.Changed+=Changed;
+   }catch(Exception ex){Warn(ex);}
    await cmd.BeforeDamage(async ()=>{
+    Flush();
     if(!Valid())return;
     if(actor.Player?.RunState?.Players.Count==1){
-     float left=fx.heavyBeat<0?fx.heavyLead/fx.heavySpeed-(float)(fx.clock-fx.heavyStart):
-      HundredGap(fx.heavyBeat)/fx.heavySpeed-(float)(fx.clock-fx.heavyImpact);
+     float left=(tick<0?fx.heavyLead:HundredGap(tick))/fx.heavySpeed-(float)(fx.clock-scheduled);
      if(left>0)await BeatWait(left);
     }
     if(!Valid())return;
-    fx.heavyBeat++;fx.heavyImpact=fx.clock;fx.next=0;
+    armed=++tick;scheduled=fx.clock;
     try{
-     if(fx.Point(target,out var aim))fx.heavyPoint=aim;
-     fx.heavyPlate=target.Block>0;
-     fx.HeavySound(key,fx.heavyBeat,fx.heavyPlate);
-     fx.canvas.QueueRedraw();
+     if(fx.heavyBeat<0&&fx.Point(target,out var aim))fx.heavyPoint=aim;
+     fx.next=0;fx.canvas.QueueRedraw();
     }catch(Exception ex){Warn(ex);}
    }).Execute(ctx);
-  }finally{if(fx.heavyGeneration==generation)fx.heavyLive=false;}
+  }finally{
+   if(history!=null)history.Changed-=Changed;
+   Flush();
+   if(fx.heavyGeneration==generation)fx.heavyLive=false;
+  }
  }
  void HeavyOverlay(){
   if(dead>=0||form>=3)return;
@@ -82,8 +143,9 @@ public sealed partial class Motion {
   }
   float since=(float)(clock-heavyImpact)*heavySpeed;
   if(HeavyDrawing&&!ArmorLatch){
+   if(heavyHit is {painted:false})since=0;
    float u=HeavyPhase((float)(clock-heavyStart)*heavySpeed,heavyLead,since,heavyBeat);
-   HeavyInk(heavyKey,heavyPoint,u,heavyBeat,heavyBeat<0?(u-.4f)*heavyLead/.4f:since);
+   HeavyInk(heavyKey,HeavyMark(),u,heavyBeat,heavyBeat<0?(u-.4f)*heavyLead/.4f:since);
   }
   DrawGrip();
  }

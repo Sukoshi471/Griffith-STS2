@@ -11,11 +11,10 @@ public sealed partial class Motion {
   return key switch{
    38=>V(157,-168-71*grow-36*t),
    40=>V(192,-77-23*grow-8*t),
-   41=>V(114+57*grow+76*t,-222+47*t),
-   60=>V(179,-127-41*grow+25*t),
-   61=>V(127+46*grow-69*t,-115-35*grow),
-   70=>V(88,-312-36*grow+18*t),
-   90=>V(153,-213-77*grow+49*t),
+   41 or 61=>V(-75,-466),
+   60=>V(-120,-460),
+   70=>V(-92,-464),
+   90=>V(-83,-464),
    _=>Vector2.Zero
   };
  }
@@ -27,8 +26,8 @@ public sealed partial class Motion {
   float t=Math.Clamp(age/.54f,0,1);
   float phase=(float)clock;
   switch(key){
-   case 38:EmberGate(p,a,t,phase);break;
-   case 40:SupplyFires(p,a,t,phase,lit);break;
+   case 38:HillLight(38,wind,age,a,true);break;
+   case 40:SupplyFires(a,t,lit);break;
    case 41:ForestColumn(p,a,t,phase);break;
    case 60:PrisonLock(p,a,0,phase);break;
    case 61:WinterBridge(p,a,t,lit);break;
@@ -45,185 +44,97 @@ public sealed partial class Motion {
   canvas.DrawColoredPolygon([left,peak,right],Alpha(rim,.88f*a));
   canvas.DrawColoredPolygon([p-V(.19f*h,0),p+V(-.1f*h,-.67f*h),p+V(.21f*h,0)],Alpha(EmberHoney,a));
  }
- void EmberGate(Vector2 p,float a,float t,float phase){
-  // The two gate leaves separate under the arch; sparks rise above the stone.
-  for(int j=0;j<11;j++){
-   float angle=Mathf.Pi+(j+.5f)*Mathf.Pi/11;
-   var d=Vector2.Right.Rotated(angle);
-   var n=d.Orthogonal();
-   var outer=p+d*111;var inner=p+d*87;
-   canvas.DrawColoredPolygon([inner-n*11,outer-n*14,outer+n*14,inner+n*11],Alpha(EmberNight,.84f*a));
-   canvas.DrawLine(inner-n*11,inner+n*11,Alpha(EmberHoney,a),2,true);
-   FireTongue(outer,21+9*(j%3)+51*Pulse(t),a,phase+j,EmberRust);
-  }
-  for(int side=-1;side<=1;side+=2){
-   var post=p+V(99*side,0);
-   canvas.DrawLine(post,post+V(0,153),Alpha(EmberNight,.86f*a),24,true);
-   canvas.DrawLine(post,post+V(0,153),Alpha(EmberHoney,.58f*a),2,true);
-   for(int j=0;j<4;j++){
-    float x=10+j*21;
-    var plank=p+V(side*(x+(86-x)*Ease(t/.71f)),-MathF.Sqrt(86*86-x*x));
-    canvas.DrawLine(plank,V(plank.X,p.Y+148),Alpha(new Color("642d26"),.74f*a),17,true);
-   }
-  }
-  for(int j=0;j<13;j++){
-   float f=Mathf.PosMod(.173f*j+t,.999f);
-   var coal=p+V(82*MathF.Sin(4*j+f),-89-148*f);
-   canvas.DrawLine(coal,coal+V(3,-10),Alpha(EmberHoney,(1-f)*a),2,true);
+ // A valley of campfires from the actual picture. Keep its silhouette
+ // registered. Only a reported positive energy delta may kindle the near fire.
+ static readonly RelicPiece watchFires=new(40,V(232,167),
+  V(3,161),V(66,126),V(51,139),V(125,90),V(173,50),V(200,1),V(275,1),V(300,81),V(364,114),
+  V(408,120),V(382,132),V(471,99),V(439,168),V(471,158),V(452,258),V(350,289),V(385,292),
+  V(287,312),V(200,286),V(77,322),V(104,300),V(5,279),V(28,209));
+ static Vector2 WatchSite=>V(-80,-466);
+ public static float SupplyKindle(int key,float age)=>key!=40||age<=0||age>=.41f?0:Ease(age/.066f)*(1-Ease((age-.17f)/.24f));
+ void SupplyFires(float a,float t,bool lit){
+  float age=(float)(clock-emberGainAt)*BandTempo;
+  float paid=SupplyKindle(emberGainKey,age);
+  var p=WatchSite;
+  Relief(watchFires,p,.69f,a*(lit?.84f:.55f+.42f*paid));
+  // The painted fire line bends down and away to either side of the figure.
+  if(paid<.005f)return;
+  for(int i=0;i<6;i++){
+   float light=Pulse((age-.021f*i)/.20f)*paid;
+   if(light<.01f)continue;
+   int side=(i&1)==0?-1:1;
+   var flame=p+V(side*(111-8*(i/2)),23+20*(i/2));
+   float h=6+8*light;
+   canvas.DrawColoredPolygon([flame+V(-6,0),flame+V(-1,-h*.42f),flame+V(1,-h),flame+V(4,-h*.31f),flame+V(6,1)],
+    Alpha(EmberHoney,a*light));
   }
  }
- void SupplyFires(Vector2 p,float a,float t,float phase,bool lit){
-  // From the far camp to the nearest fire, in successive ridges of lights.
-  var rim=lit?new Color("ffdb68"):EmberRust;
-  for(int j=0;j<22;j++){
-   int row=j%3;
-   float pulse=Pulse((t-row*.08f)/.72f);
-   var speck=p+V((j*83)%316-188,-204+row*48+14*MathF.Sin(j*2.39f));
-   float r=1.5f+row*.57f+1.3f*pulse+.45f*MathF.Sin(phase*7+j);
-   canvas.DrawCircle(speck,r*3,Alpha(rim,.22f*a));
-   canvas.DrawCircle(speck,r,Alpha(EmberHoney,a));
-  }
-  if(lit)canvas.DrawCircle(p-V(0,35),66,Alpha(rim,.21f*a));
-  for(int side=-1;side<=1;side+=2){
-   var dir=V(58,side*14);
-   canvas.DrawLine(p-dir,p+dir,Alpha(EmberNight,a),13,true);
-   canvas.DrawLine(p-dir-V(0,5),p+dir-V(0,5),Alpha(EmberHoney,a),2,true);
-  }
-  for(int j=-2;j<=2;j++)FireTongue(p+V(j*15,-8),(88-19*Math.Abs(j))*(1+.36f*Pulse(t)),a,phase+j,rim);
+ public static Vector2 SupplyCinder(float t){
+  float u=Ease((t-.095f)/.905f);
+  return (WatchSite+V(111,23)).Lerp(V(49,-191),u)+V(89*Pulse(u),-16*Pulse(u));
  }
+ // The travelling route is drawn by EscapeInk only after Drop().
+ // The preview is a narrow view of the actual place, never a paid cart.
+ static readonly RelicPiece clearing=new(41,V(232,159),
+  V(1,59),V(98,7),V(123,38),V(226,0),V(298,25),V(461,12),V(435,97),V(471,121),
+  V(364,196),V(438,186),V(279,266),V(225,250),V(99,303),V(119,266),V(13,236),V(47,186));
+ static readonly RelicPiece escapeBridge=new(61,V(226,169),
+  V(1,146),V(99,63),V(164,79),V(284,27),V(264,60),V(453,0),V(415,105),V(468,99),
+  V(293,202),V(308,139),V(278,185),V(216,289),V(128,265),V(1,352),V(44,243));
+ static readonly RelicPiece cellDoor=new(60,V(205,154),
+  V(1,24),V(168,3),V(246,41),V(227,3),V(424,40),V(385,71),V(464,83),V(408,157),
+  V(452,141),V(341,251),V(312,213),V(257,322),V(183,284),V(76,323),V(99,273),V(8,199));
+ static readonly RelicPiece palace=new(70,V(211,158),
+  V(3,86),V(62,7),V(157,36),V(207,2),V(251,22),V(381,4),V(350,34),V(465,26),V(402,128),V(448,114),
+  V(382,252),V(354,225),V(332,310),V(223,240),V(129,322),V(31,265),V(74,207),V(12,194));
+ static readonly RelicPiece wagerSky=new(90,V(210,187),
+  V(14,100),V(68,6),V(181,52),V(141,12),V(389,49),V(436,106),V(388,104),V(453,172),V(448,291),
+  V(312,329),V(248,267),V(220,295),V(92,276),V(134,257),V(1,260),V(67,147));
  void ForestColumn(Vector2 p,float a,float t,float phase){
-  var foliage=new Color("48634b");
-  for(int j=0;j<11;j++){
-   var basePt=p+V(j*39-228,-47-24*MathF.Sin(j*3.34f));
-   float h=73+18*(j%4);
-   canvas.DrawLine(basePt,basePt-V(0,h),Alpha(EmberNight,a*.8f),4,true);
-   for(int k=0;k<2;k++){
-    var top=basePt-V(0,h*(1-k*.31f));
-    canvas.DrawColoredPolygon([top,top+V(23,56),top+V(-21,54)],Alpha(k==0?foliage:EmberNight,a*.72f));
-   }
-  }
-  // Three files at different depths. Hooves lift on opposite beats and
-  // the dust follows the hind feet instead of moving with the spearheads.
-  for(int j=0;j<12;j++){
-   int row=j%3;
-   float stride=MathF.Sin(phase*8+j*2.61f+t*14);
-   float size=.65f+row*.26f;
-   var h=p+V(j/3*69-214+row*37+(90+18*row)*Ease(t),13+row*43+stride*3);
-   var shade=Alpha(EmberNight,a*(.66f+.15f*row));
-   canvas.DrawCircle(h-V(0,12*size),6*size,shade);
-   canvas.DrawLine(h-V(12*size,0),h+V(16*size,0),shade,11*size,true);
-   canvas.DrawLine(h+V(10*size,0),h+V(19*size,-11*size),shade,7*size,true);
-   canvas.DrawLine(h,h+V(25,-51)*size,Alpha(EmberHoney,a),1.6f,true);
-   for(int s=-1;s<=1;s+=2){
-    var hoof=h+V(s*(12+7*stride),14)*size;
-    canvas.DrawLine(h+V(s*9,0)*size,hoof,shade,3*size,true);
-   }
-   canvas.DrawLine(h+V(-13,11),h+V(-33-27*t,9),Alpha(EmberHoney,.47f*a),2+row,true);
+  Relief(clearing,p,.8f,a);
+  // Short sweeps across grass, low behind the riders.
+  for(int j=0;j<5;j++){
+   float pass=(t-j*.057f)/.64f;
+   if(pass<=0||pass>=1)continue;
+   var tip=p+V(71*j-133+46*pass,34+17*(j%2));
+   var light=Alpha(EmberHoney,a*Pulse(pass)*.65f);
+   canvas.DrawColoredPolygon([tip,tip-V(48,5),tip-V(22,7)],light);
   }
  }
  void PrisonLock(Vector2 p,float a,float t,float phase){
-  var lamp=p+V(93,-104);
-  FireTongue(lamp,57,a,phase,EmberRust);
-  for(int j=-3;j<=3;j++){
-   var top=p+V(j*37,-201+j*j*5);
-   var basePt=p+V(j*37,104);
-   canvas.DrawLine(top,basePt,Alpha(EmberNight,a*.81f),13,true);
-   canvas.DrawLine(top+V(5,0),basePt+V(5,0),Alpha(EmberAsh,a*.76f),2,true);
+  Relief(cellDoor,p,.82f,a);
+  var bracket=p+V(-130,-65);
+  FireTongue(bracket,35,a*.6f,phase,EmberRust);
+  // Bars cast on stone only. The lock is kept for the confirmed
+  // discard, where the receipt tells us what was released.
+  for(int j=0;j<4;j++){
+   var basePt=bracket+V(63+j*36,139);
+   canvas.DrawLine(basePt,basePt+V(31,-172),Alpha(EmberNight,a*.34f),11,true);
   }
-  for(int side=-1;side<=1;side+=2){
-   float pull=Ease(t/.52f);
-   for(int j=0;j<8;j++){
-    var link=p+V(side*(17+j*20+pull*99),-j*(4+4*pull)+Pulse(t)*(8-j)*7);
-    var d=V(1,-side*.28f).Normalized();
-    var axis=d*(j%2==0?6:8);
-    canvas.DrawLine(link-axis,link+axis,Alpha(EmberNight,a),12,true);
-    canvas.DrawLine(link-axis,link+axis,Alpha(EmberAsh,a),7,true);
-    if(j%2==0)canvas.DrawLine(link-axis,link+axis,Alpha(EmberNight,a),3,true);
-   }
-  }
-  var lockPt=p+V(0,69*Ease(t/.86f));
-  canvas.DrawArc(lockPt-V(0,14),14,Mathf.Pi,Mathf.Tau,17,Alpha(EmberHoney,a),5,true);
-  canvas.DrawRect(new Rect2(lockPt-V(19,16),V(38,32)),Alpha(EmberHoney,a));
-  canvas.DrawCircle(lockPt,6,Alpha(EmberNight,a));
-  if(t>0)IronSparks(p,t,EmberHoney,a,7);
  }
  void WinterBridge(Vector2 p,float a,float t,bool lit){
-  var edge=lit?EmberHoney:EmberAsh;
-  for(int j=0;j<4;j++){
-   var stone=p+V(j*96-153,-j*26);
-   canvas.DrawArc(stone,48,Mathf.Pi,Mathf.Tau,22,Alpha(EmberNight,.81f*a),18,true);
-   canvas.DrawArc(stone,48,Mathf.Pi,Mathf.Tau,22,Alpha(edge,a),3,true);
-   canvas.DrawLine(stone-V(48,0),stone-V(48,-56),Alpha(EmberNight,.76f*a),18,true);
-  }
-  var from=p-V(210,43);var to=p+V(189,-151);
-  canvas.DrawLine(from,to,Alpha(EmberNight,a),16,true);
-  canvas.DrawLine(from-V(0,7),to-V(0,7),Alpha(edge,a),3,true);
-  var cart=from.Lerp(to,.76f-.54f*Ease(t))-V(0,20);
-  for(int i=-1;i<=1;i+=2){
-   var hub=cart+V(16*i,-4*i);
-   canvas.DrawArc(hub,10,0,Mathf.Tau,15,Alpha(edge,a),3,true);
-   var spoke=Vector2.Right.Rotated(-t*14)*9;
-   canvas.DrawLine(hub-spoke,hub+spoke,Alpha(edge,a),2,true);
-  }
-  canvas.DrawLine(cart-V(25,5),cart+V(25,-19),Alpha(EmberNight,a),19,true);
-  canvas.DrawLine(cart-V(25,14),cart+V(25,-28),Alpha(edge,a),3,true);
-  for(int i=0;i<16;i++){
-   var snow=p+V((i*83)%377-136-68*t,(i*131)%199-223+61*t);
-   canvas.DrawLine(snow,snow+V(-6,5),Alpha(Colors.White,.71f*a),1.6f,true);
+  Relief(escapeBridge,p,.86f,a);
+  for(int i=0;i<17;i++){
+   var snow=p+V((i*83)%331-134-51*t,(i*47)%160-103+41*t);
+   canvas.DrawLine(snow,snow+V(-6,5),Alpha(lit?EmberHoney:Colors.White,.83f*a),1.8f,true);
   }
  }
  void PalaceDance(Vector2 p,float a,float t,float phase){
-  for(int j=-1;j<=1;j++){
-   var c=p+V(j*137,-36*Math.Abs(j));
-   canvas.DrawLine(c-V(0,66),c,Alpha(EmberHoney,a),2,true);
-   canvas.DrawArc(c-V(0,20),47,.35f,Mathf.Pi-.35f,26,Alpha(EmberHoney,a),3,true);
-   for(int i=-2;i<=2;i++){
-    var candle=c+V(i*20,19-i*i*5);
-    canvas.DrawLine(candle,candle+V(0,16),Alpha(EmberHoney,a),2,true);
-    FireTongue(candle,14,a,phase+i,EmberRust);
-   }
-  }
-  // Two fabric trains turn around a shared axis, crossing at alternate heights.
-  for(int side=-1;side<=1;side+=2){
-   var silk=side==1?new Color("ffe9cb"):new Color("bd4442");
-   var previous=p+V(side*102*MathF.Cos(Ease(t)*Mathf.Tau),41);
-   for(int i=1;i<=18;i++){
-    float f=i/18f;
-    float angle=f*6.7f+Ease(t)*Mathf.Tau;
-    var cur=p+V(side*(102+54*f)*MathF.Cos(angle),41+222*f);
-    float width=5+5*f+3*MathF.Sin(angle)*side;
-    canvas.DrawLine(previous,cur,Alpha(silk,.78f*a),width,true);
-    canvas.DrawLine(previous+V(3,0),cur+V(3,0),Alpha(EmberHoney,a),1.2f,true);
-    previous=cur;
-   }
+  Relief(palace,p,.78f,a);
+  for(int j=0;j<3;j++){
+   var flame=p+(j==0?V(-91,-53):j==1?V(43,-56):V(139,-73));
+   FireTongue(flame,12+j*1.4f,.65f*a,phase+j,EmberHoney);
   }
  }
  void LastSun(Vector2 p,float a,float t,float phase,bool lit){
-  var sun=lit?new Color("ffe885"):new Color("ffab78");
-  canvas.DrawCircle(p,81,Alpha(EmberRust,.21f*a));
-  canvas.DrawCircle(p,55,Alpha(sun,a));
-  for(int i=0;i<6;i++){
-   var haze=p+V(23*MathF.Sin(i*8)+71*t,i*18-47);
-   canvas.DrawLine(haze-V(83+i*7,0),haze+V(76,0),Alpha(EmberNight,.57f*a),4+i%3*3,true);
-  }
-  var horizon=p+V(0,89-47*t);
-  for(int i=0;i<13;i++){
-   var mid=horizon+V(11*MathF.Sin(phase*4+i),i*8);
-   float length=7+(12-i)*3+8*Pulse(t);
-   canvas.DrawLine(mid-V(length,0),mid+V(length,0),Alpha(sun,a*(1-i*.062f)),2+i%3,true);
-  }
-  if(t>0)for(int j=0;j<3;j++){
-   float f=Ease((t-j*.11f)/.64f);
-   if(f<.01f)continue;
-   var mid=horizon+V(0,51);
-   for(int s=-1;s<=1;s+=2){
-    var prev=mid+V(145*f,0);
-    for(int i=1;i<=14;i++){
-     float angle=i*Mathf.Pi/14;
-     var point=mid+V(145*f*MathF.Cos(angle),24*s*f*MathF.Sin(angle));
-     canvas.DrawLine(prev,point,Alpha(EmberHoney,a*(1-f)),1.8f,true);prev=point;
-    }
-   }
+  Relief(wagerSky,p,.82f,a);
+  // Catch the low sun in the water underneath it. The three
+  // forecast marks are rendered separately, only on pickup.
+  var light=lit?EmberHoney:new Color("ea9a71");
+  for(int i=0;i<8;i++){
+   var mid=p+V(-44+6*MathF.Sin(phase*3+i),9+i*8);
+   float w=7+i*.92f+6*Pulse(t);
+   canvas.DrawLine(mid-V(w,0),mid+V(w*.69f,0),Alpha(light,a*(.83f-i*.09f)),2.1f,true);
   }
  }
 }

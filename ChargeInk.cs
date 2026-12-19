@@ -10,12 +10,16 @@ public sealed partial class Motion {
   return key==24?1+.085f*Pulse(age/.128f):1+.29f*Ease(age/.116f);
  }
  static readonly Color chargeBlue=new("263967"),chargeHem=new("e8b96a"),chargeSteel=new("e2ecff"),chargeBlack=new("191524");
+ public static float LanceTravel(int key,int beat,float wind,float age,bool stopped){
+  if(beat<0||!stopped)return ChargeSweep(key,beat,wind,age);
+  return 1-.091f*Ease(age/.134f);
+ }
  void ChargeInk(int key,Vector2 aim,int beat,float wind,float age){
   if(key is not (8 or 24)||beat>=0&&age>=.38f)return;
   bool flag=key==24,impact=beat>=0&&age>=0;
   float ready=impact?1:Math.Clamp(wind,0,1);
   float elapsed=impact?age:0;
-  float advance=ChargeSweep(key,impact?beat:-1,ready,elapsed);
+  float advance=LanceTravel(key,impact?beat:-1,ready,elapsed,rideStopped);
   float alpha=Ease(ready*5)*(1-Ease((elapsed-.135f)/.245f));
   if(alpha<=.005f)return;
   // The leader always issues the order. Empty and banished slots add no lances.
@@ -62,7 +66,7 @@ public sealed partial class Motion {
    float fade=1-Ease((elapsed-.048f)/.145f);
    if(fade>.01f)RidingLance(point,dir.Rotated(.31f*(1-Math.Min(1,advance))),196,alpha*fade,false);
   }
-  if(impact)ChargeStrike(aim,flag,elapsed,alpha);
+  if(impact&&!rideStopped)ChargeStrike(aim,flag,elapsed,alpha);
  }
  void RidingLance(Vector2 tip,Vector2 axis,float length,float a,bool standard){
   var n=axis.Orthogonal();
@@ -129,23 +133,19 @@ public sealed partial class Motion {
   var drive=flag?V(-.21f,1).Normalized():Vector2.Right;
   float fade=a*(1-Ease(t));
   if(fade<.01f)return;
-  int shards=flag?17:12;
-  for(int j=0;j<shards;j++){
-   var axis=drive.Rotated(j*2.4f);
-   var side=axis.Orthogonal();
-   var tip=hit+axis*(39+(74+14*(j%5))*Ease(t)) +drive*42*t;
-   var tail=hit+axis*(92*t)+V(0,42*t*t);
-   canvas.DrawColoredPolygon([tip,tail+side*(6*fade),tail-side*(3*fade)],Alpha(j%3==0?Colors.White:tint,fade));
-  }
   if(flag){
-   // A broad shock front across the field, confined to the selected target.
-   for(int s=-1;s<=1;s+=2){
-    var p=hit+V(s*(26+136*Ease(t)),0);
-    canvas.DrawLine(p-V(s*68*fade,0),p,Alpha(chargeHem,fade),5,true);
-    canvas.DrawLine(p-V(s*39*fade,-7),p+V(11*s,7),Alpha(chargeSteel,fade),1.5f,true);
+   // The ferrule bites first. Dust follows low and to the sides.
+   var pin=hit+drive*7;
+   for(int i=0;i<5;i++){
+    int side=i%2==0?1:-1;
+    var tip=pin+V(side*(37+16*i)*Ease(t),t*(88*t-61-7*i));
+    var corner=V(2,4)*(1-t);
+    canvas.DrawColoredPolygon([tip,tip-V(side*16*(1-t),0)-corner,tip+corner],Alpha(chargeHem,.81f*fade));
    }
+   SignatureArc(hit,drive.Angle(),85,8,1,t,tint,a);
   }else{
-   canvas.DrawArc(hit,28+72*Ease(t),-1.31f,1.31f,22,Alpha(chargeSteel,fade),6*fade,true);
+   SignatureArc(hit,.047f,102,6,4,t,tint,a);
+   ChipSpray(hit,drive,t,tint,a,4,8,false);
   }
  }
 }

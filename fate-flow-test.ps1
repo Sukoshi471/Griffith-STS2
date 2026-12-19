@@ -37,5 +37,47 @@ foreach($modeId in 0..6){
  if($modeId -eq 5){Assert-HawkTest ($fitRect.Position.Y -eq 30 -and $fitRect.Size.Y -eq 480) 'letterbox'}
  if($modeId -eq 6){Assert-HawkTest ($fitRect.Position.X -eq -60 -and $fitRect.Size.X -eq 1080) 'crop'}
 }
-Assert-HawkTest ([MegaCrit.Sts2.Core.Nodes.Events.NEventLayout].GetMethod('AddVfxAnchoredToPortrait').IsPublic) 'event anchor'
-'PASS fate 5 PCM, 4802 branch fades, 7 layout modes, 30/60/120 Hz choice focus'
+& {
+ $ink=[WhiteHawk.FateInk]
+ foreach($p in 0..5){
+  $stop=$ink::Duration($p)
+  Assert-HawkTest ($stop -gt 0 -and $ink::Exposure($p,0) -eq 0) "page $p starts ungraded"
+  $settled=if($p -eq 3){1}else{0}
+  foreach($q in @($stop,($stop+0.02),10,90)){
+   Assert-HawkTest ([Math]::Abs($ink::Exposure($p,$q)-$settled) -lt .0001) "page $p still at $q"
+  }
+  $sun=$ink::SunCenter($p)
+  Assert-HawkTest ($sun.X -gt 0 -and $sun.X -lt 960 -and $sun.Y -gt 0 -and $sun.Y -lt 540) "sun in source print $p"
+  Assert-HawkTest ($ink::Exposure($p,$ink::PreludeBeat($p)) -gt .99) "page $p active on accent"
+  foreach($fps in 30,60,120){
+   $prev=0.0
+   for($i=0;$i -le [Math]::Ceiling($fps*$stop);$i++){
+    $a=$ink::Exposure($p,$i/$fps)
+    Assert-HawkTest ($a -ge 0 -and $a -le 1 -and [Math]::Abs($a-$prev) -le (11.0/$fps)) "bounded grade $p @ $fps"
+    $prev=$a
+   }
+  }
+ }
+ foreach($i in 0..11){
+  $k=$ink::ShieldBeat($i)
+  Assert-HawkTest ([Math]::Abs($k-(.55+.093*$i)) -lt .0001 -and $ink::Exposure(5,$k) -gt .99) "shield lock $i"
+ }
+ $shader=$ink.GetField('FilmSource',[Reflection.BindingFlags]'NonPublic,Static').GetRawConstantValue()
+ # Godot's TIME is case sensitive. "time of first accent" is a comment.
+ $code=$shader -replace '(?s)/\*.*?\*/|//[^\r\n]*',''
+ Assert-HawkTest ($code -cmatch 'shader_type canvas_item' -and $code -cmatch 'texture\(TEXTURE,UV' -and $code -cnotmatch 'hint_screen_texture|SCREEN_UV|\bTIME\b') 'portrait sampling, own clock, no screen copy'
+ # Compare the actual shield calls in the GPU program to the public timing.
+ $ticks=[regex]::Matches($code,'shield_facet\(p,time_offset(?:-([0-9.]+))?,vec2\(')
+ Assert-HawkTest ($ticks.Count -eq 12 -and $code -cmatch 'time_offset=t-sun_cue\.z;') '12 rendered shield arrivals'
+ for($i=0;$i -lt $ticks.Count;$i++){
+  $offset=[double]$ticks[$i].Groups[1].Value
+  $visible=$ink::PreludeBeat(5)+$offset
+  Assert-HawkTest ([Math]::Abs($visible-$ink::ShieldBeat($i)) -lt .0001) "rendered shield $i cue"
+ }
+ foreach($p in 0..5){
+  Assert-HawkTest ($shader.Contains("panel_id==$p")) "actual rendered shader covers $p"
+ }
+ # Native portrait positioning is tested separately in scene-test.ps1.
+ Assert-HawkTest ([MegaCrit.Sts2.Core.Nodes.Events.NEventLayout].GetMethod('SetPortrait').IsPublic) 'event plate hook'
+}
+'PASS fate 6 page envelopes, 12 shield cues, 5 PCM, 4802 branch fades, 7 layout modes, 30/60/120 Hz choice focus'

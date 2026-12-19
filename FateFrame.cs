@@ -1,24 +1,62 @@
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.TestSupport;
 using System.Runtime.CompilerServices;
 namespace WhiteHawk;
 
-// Only the live BlackSun event mounts this layer. The native portrait,
-// focus order, choice callbacks and save state stay with the room.
+// EventArt uses the native portrait for the cropped, dark background. Only
+// its FullPlate child has the complete composition. Keep the light in its UVs.
 public static partial class FateInk {
- static readonly ConditionalWeakTable<NEventLayout,PageLayer> pages=new();
+ sealed class PlateState {
+  internal TextureRect Plate;
+  internal Texture2D Last;
+  internal PageLayer Active;
+ }
+ static readonly ConditionalWeakTable<NEventLayout,PlateState> pages=new();
+ static readonly string pass=System.Environment.GetEnvironmentVariable("WHITEHAWK_VFX_PASS")??"final";
+ static readonly bool trace=System.Environment.GetEnvironmentVariable("WHITEHAWK_VFX_TRACE")=="1";
+ static Shader film;
+ static void Log(int page,string note){
+  if(trace)GD.Print($"[Griffith] eclipse page={page} pass={pass} {note}");
+ }
+
+ // This path also runs for INITIAL, which does not call BlackSun.Portrait.
+ internal static void OnPortrait(NEventLayout layout,TextureRect panel,Texture2D art){
+  if(TestMode.IsOn||art==null||panel==null)return;
+  try{
+   var state=pages.GetValue(layout,_=>new PlateState());
+   if(state.Plate==panel&&state.Last==art)return;
+   state.Active?.Close();
+   bool first=state.Plate==null;
+   state.Plate=panel;state.Last=art;
+   if(art.ResourcePath==WhiteHawk.Art.Path("eclipse0")||(first&&string.IsNullOrEmpty(art.ResourcePath)))
+    Mount(state,layout,0,art,null);
+  }catch(Exception ex){GD.PushWarning("[Griffith] eclipse portrait: "+ex.Message);}
+ }
+
+ // Gameplay supplies the two actual EventOptions here, after the portrait
+ // and options have changed. This layer never creates or invokes an option.
  internal static void Show(NEventRoom room,int page,Texture2D art,EventOption[] choices){
-  if(TestMode.IsOn||art==null)return;
+  if(TestMode.IsOn||art==null||page is <1 or >5)return;
   try{
    var layout=room.Layout;
-   if(!GodotObject.IsInstanceValid(layout)||!layout.IsInsideTree())return;
-   if(pages.TryGetValue(layout,out var old))old.Close();
-   var current=new PageLayer(layout,page,art,choices);
-   pages.Add(layout,current);
-   layout.AddVfxAnchoredToPortrait(current.frame);
-  }catch(Exception ex){GD.PushWarning("[Griffith] event overlay: "+ex.Message);}
+   if(!GodotObject.IsInstanceValid(layout)||!pages.TryGetValue(layout,out var state))return;
+   Mount(state,layout,page,art,choices);
+  }catch(Exception ex){GD.PushWarning("[Griffith] eclipse overlay: "+ex.Message);}
  }
+
+ static void Mount(PlateState state,NEventLayout layout,int page,Texture2D art,EventOption[] choices){
+  if(!GodotObject.IsInstanceValid(state.Plate)||state.Plate.Texture!=art)return;
+  state.Active?.Close();
+  var layer=new PageLayer(state,layout,page,art,choices);
+  state.Active=layer;
+  try{state.Plate.AddChild(layer.Frame);}
+  catch{layer.Close();throw;}
+ }
+
+ // Kept for tools which map a screenshot back to source coordinates.
  public static Rect2 FitPortrait(Vector2 size,Vector2 art,TextureRect.StretchModeEnum mode){
   if(art.X<=0||art.Y<=0||size.X<=0||size.Y<=0)return default;
   var k=size/art;
@@ -34,55 +72,70 @@ public static partial class FateInk {
   };
  }
  public static float Fork(float value,int choice,float dt)=>Mathf.MoveToward(value,Math.Clamp(choice,-1,1),Math.Max(0,dt)*6);
+ public static float Ramp(float x){x=Math.Clamp(x,0,1);return x*x*(3-2*x);}
+ public static float Duration(int page)=>page switch{0=>1.64f,1 or 2=>1.5f,3=>.94f,4 or 5=>2.4f,_=>0};
+ public static float Exposure(int page,float sec)=>page switch{
+  0 or 1 or 2=>Ramp(sec/.14f)*(1-Ramp((sec-(Duration(page)-.45f))/.45f)),
+  3=>Ramp(sec/.22f),
+  4=>BirthOpacity(sec),
+  5=>DawnOpacity(sec),
+  _=>0
+ };
+
  sealed class PageLayer {
-  internal readonly Control frame=new(){Name="HawkSunFrame",MouseFilter=Control.MouseFilterEnum.Ignore,ClipContents=true};
-  readonly Node2D ink=new();
+  internal readonly Node Frame=new(){Name="HawkSunFrame"};
+  readonly Texture2D Art;
   readonly NEventLayout layout;
-  readonly Texture2D art;
+  readonly TextureRect plate;
+  readonly PlateState state;
   readonly EventOption[] choices;
   readonly int page;
-  TextureRect portrait;
   SceneTree tree;
+  ShaderMaterial material;
   NEventOptionButton yes,no;
-  bool closed;
-  float age,bias,last=-1;
-  public PageLayer(NEventLayout host,int index,Texture2D texture,EventOption[] options){
-   layout=host;page=index;art=texture;choices=options;
-   frame.AddChild(ink);
-   frame.Ready+=Start;frame.TreeExiting+=Stop;ink.Draw+=Paint;
+  bool closed,waitingForRoom;
+  float age,bias;
+  int goal;
+  public PageLayer(PlateState owner,NEventLayout host,int index,Texture2D texture,EventOption[] options){
+   state=owner;plate=owner.Plate;layout=host;page=index;Art=texture;choices=options;
+   Frame.Ready+=Start;Frame.TreeExiting+=Stop;
   }
   void Start(){
-   if(closed){Close();return;}
    try{
-    portrait=frame.GetParent() as TextureRect;
-    if(portrait==null||portrait.Texture!=art){Close();return;}
-    tree=frame.GetTree();tree.ProcessFrame+=Step;
-    Align();Sound(frame,page);
+    if(closed||plate.Texture!=Art){Close();return;}
+    if(pass!="bare"&&plate.Material==null){
+     film??=new Shader{Code=FilmSource};
+     material=new ShaderMaterial{Shader=film};
+     material.SetShaderParameter("panel_id",page);
+     var sun=SunCenter(page);
+     material.SetShaderParameter("sun_cue",new Vector3(sun.X/960,sun.Y/540,PreludeBeat(page)));
+     UpdateLight();
+     plate.Material=material;
+    }
+    tree=Frame.GetTree();tree.ProcessFrame+=Step;
+    Sound(Frame,page);
+    if(trace)Log(page,$"mounted {plate.Name} texture={Art.GetSize()} light={material!=null}");
    }catch(Exception e){Fail(e);}
   }
   void Stop(){
+   if(closed)return;
+   closed=true;
    if(GodotObject.IsInstanceValid(tree))tree.ProcessFrame-=Step;
-   tree=null;closed=true;
-   if(pages.TryGetValue(layout,out var entry)&&entry==this)pages.Remove(layout);
+   tree=null;
+   if(state.Active==this)state.Active=null;
+   if(GodotObject.IsInstanceValid(material)){
+    if(GodotObject.IsInstanceValid(plate)&&plate.Material==material)plate.Material=null;
+    material.Dispose();material=null;
+   }
+   if(trace)Log(page,$"released at {age:F3}");
   }
   internal void Close(){
    Stop();
-   if(!GodotObject.IsInstanceValid(frame)||frame.IsQueuedForDeletion())return;
-   frame.Hide();Sound(frame,0);frame.QueueFree();
+   if(!GodotObject.IsInstanceValid(Frame)||Frame.IsQueuedForDeletion())return;
+   if(page!=0)Sound(Frame,0);
+   Frame.QueueFree();
   }
   void Fail(Exception e){GD.PushWarning("[Griffith] eclipse layer: "+e.Message);Close();}
-  Vector2 lastSize;
-  TextureRect.StretchModeEnum lastMode;
-  void Align(){
-   if(lastSize==portrait.Size&&lastMode==portrait.StretchMode&&lastSize.X>0)return;
-   lastSize=portrait.Size;lastMode=portrait.StretchMode;
-   var rect=FitPortrait(portrait.Size,art.GetSize(),portrait.StretchMode);
-   if(rect.Size.X<=0||rect.Size.Y<=0){frame.Hide();return;}
-   var clip=rect.Intersection(new Rect2(Vector2.Zero,portrait.Size));
-   frame.Position=clip.Position;frame.Size=clip.Size;
-   ink.Position=rect.Position-clip.Position;ink.Scale=rect.Size/new Vector2(960,540);
-   frame.Show();
-  }
   int Focus(){
    if(choices?.Length!=2)return 0;
    if(!GodotObject.IsInstanceValid(yes)||!GodotObject.IsInstanceValid(no)){
@@ -91,33 +144,47 @@ public static partial class FateInk {
      if(button.Option==choices[1])no=button;
     }
    }
-   var view=frame.GetViewport();
-   bool Over(NEventOptionButton b,Control c)=>GodotObject.IsInstanceValid(b)&&b.IsVisibleInTree()&&b.IsEnabled&&c!=null&&(b==c||b.IsAncestorOf(c));
-   var mouse=view.GuiGetHoveredControl();
-   if(Over(yes,mouse))return 1;
-   if(Over(no,mouse))return -1;
-   var focus=view.GuiGetFocusOwner();
-   return Over(yes,focus)?1:Over(no,focus)?-1:0;
+   var view=Frame.GetViewport();
+   var nav=NControllerManager.Instance;
+   // The focus owner often remains the last hovered button after a mouse exit.
+   var control=GodotObject.IsInstanceValid(nav)&&nav.IsUsingDirectionalNavigation?
+     view.GuiGetFocusOwner():view.GuiGetHoveredControl();
+   bool Over(NEventOptionButton b)=>GodotObject.IsInstanceValid(b)&&b.IsVisibleInTree()&&b.IsEnabled&&control!=null&&(b==control||b.IsAncestorOf(control));
+   return Over(yes)?1:Over(no)?-1:0;
+  }
+  void UpdateLight(){
+   if(material==null)return;
+   var t=Math.Min(age,Duration(page));
+   material.SetShaderParameter("exposure_data",new Vector4(t,Exposure(page,t),bias,pass=="shade"?0:1));
   }
   void Step(){
    if(closed)return;
    try{
-    if(portrait.Texture!=art||!layout.IsInsideTree()){Close();return;}
-    if(!frame.CanProcess())return;
-    float dt=(float)frame.GetProcessDeltaTime();
-    age+=dt;
-    if(page!=3&&age>=(page>=4?2.45f:1.55f)){Close();return;}
-    if(age-last<1f/60f)return;
-    if(page==3)bias=Fork(bias,Focus(),last<0?dt:age-last);
-    last=age;Align();ink.QueueRedraw();
-   }catch(Exception e){Fail(e);}
-  }
-  void Paint(){
-   if(closed)return;
-   try{
-    if(page==4)Birth(ink,age);
-    else if(page==5)Dawn(ink,age);
-    else Prelude(ink,page,age,bias);
+    if(plate.Texture!=Art||!layout.IsInsideTree()){Close();return;}
+    if(!Frame.CanProcess()||!plate.IsVisibleInTree())return;
+    // SetPortrait also runs while the native transition is still black.
+    // Start the tear highlight when the player can actually see the stone.
+    if(page==0){
+     // EnterRoomDebug can start a fade-in without the preceding fade-out
+     // that sets InTransition. The run manager also tracks the room handoff.
+     if(RunManager.Instance?.IsChangingRooms==true||NGame.Instance?.Transition?.InTransition==true){
+      if(!waitingForRoom)Log(page,"waiting for room fade");
+      waitingForRoom=true;
+      if(age>0){age=0;UpdateLight();}
+      return;
+     }
+     if(waitingForRoom){waitingForRoom=false;Log(page,"room revealed");}
+    }
+    float dt=(float)Frame.GetProcessDeltaTime();
+    float before=age;age+=dt;
+    if(page==3){
+     int now=Focus();
+     if(now!=goal&&trace)Log(page,$"focus={now} at {age:F3}");
+     goal=now;
+     if(before>=Duration(page)&&bias==goal)return; // Rest on a still, even after a long hover.
+     bias=Fork(bias,goal,dt);
+    }else if(age>=Duration(page)+.05f){Close();return;}
+    UpdateLight();
    }catch(Exception e){Fail(e);}
   }
  }

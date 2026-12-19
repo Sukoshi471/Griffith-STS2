@@ -202,6 +202,8 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./crest-flow-test.ps1
 . ./fate-flow-test.ps1
 . ./omen-flow-test.ps1
+. ./vfx-material-test.ps1
+. ./borrowed-steel-test.ps1
 . ./hearth-flow-test.ps1
 . ./claw-flow-test.ps1
 . ./read-flow-test.ps1
@@ -232,6 +234,7 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./locale-test.ps1
 . ./pippin-test.ps1
 . ./sonia-test.ps1
+. ./joint-motion-test.ps1
 . ./jukebox-test.ps1
 foreach($look in 0..2){
  Assert-HawkTest ([WhiteHawk.Camp]::RestLook($false,$look) -eq (12,13,15)[$look]) 'camp leader route'
@@ -256,10 +259,3 @@ foreach($size in @('1280x720','1920x1080','3840x2160','3440x1440','1024x768','12
  Assert-HawkTest ($pos.X+424*$k -le $w -and $pos.Y+82*$k -lt $h+1) "HUD bounds $size"
 }
 Write-Host 'PASS 6 HUD layouts, 24 relic clearances and drag limits'
-
-
-
-
-
-
-

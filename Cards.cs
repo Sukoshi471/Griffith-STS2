@@ -112,6 +112,7 @@ public abstract partial class FalconCard:CustomCardModel {
   if(VariableCost&&Motion.EmptyOrder(Key,repeats,egg?.Active??0))Motion.EmptyRelease(Owner.Creature,Key);
   else if(Key!=31)
    Motion.Hero(Owner.Creature,Motion.CommandPose(Key)?2:Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,Motion.CommandPose(Key)?1:VariableCost&&Type==CardType.Attack?repeats:AttackBeats(Key,egg?.VanguardActed==true,egg?.Sorties??0,egg?.TeamCount??0,Owner.Creature.CurrentHp*2<=Owner.Creature.MaxHp));
+  if(Key==32&&egg?.AssignedRift(play)==true)Motion.ShortAdvance(Owner.Creature);
   int n=Amount;
   if(Motion.IsScene(Key))await Motion.EmberPlay(Owner.Creature,Key);
   if(VariableCost){
@@ -282,11 +283,3 @@ public sealed class MiuraNo:FalconCard {
  public override string Theme=>HawkText.T("协同");
  public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',"保留鹰之团，解锁全员誓约。下一战开局获得20格挡。每回合第三张手打牌让全队额外行动一次。"){}
 }
-
-
-
-
-
-
-
-

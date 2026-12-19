@@ -4,9 +4,17 @@
 
 《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
 
-**[下载 v0.10.0 正式版（完整安装包）](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.0/Griffith-v0.10.0.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+**[下载 v0.10.1 正式版（完整安装包）](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.1/Griffith-v0.10.1.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
 
 [Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+
+## v0.10.1 · 剑之丘
+
+- 神之手轮流上前迎战。四人复起时，山坡上的剑柄绷紧，三柄剑提示剩余机会。提前击破和倒数结束有各自的收场。
+- 「冲锋队长」让前排发令、同伴逐个应答。「重整架势」在洗牌时收剑，收到格挡再站稳。
+- 「剑风」用一记重斩扫过敌群。各个目标按实际格挡和伤害反应。格斯换上狂战士铠甲后有独立的挥剑姿势。
+- 「剑尖上的舞蹈」随剑技连携改变步法。「鹰之都」在第一次立旗时升起城门，后续回合由队伍整队回应。
+- 修复斯兰当值时手动打出攻击牌可能中断结算的问题。提前加载部分动作图，减轻剑之丘进场卡顿。
 
 ## v0.10.0 · 白鹰凯旋
 
@@ -49,12 +57,12 @@
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。更新前请将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。解压 `Griffith-v0.10.0.zip`，将里面的 `Griffith` 文件夹放入游戏的 `mods` 目录。确认 `mods/Griffith` 下直接包含 `Griffith.dll`、`Griffith.json` 和 `Griffith.pck`。启用 BaseLib 和白鹰后新开单人局。
+退出游戏并备份存档。更新前请将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。解压 `Griffith-v0.10.1.zip`，将里面的 `Griffith` 文件夹放入游戏的 `mods` 目录。确认 `mods/Griffith` 下直接包含 `Griffith.dll`、`Griffith.json` 和 `Griffith.pck`。启用 BaseLib 和白鹰后新开单人局。
 
-本版已通过离线规则测试、Godot 选角动画循环和内置音乐播放检查，尚未在游戏内完整跑局。暂不支持联机和录像回放。
+本版通过离线规则检查。开发期间以隔离存档和预设战斗实测了第四幕与连续出牌，尚未从第一幕完整跑通。暂不支持联机和录像回放。
 
 <details><summary>安装包 SHA-256</summary>
 
-`f1a80e644ee808ea51635e736299ffe5be69444b01a9933ba6906fe643a8c7df`
+`cceb536a580fb674884fb499640e2aad4c9dc1a794e3d5849238fa5c16337a60`
 
 </details>

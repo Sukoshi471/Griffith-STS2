@@ -23,10 +23,7 @@ public sealed partial class Motion {
    t.Next=1;
    if(since<0)PlayWave(BossCue(form,t.Id,0),.18f+since,-12);
   }
-  if(t.Next==1&&since>=0){
-   t.Next=2;
-   PlayWave(BossCue(form,t.Id,t.Metal?2:1),0,-9);
-  }
+  // The impact cue is issued by BossResult, after target redirection.
  }
  public static void Impact(Creature dealer,Creature target,bool blocked)=>Try(dealer,m=>{
   if(m.form<3||m.main.Clip==null)return;
@@ -97,5 +94,3 @@ public sealed partial class Motion {
    }catch(Exception ex){muted=true;GD.PushWarning(ex.Message);}
  }
 }
-
-

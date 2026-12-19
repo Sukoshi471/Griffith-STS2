@@ -86,7 +86,9 @@ public sealed partial class Motion {
  // The arrow is a signal above the fight. It has no enemy target or impact.
  public static Vector2 SignalTravel(bool beast,float t){
   t=Math.Clamp(t,0,1);
-  return V((beast?745:610)*t,-(beast?51:29)*t);
+  // Signal shot, cleared for a tall ally one rank ahead. Keep the
+  // velocity tangent to a shallow gravity arc after it leaves the bow.
+  return V((beast?653:532)*t,-(beast?468:394)*t+49*t*t);
  }
  void HunterSignal(int frame,Vector2 p,float h,bool beast,float u,float a,int count){
   float age=u-HunterRelease;
@@ -108,47 +110,58 @@ public sealed partial class Motion {
   }else Draw(frame,foot,h,a);
   if(u<.16f||count==0)return;
   if(age<0){
-   var head=foot+(beast?V(148,-266):V(145,-291))*k;
-   var tail=head-V(133,0)*k;
-   canvas.DrawLine(tail.Lerp(head,1-tension),head,Alpha(arrowEdge,a*tension),2,true);
-   canvas.DrawLine(head-V(0,14*tension),head+V(0,14*tension),Alpha(arrowGold,a*tension),2,true);
+   // Light travels backwards down the shaft to the nock, not on a crosshair.
+   var anchor=foot+(beast?V(89,-265):V(145,-291))*k;
+   var tangent=SignalTravel(beast,.01f).Normalized();
+   var head=anchor+tangent*(39*k);
+   var tail=head-tangent*(beast?148:122)*k;
+   var pull=head.Lerp(tail,tension);
+   if(tension>.008f){
+    canvas.DrawLine(pull,head,Alpha(arrowGold,a*tension*.68f),1.4f,true);
+    var flare=tail.Lerp(head,1-tension*.93f);
+    var across=tangent.Orthogonal();
+    canvas.DrawColoredPolygon([flare-tangent*7,flare+tangent*6-across*2,flare+tangent*26,flare+tangent*6+across*2],Alpha(arrowEdge,a*tension));
+   }
    return;
   }
   float t=age/(beast?.245f:.26f);
   if(t>=1)return;
   var bow=foot+(beast?V(89,-265):V(145,-291))*k;
-  var d=SignalTravel(beast,1).Normalized();
+  var d=V(beast?653:532,-(beast?468:394)+98*t).Normalized();
   var normal=d.Orthogonal();
   var tip=bow+d*48+SignalTravel(beast,t);
   float fade=a*(1-Ease((t-.64f)/.36f));
-  // Brief string oscillation and a pressure front at the bow, never on the target.
+  // A single loaded string snaps beyond the grip, then settles.
   if(shock>0){
-   var snap=bow+V(27*MathF.Sin(age*107)*shock,0);
+   var snap=bow+V(19*MathF.Sin(age*111)*shock,0);
    var top=foot+(beast?V(54,-348):V(120,-387))*k;
    var bottom=foot+(beast?V(119,-189):V(122,-152))*k;
-   canvas.DrawPolyline([top,snap,bottom],Alpha(arrowEdge,a*shock),2,true);
-   for(int side=-1;side<=1;side+=2){
-    var end=bow+V(45*(1-shock),side*(beast?100:68)*(1-shock));
-    canvas.DrawColoredPolygon([bow-V(26,0),end,bow+V(18,0)],Alpha(arrowGold,shock*a*.73f));
-    canvas.DrawLine(bow,end,Alpha(arrowEdge,shock*a),3,true);
+   canvas.DrawPolyline([top,snap,bottom],Alpha(arrowEdge,a*shock),1.6f,true);
+   if(shock<.99f){
+    var wake=snap-d*(42*(1-shock));
+    canvas.DrawColoredPolygon([top,snap,wake],Alpha(arrowGold,a*shock*.31f));
+    canvas.DrawColoredPolygon([bottom,snap,wake],Alpha(arrowGold,a*shock*.21f));
    }
   }
-  float length=Math.Min((tip-bow).Length(),beast?350:240);
-  var back=tip-d*length;
-  float width=beast?9:5;
-  canvas.DrawColoredPolygon([back,tip-d*25+normal*width,tip,tip-d*25-normal*width],Alpha(arrowGold,.62f*fade));
-  for(int i=0;i<count;i++){
-   float side=i==0?-1:1;
-   var q=tip-d*(44+36*i)+normal*(side*(9+15*t));
-   canvas.DrawLine(q-d*length*.62f,q,Alpha(arrowEdge,.78f*fade),2,true);
+  var heel=tip-d*(beast?99:111);
+  float length=Math.Min((tip-bow).Length(),beast?266:203);
+  var back=heel-d*Math.Min(length,82+110*t);
+  float width=(beast?8:6)*(1-t*.72f);
+  canvas.DrawColoredPolygon([back,heel+normal*width,tip-d*16,heel-normal*width*.55f],Alpha(arrowGold,.51f*fade));
+  canvas.DrawColoredPolygon([back+d*17,heel+normal*2,tip-d*17,heel-normal*1.6f],Alpha(arrowEdge,.91f*fade));
+  // Two split fletchings stay attached to one signal. No extra projectiles.
+  for(int sign=-1;sign<=1;sign+=2){
+   var root=heel+normal*sign;
+   canvas.DrawColoredPolygon([root+d*18,root-d*8+normal*(sign*7),root-d*21+normal*(sign*5),root-d*14],Alpha(arrowIron,fade));
+   canvas.DrawLine(root-d*16+normal*(sign*5),root+d*9,Alpha(arrowGold,fade),1.6f,true);
   }
-  canvas.DrawLine(back,tip,Alpha(arrowEdge,fade),3,true);
+  canvas.DrawLine(heel,tip-d*11,Alpha(arrowIron,fade),5,true);
+  canvas.DrawLine(heel,tip-d*11,Alpha(arrowEdge,fade),1.8f,true);
   if(beast){
    canvas.DrawTextureRectRegion(Sheet(14),new Rect2(tip-V(88,20),V(93,46)),new Rect2(1168,939,81,40),Alpha(Colors.White,fade));
   }else{
-   canvas.DrawLine(tip-d*103,tip,Alpha(arrowIron,fade),5,true);
-   canvas.DrawLine(tip-d*103,tip,Alpha(arrowEdge,fade),2,true);
-   canvas.DrawColoredPolygon([tip,tip-d*25+normal*8,tip-d*18,tip-d*25-normal*8],Alpha(arrowEdge,fade));
+   canvas.DrawColoredPolygon([tip,tip-d*28+normal*8,tip-d*18,tip-d*28-normal*8],Alpha(arrowGold,fade));
+   canvas.DrawColoredPolygon([tip,tip-d*28+normal*8,tip-d*18],Alpha(arrowEdge,fade));
   }
  }
  // Mask centre offsets from each crop's bottom midpoint (bandD, shroud).
@@ -182,9 +195,6 @@ public sealed partial class Motion {
    }
   }
   if(t<0)return;
-  canvas.DrawCircle(gift,15,Alpha(new Color("541c31"),a));
-  canvas.DrawArc(gift,15,0,Mathf.Tau,20,Alpha(ink,a),2,true);
-  canvas.DrawPolyline([gift+V(5,-10),gift-V(4,0),gift+V(4,0),gift+V(-5,10)],Alpha(Colors.White,a),3,true);
+  EnergyCut(gift,a*(1-Ease((t-.68f)/.32f)),ink);
  }
 }
-

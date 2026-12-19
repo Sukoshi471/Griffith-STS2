@@ -22,7 +22,8 @@
    for($i=0;$i -lt $n;$i++){
     foreach($f in 0..46){
      $p=$m::WagerPin($n,$i,$flag,($f*.02))
-     Assert-HawkTest ([Math]::Abs($p.X-45) -le 75 -and [Math]::Abs($p.Y+225) -le 29) 'wager envelope'
+     Assert-HawkTest ([Math]::Abs($p.X+95) -le 75 -and [Math]::Abs($p.Y+452) -le 29) 'wager envelope'
+     Assert-HawkTest ($p.Y -lt -400) 'keep wager marks above heads'
     }
    }
   }

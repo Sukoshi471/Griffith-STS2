@@ -1,6 +1,6 @@
 namespace WhiteHawk;
 public sealed partial class Motion {
- // Only real BeforeDamage contacts open a rift or release a ray. No predicted
+ // Only real damage results open a rift or release a ray. No predicted
  // impacts on a third hit suppressed by a kill or an interrupted action.
  static readonly Color riftNight=new("10091d"),riftRim=new("c57bff"),riftBlood=new("ff4864");
  static readonly Color dawnGold=new("ffcd6a"),dawnPearl=new("fffbe8"),dawnSteel=new("445576");
@@ -25,109 +25,123 @@ public sealed partial class Motion {
  void EclipseClaw(Vector2 origin,float age,float after,bool exit){
   bool dark=form==1;
   int beat=talonPlaying||exit?talonBeat:-1;
-  float back=exit?Ease((float)(clock-talonEnd)/.28f):0;
+  bool first=FirstClawImage(beat)&&after<.21f;
+  after=ClawInkAge(after,first);
+  float back=exit&&!first?Ease((float)(clock-talonEnd)/.28f):0;
   float advance=beat==0?Math.Clamp((float)(clock-talonAt)/Math.Max(windup,.01f),0,1):1;
   int pose=ClawStance(dark,intent,age,beat,after,advance,back);
+  if(!dark&&beat<=0)pose=DawnReadyPose(pose,fieldMask!=0);
   if(beat<0){
    float open=intent==0?1-Ease(age/.158f):intent==1?Ease(age/.11f):1;
-   float breath=MathF.Sin((float)clock*3.6f);
-   var root=origin+V((dark?0:-12)*open,dark?(-9+3*breath)*open:0);
-   var point=root+(dark?V(68,-239):pose==12?V(97,-98):V(95,-312));
-   if(dark)BlackSun(point,12*open,open,(float)clock,riftRim);
-   Draw(pose,root,310);
-   if(!dark&&open>.1f&&pose is 12 or 14)DawnGlint(point,open*(.8f+.2f*breath),22);
+   var held=origin+V((dark?0:-12)*open,dark?-9*open:0);
+   Draw(pose,held,310);
+   if(!dark)DawnSteel(pose,held);
+   if(clawBare||open<.05f)return;
+   if(dark){
+    var palm=held+V(72,-244);
+    ClawBrush(palm+V(-8,13),palm+V(11,-17),6*open,Alpha(riftBlood,.82f*open));
+   }else if(pose is 12 or 14 or 16){
+    var point=held+DawnTip(pose);
+    var edge=pose==12?V(29,6):V(21,-23);
+    ClawBrush(point-edge,point,5*open,Alpha(foilSun,open));
+   }
    return;
   }
   float strike=beat==0?Ease((advance-.36f)/.64f):1;
-  float visible=1-back;
+  int i=Math.Max(0,beat-1);
+  bool pinned=beat>0&&after<ClawHold(i);
   if(dark){
-   // The wrist stays near the caster. The far side of the fold moves instead.
-   float snap=beat>0?1-Ease(after/.12f):0;
-   var root=origin+V((pose==10?19:-9)*snap,-12-13*strike-7*snap)*visible;
-   var palm=root+(pose==10?V(125,-279):V(68,-239));
-   var rim=beat>=3?riftBlood:riftRim;
-   BlackSun(palm,(17+16*snap)*visible,visible,(float)clock*2,rim);
-   Draw(pose,root,310);
-   if(beat==0){
-    // The two halves of a severed ray converge from opposite directions.
-    var bend=palm.Lerp(talonPoint,.59f)+V(0,-72);
-    var mirror=bend+V(24,85);
-    canvas.DrawLine(palm,palm.Lerp(bend,strike),Alpha(riftRim,.76f),2,true);
-    canvas.DrawLine(mirror,mirror.Lerp(talonPoint,strike),Alpha(riftBlood,.84f),2,true);
+   // Keep the fold attached to the outstretched fingers, even on a recoil.
+   float kick=beat>0?1-Ease(after/.12f):0;
+   var caster=origin+V((pose==10?19:-9)*kick,-12-13*strike-7*kick)*(1-back);
+   var palm=caster+(pose==10?V(123,-266):pose==11?V(74,-244):V(67,-245));
+   if(pinned&&!clawDrawn[i])clawOrigins[i]=palm;
+   Draw(pose,caster,310);
+   if(!clawBare&&pose is 9 or 10 or 11){
+    float pinch=beat>0?kick:1-strike;
+    var tilt=V(8+5*pinch,-15-6*pinch);
+    ClawBrush(palm-tilt,palm+tilt,8*pinch,Alpha(riftNight,pinch));
+    ClawBrush(palm-tilt+V(2,0),palm+tilt,3*pinch,Alpha(riftRim,pinch));
    }
-  }else{
-   // Separate the grounded lunge, the rising return cut and the remote
-   // judgement. The blade tip is registered to frame 13 in the forms atlas.
-   var landing=DawnStep(talonPoint);
-
-   float recoil=beat>0?Pulse(after/.145f):0;
-   float progress=beat==0?strike:beat==1?1-.105f*Ease(after/.11f):
-    beat==2?.895f-.24f*Ease(after/.17f):.655f;
-   var root=origin+(landing*progress+V(-16*recoil,-22*Pulse(strike)-9*recoil))*visible;
-   if(beat==0&&strike>.05f||beat==1&&after<.072f){
-    FoilWake(root,visible,true);
-
-   }
-   Draw(pose,root,310);
-   if(pose==13)DawnGlint(root+SwordAnchor(2),1-Ease(after/.075f),51);
-   if(pose==17)DawnGlint(root+V(95,-312),visible,34);
+   return;
   }
+  var landing=DawnStep(talonPoint);
+  float pull=beat>0?Pulse(after/.145f):0;
+  // Raise the last stroke on the near side of the victim. Falling back
+  // a third of the lane put the head and hilt behind the played card.
+  float progress=beat==0?strike:beat==1?1-.105f*Ease(after/.11f):
+   beat==2?.895f+.07f*Ease(after/.17f):.965f;
+  var root=origin+(landing*progress+V(-16*pull,-14*Pulse(strike)-8*pull))*(1-back);
+  if(beat==0)root.X=Math.Min(root.X,talonPoint.X-DawnTip(pose).X-19);
+  if(pinned&&i==0){
+   pose=DawnTouchPose(clawHits[0].Y);
+   root=DawnStep(clawHits[0]);
+  }
+  if(pinned&&i!=0&&!clawDrawn[i])clawOrigins[i]=root+DawnTip(pose);
+  Draw(pose,root,310);
+  DawnSteel(pose,root);
+  if(pinned&&i==0)DawnReach(root+DawnTip(pose),ClawMark(0),after);
  }
+ // The eclipse is present only as a torn penumbra. Even the largest
+ // version leaves the centre of the hand, face or victim unobscured.
+ // Phase tightens the bend once. A held target never spins or pulses.
  void BlackSun(Vector2 p,float r,float opacity,float phase,Color rim){
-  if(r<1||opacity<.01f)return;
-  canvas.DrawCircle(p,r+6,Alpha(rim,.16f*opacity));
-  canvas.DrawCircle(p,r,Alpha(riftNight,.95f*opacity));
-  canvas.DrawArc(p,r,phase,phase+Mathf.Tau,36,Alpha(rim,.86f*opacity),2,true);
-  canvas.DrawArc(p,r+3,phase,phase+1.65f,14,Alpha(Colors.White,opacity),1.5f,true);
+  if(clawBare||r<2||opacity<.01f||clawBrush==null)return;
+  float a=Math.Min(1,opacity);
+  float curl=Ease(Math.Abs(phase)*.34f);
+  float wide=Ease((r-18)/52);
+  float pad=2+r*(.12f+.17f*wide);
+  float width=1.5f+Math.Min(14,r*.22f);
+  var spine=V(.432f,-.902f);
+  var cross=V(.902f,.432f);
+  var cut=p-cross*pad;
+  var heel=p-spine*(r*.91f)+cross*(r*.17f);
+  var nib=p+spine*(r*(.79f+.13f*curl))+cross*(r*.12f);
+  var kink=cut-spine*(.14f*r);
+  var lip=cut+spine*(.29f*r)+cross*(.06f*r);
+  // A soft, thick edge on the occluded side and a broken filament
+  // on the lit side. Keep the trailing lip shorter at small sizes.
+  ClawBrush(heel,kink+spine*(r*.24f),width*1.34f,Alpha(riftNight,a*.92f));
+  ClawBrush(kink-spine*(r*.12f),nib,width*1.58f,Alpha(riftNight,a*.94f));
+  var inner=cross*(width*.33f);
+  ClawBrush(heel.Lerp(kink,.34f)+inner,kink+inner,Math.Max(1.7f,.31f*width),Alpha(rim,a*.58f));
+  ClawBrush(kink+inner,nib+inner,Math.Max(2.5f,.47f*width),Alpha(rim,a));
+  if(r>16)ClawBrush(lip+inner,lip.Lerp(nib,.73f)+inner,1.9f,Alpha(dawnPearl,a*.78f));
  }
+ // 89's third cut already has a vertical DarkCrease. Two fragments
+ // of its edge pull in towards that cut and cease when the seam shuts.
  void RiftClaw(Vector2 p,int beat,float u){
+  if(clawBare||clawBrush==null||u<0||u>=1)return;
   float fade=1-Ease(u);
-  if(fade<.013f)return;
+  float opening=1-Ease(u/.72f);
+  if(fade<.015f||opening<.004f)return;
+  float depth=(beat==2?84:50)*(.47f+.53f*fade);
+  float gap=(beat==2?35:18)*opening;
+  var crest=p+V(-gap*.23f,-depth);
+  var lower=BladeEnvelope(p+V(gap*.16f,depth*.82f),17);
+  var left=p+V(-gap,-depth*.18f);
+  var right=BladeEnvelope(p+V(gap*.78f,depth*.26f),16);
   var rim=beat==2?riftBlood:riftRim;
-  float r=(beat==2?72:43)*(1-.88f*Ease(u));
-  BlackSun(p,r,fade,4*u+beat,rim);
-  int count=beat==2?8:4;
-  for(int j=0;j<count;j++){
-   var ray=Vector2.Right.Rotated(j*Mathf.Tau/count+beat*1.12f+.42f*Ease(u));
-   var normal=ray.Orthogonal();
-   var from=p+ray*(r+7);
-   var split=from+ray*(34*fade)+normal*15;
-   var end=split+ray*((beat==2?90:54)*fade)-normal*8;
-   canvas.DrawLine(from,split,Alpha(riftNight,fade),8*fade+1,true);
-   canvas.DrawLine(split,end,Alpha(rim,fade),3*fade+.4f,true);
-   canvas.DrawLine(from,split,Alpha(Colors.White,.91f*fade),1.4f,true);
-  }
+  ClawBrush(crest,left,20*opening,Alpha(riftNight,fade));
+  ClawBrush(left,lower,17*opening,Alpha(riftNight,fade*.85f));
+  ClawBrush(right,lower,16*opening,Alpha(riftNight,fade));
+  ClawBrush(crest,left,6*opening,Alpha(rim,fade));
+  ClawBrush(left.Lerp(lower,.13f),left.Lerp(lower,.63f),3*opening,Alpha(riftRim,fade*.81f));
+  ClawBrush(right,lower,4*opening,Alpha(dawnPearl,fade*.86f));
  }
+ // One sided reflection, like light catching a chamfer. Its position and
+ // energy come from the parent action. No free-running halo or cross.
  void DawnGlint(Vector2 p,float alpha,float radius){
-  if(alpha<.015f)return;
-  canvas.DrawCircle(p,12*alpha,Alpha(dawnGold,.42f*alpha));
-  for(int j=0;j<4;j++){
-   var ray=Vector2.Right.Rotated(j*Mathf.Pi*.5f-.19f);
-   var n=ray.Orthogonal()*3;
-   canvas.DrawColoredPolygon([p-n,p+ray*(radius*alpha),p+n],Alpha(dawnPearl,alpha));
-  }
- }
- void DawnClaw(Vector2 p,int beat,float u){
-  float fade=1-Ease(u);
-  if(fade<.015f)return;
-  var axis=Vector2.Right.Rotated(beat switch{0=>-.045f,1=>-.94f,_=>-1.42f});
-  var n=axis.Orthogonal();
-  var tail=p-axis*((beat==2?245:168)*fade);
-  var tip=p+axis*(78+76*Ease(u));
-  canvas.DrawLine(tail,tip,Alpha(dawnSteel,.9f*fade),14*fade,true);
-  canvas.DrawLine(tail,tip,Alpha(dawnGold,fade),9*fade,true);
-  canvas.DrawLine(tail,tip,Alpha(dawnPearl,fade),4*fade,true);
-  DawnGlint(p,fade,beat==2?95:56);
-  // Fanned pinions on the third impact, single-sided feather spray on cuts.
-  for(int j=0;j<(beat==2?12:5);j++){
-   int side=beat==2?j%2==0?1:-1:beat==0?1:-1;
-   int k=beat==2?j/2:j;
-   var direction=(n*side).Rotated(side*(k*.235f-.68f));
-   var basePoint=p+direction*(18+Ease(u)*(54+6*k));
-   var mid=basePoint+direction*13;
-   var width=direction.Orthogonal()*(4*fade);
-   var top=basePoint+direction*(37+6*k);
-   canvas.DrawColoredPolygon([basePoint,mid+width,top,mid-width],Alpha(k%2==0?dawnPearl:dawnGold,fade));
-  }
+  if(clawBare||clawBrush==null||alpha<.015f||radius<1)return;
+  float a=Math.Min(1,alpha);
+  float span=Math.Min(41,radius*.49f)*(.46f+.54f*a);
+  float width=(2+Math.Min(7,radius*.105f))*a;
+  var light=V(-.784f,-.621f);
+  var tip=p+light*span;
+  var basePoint=p-light*(span*.31f);
+  var bevel=light.Orthogonal()*width;
+  ClawBrush(basePoint-bevel*.38f,tip,width*1.37f,Alpha(dawnGold,a*.69f));
+  ClawBrush(basePoint,p.Lerp(tip,.81f),width*.74f,Alpha(dawnPearl,a));
+  if(span>14)ClawBrush(p.Lerp(tip,.14f)+bevel*.56f,tip,width*.39f,Alpha(dawnGold,a*.78f));
  }
 }

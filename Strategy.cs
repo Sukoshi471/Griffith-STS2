@@ -38,6 +38,7 @@ public partial class CrimsonEgg {
  void TurnStrategy(){
   Previous=-1;Streak=BladeCount=0;chain.Clear();Danced=thrustEcho=false;
   firstTrap=firstDrop=true;ClearTraps();
+  if(Buff(55)>0&&Owner!=null)Motion.DanceStep(Owner.Creature,0,false);
  }
  void Grow(int id,int amount=1){
   if(!Light||!Has(id)||amount<=0||War.Changed(id))return;
@@ -60,11 +61,19 @@ public partial class CrimsonEgg {
  }
  async Task BladeTurn(PlayerChoiceContext ctx,CardPlay play,int key,bool attack){
   bool dance=Advance(key,attack);
+  if(!dance&&Buff(55)>0)Motion.DanceStep(Owner.Creature,Danced?0:chain.Count,false);
   if(attack)Grow(7);
   if(!Sword(key))return;
   Grow(9);
   if(dance&&Buff(55)>0){
-   await PlayerCmd.GainEnergy(1,Owner);await CardPileCmd.Draw(ctx,Buff(55),Owner,false);Motion.CrestProc(Owner.Creature,55);
+   // Keep the previous guard until the reward finishes. A failed command
+   // must release the pose without anticipating an extra step or a draw.
+   bool received=false;
+   try{
+    await PlayerCmd.GainEnergy(1,Owner);
+    await CardPileCmd.Draw(ctx,Buff(55),Owner,false);
+    received=true;
+   }finally{Motion.DanceStep(Owner.Creature,0,received);}
   }
   if(War.Changed(9)&&BladeCount>=3&&!thrustEcho&&attack&&play.Card is FalconCard fc){
    var targets=EchoTargets(fc.TargetType,play.Target,Owner.Creature.CombatState.HittableEnemies);

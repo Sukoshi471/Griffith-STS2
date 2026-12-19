@@ -1,7 +1,67 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 namespace WhiteHawk;
 public sealed partial class Motion {
  // The animation clock belongs to the actor. A nested follow-up supersedes this
  // lease, so late damage callbacks cannot make a different actor strike.
+ // A vanguard/captain receives a single, real wound record per armed beat.
+ // An interrupted order simply relinquishes this listener. No predicted spark.
+ internal sealed class BandReceipt:IDisposable {
+  readonly Motion m;
+  Creature dealer,target;
+  readonly int id;
+  readonly Track lane;
+  readonly double launch;
+  CombatHistory history;
+  internal int pending=-1,hit=-1,shown=-1;
+  internal double when;
+  internal ClawSurface surface;
+  internal bool wound,finished;
+  internal bool Matches(double start)=>start==launch;
+  internal bool Current=>lane.Clip!=null&&lane.Id==id&&lane.Start==launch&&m.tree!=null&&!m.broken&&m.dead<0&&!m.ending;
+  internal BandReceipt(Motion motion,Creature owner,int member,Creature victim){
+   m=motion;dealer=owner;target=victim;id=member;lane=id==0?m.chase:m.SupportTrack(id);
+   launch=lane.Start;
+   try{
+    history=CombatManager.Instance?.History;
+    if(history!=null)history.Changed+=Changed;
+   }catch(Exception ex){Warn(ex);}
+  }
+  internal void Arm(int beat=0){
+   pending=beat;
+   Trace("before");
+  }
+  internal void Painted(float error,int pose){
+   if(shown==hit||hit<0)return;
+   shown=hit;Trace("painted",error,pose);
+  }
+  void Trace(string phase,float error=0,int pose=-1){
+   if(clawTrace)GD.Print($"[WhiteHawk/band] {phase} member={id} hit={(phase=="before"?pending:hit)+1} surface={surface} error={error:F3} pose={pose} frame={Engine.GetProcessFrames()} us={Godot.Time.GetTicksUsec()}");
+  }
+  void Changed(){
+   try{
+    if(pending<0||!Current||history?.Entries.LastOrDefault() is not DamageReceivedEntry e||
+       !ReferenceEquals(e.Dealer,dealer)||!ReferenceEquals(e.Result?.Receiver,target))return;
+    hit=pending;pending=-1;when=m.clock;
+    wound=e.Result.UnblockedDamage>0;
+    surface=ClawResult(e.Result.BlockedDamage,e.Result.UnblockedDamage,e.Result.WasBlockBroken);
+    if(m.Point(target,out var p))lane.Aim=p;
+    lane.Metal=surface is ClawSurface.Guard or ClawSurface.Break;
+    Trace("resolved");
+    if(id==0&&surface!=ClawSurface.Miss&&m.vanguardCue?.receipt==this)m.vanguardCue.BladeTone();
+    m.next=0;m.canvas.QueueRedraw();
+   }catch(Exception ex){Warn(ex);}
+  }
+  public void Dispose(){
+   if(finished)return;
+   finished=true;
+   if(history!=null)history.Changed-=Changed;
+   history=null;
+   dealer=target=null;
+   if(hit<0)when=m.clock;
+  }
+ }
  VanguardCue vanguardCue;
  const float GutsWindup=.35f;
  public static float BandWindup(int id)=>id switch{0=>GutsWindup,12=>ArmorWindup,7=>.225f,_=>.10f};
@@ -17,11 +77,13 @@ public sealed partial class Motion {
   internal double firstHit,last;
   internal readonly double[] cuts;
   internal bool complete,dragonSword,tombStrike;
-  internal VanguardCue(Motion motion){
+  internal readonly BandReceipt receipt;
+  internal VanguardCue(Motion motion,Creature owner,Creature victim){
    m=motion;
    var t=m.chase;launch=t.Start;sound=t.Tag;
    speed=m.BandTempo;
    if(t.Id is 0 or 12)cuts=new double[t.Hits];
+   if(t.Id==0&&victim!=null&&t.HasAim)receipt=new BandReceipt(m,owner,t.Id,victim);
    t.Tag=null;
    t.Duration=4; // bounded while waiting for game effects, released by Dispose
    m.vanguardCue=this;m.next=0;
@@ -40,25 +102,31 @@ public sealed partial class Motion {
    count++;
    if(count==1&&tombStrike)m.TombStamp(TombBranch(true,false,true));
    if(count==1&&dragonSword)m.StampCrest(52);
+   if(receipt!=null)receipt.Arm(count-1);
+   else BladeTone();
+   m.next=0;
+  }
+  internal void BladeTone(){
    int variant=count>=m.chase.Hits?3:(count-1)%2+1;
    if(m.chase.Id==12)m.ArmorHitSound(count-1,m.chase.Metal);
    else if(sound!=null&&!muted)m.PlayWave(sound.StartsWith("Apostle")?sound:sound+(m.chase.Metal?"_Plate_":"_Body_")+variant,.12f,sound.StartsWith("Apostle")?-13:-10);
    m.next=0;
   }
   public void Dispose(){
+   receipt?.Dispose();
    if(!Valid||complete)return;
    complete=true;
    if(count==0){m.chase.Clip=null;m.vanguardCue=null;return;}
    m.chase.Duration=(float)(Math.Max(m.clock,last+(cuts==null?.14:.222)/speed)-launch)+ReturnSpan/speed;
   }
  }
- internal static VanguardCue VanguardBeats(Creature owner,int id){
+ internal static VanguardCue VanguardBeats(Creature owner,int id,Creature victim=null){
   if(id is not (0 or 7 or 12)||owner?.Player?.RunState?.Players.Count!=1)return null;
   VanguardCue cue=null;
   Try(owner,m=>{
    // The first windup includes any remaining transformation time.
    if(m.chase.Id==id&&m.chase.Clip!=null&&m.chase.Tag!=null)
-    cue=new VanguardCue(m);
+    cue=new VanguardCue(m,owner,victim);
   });
   return cue;
  }
@@ -66,7 +134,7 @@ public sealed partial class Motion {
   if(owner.CombatState==null)return;
   foreach(var foe in owner.CombatState.HittableEnemies){
    if(foe.GetCreatureNode() is not NCreature node||!node.IsInsideTree())continue;
-   var p=canvas.ToLocal(node.VfxSpawnPosition);
+   var p=ShowHit(node);
    if(p.IsFinite()&&p.Length()<2600)chase.Targets.Add(p);
   }
  }
@@ -108,7 +176,16 @@ public sealed partial class Motion {
   var aim=tr.HasAim?tr.Aim:V(480,-154);
   var ink=new Color(c.Ink);
   if(!zodd){
-   GutsCut(aim,index,age,entry,last,retreat,tr.Metal,ink);
+   var receipt=sync?cue.receipt:null;
+   if(receipt!=null){
+    // Stay loaded until the actual result arrives. A rejected attack has no cut.
+    if(receipt.hit<0)age=Math.Min(-.001f,age);
+    else{
+     index=receipt.hit;
+     age=(float)(clock-receipt.when)*tempo;
+    }
+   }
+   GutsCut(aim,index,age,entry,last,retreat,tr.Metal,ink,receipt);
    return;
   }
   float landing=aim.X-(beast?159f*518/365:190f*407/352);
@@ -162,37 +239,142 @@ public sealed partial class Motion {
  // The front boot stops before the shoulders turn. A 29 ms transition carries
  // the weapon through the high diagonal into the real damage callback.
  public static float GutsAdvance(float entry)=>.82f*Ease(entry/.49f)+.18f*Ease((entry-.86f)/.14f);
- void GutsCut(Vector2 aim,int index,float age,float entry,bool last,float back,bool metal,Color ink){
+ // The atlas changes weapons between frame 22 (down) and 25 (raised).
+ // Both directions pass through 22 on ordinary targets. Frame 25 is now
+ // the end of the lift, never a hit on an enemy at knee height.
+ public static int GutsContactPose(float y)=>y< -282?21:22;
+ static Vector2 GreatAnchor(int frame,bool point){
+  var region=Frames.Regions[frame];
+  var p=frame switch{
+   21=>point?V(394,5):V(294,114),
+   22=>point?V(403,190):V(240,109),
+   23=>point?V(380,262):V(203,167),
+   _=>point?V(369,5):V(261,80)
+  };
+  return (p-V(region.Size.X*.5f,region.Size.Y))*(339f/370);
+ }
+ static float GreatPitch(float y,int index)=>GutsContactPose(y)==21?
+  Math.Clamp((y+305)/175,-.08f,.12f):GreatswordLean(1,0,index,false,false);
+ static float GreatFraction(float y)=>GutsContactPose(y)==21?.74f:.89f;
+ static float GreatTurn(float y,int index){
+  if(GutsContactPose(y)!=22)return 0;
+  float tilt=GreatPitch(y,index);
+  float sole=Math.Min(-130*MathF.Sin(Math.Max(0,tilt)),Math.Clamp(y+190,-93,0));
+  var wrist=GreatAnchor(22,false);
+  var reach=(GreatAnchor(22,true)-wrist)*GreatFraction(y);
+  float dy=y-sole-wrist.Rotated(tilt).Y;
+  return MathF.Asin(Math.Clamp(dy/reach.Length(),-.98f,.98f))-reach.Angle()-tilt;
+ }
+ public static Vector2 GutsContactEdge(float y,int index,float along){
+  int pose=GutsContactPose(y);
+  var wrist=GreatAnchor(pose,false);
+  var blade=GreatAnchor(pose,true)-wrist;
+  return (wrist+blade.Rotated(GreatTurn(y,index))*along).Rotated(GreatPitch(y,index));
+ }
+ public static Vector2 GutsPlant(Vector2 aim,int index)=>aim-GutsContactEdge(aim.Y,index,GreatFraction(aim.Y));
+ // Draw a single original sword, using the gauntlet on 22 as the hinge.
+ // The three seams are in empty space between the blade and leading knee.
+ void GutsGrip(Vector2 foot,float tilt,float turn){
+  const float scale=339f/370;
+  var source=Sheet(2);
+  void Region(int x,int y,int x2,int y2,Vector2 pivot){
+   var rect=new Rect2(x,y,x2-x,y2-y);
+   canvas.DrawTextureRectRegion(source,new Rect2((rect.Position-pivot)*scale,rect.Size*scale),rect,Colors.White);
+  }
+  var sole=V(629,797);
+  var grip=V(666,611);
+  GroundInk(V(foot.X,0),22,339,1,false,Math.Max(0,-foot.Y));
+  try{
+   canvas.DrawSetTransform(foot,tilt);
+   Region(426,502,832,596,sole);
+   Region(426,596,675,609,sole);
+   Region(426,609,662,638,sole);
+   Region(426,638,672,655,sole);
+   Region(426,655,702,696,sole);
+   Region(426,696,832,797,sole);
+   canvas.DrawSetTransform(foot+GreatAnchor(22,false).Rotated(tilt),tilt+turn);
+   Region(659,596,832,638,grip);
+   Region(680,638,832,653,grip);
+   Region(701,653,832,696,grip);
+  }finally{canvas.DrawSetTransform(Vector2.Zero);}
+ }
+ Vector2 greatWrist,greatTip,greatLastWrist,greatLastTip,greatFrom,greatFromWrist;
+ double greatSample=-20;
+ void GreatPressure(BandReceipt impact,Vector2 at,int index,float age){
+  if(age<0||age>.152f||impact==null||impact.surface==ClawSurface.Miss)return;
+  var axis=(greatTip-greatWrist).Normalized();
+  bool split=impact.surface==ClawSurface.Break;
+  if(split||impact.surface==ClawSurface.Guard)ClawParry(at,axis,age,split);
+  if(clawBare||clawBrush==null)return;
+  float weight=1-Ease(age/(impact.wound?.144f:.075f));
+  if(weight<.01f)return;
+  var steel=impact.wound?gilt:ArmorSteel;
+  var tangent=(greatTip-greatFrom).Normalized();
+  // Preserve the squared shoulder of a broad blade. The dark plane carries
+  // momentum. A short edge brightens only on the side entering the target.
+  if(greatFrom.DistanceSquaredTo(greatTip)>100){
+   float travel=weight*(impact.wound?.75f:.27f);
+   var back=greatTip.Lerp(greatFrom,travel);
+   var heel=greatWrist.Lerp(greatFromWrist,travel);
+   var face=greatWrist.Lerp(greatTip,.16f);
+   var tail=heel.Lerp(back,.33f);
+   ClawQuad(face,greatTip,back,tail,Alpha(clawBlack,.86f*weight),Alpha(midnight,.35f*weight),.45f,.80f);
+   ClawBrush(back,greatTip,23*weight,Alpha(midnight,.94f*weight));
+   ClawBrush(back,greatTip,10*weight,Alpha(steel,.97f*weight));
+   if(impact.wound)ClawBrush(at-tangent*37,at+tangent*20,8*weight,Alpha(foilIvory,weight));
+  }
+  var side=axis.Orthogonal();
+  if(side.Dot(tangent)<0)side=-side;
+  ClawBrush(greatWrist.Lerp(greatTip,.12f)+side*11,greatTip,9*weight,Alpha(steel,.93f*weight));
+  ClawBrush(greatWrist.Lerp(greatTip,.25f)+side*9,greatTip,4*weight,Alpha(foilIvory,weight));
+ }
+ void GutsCut(Vector2 aim,int index,float age,float entry,bool last,float back,bool metal,Color ink,BandReceipt impact){
   var home=GutsHome();
-  var plant=V(aim.X-159f*339/315,Math.Clamp(aim.Y+132f*339/315,-88,11));
-  float sign=(index&1)==0?1:-1;
-  var foot=VanguardFoot(0,false,home,home,plant,entry,back)+V(sign*VanguardCarry(0,age,metal)*(1-back),0);
+  bool first=impact!=null&&impact.hit>=0&&impact.hit!=impact.shown;
+  bool live=impact!=null&&impact.hit>=0&&impact.surface!=ClawSurface.Miss;
+  if(first)age=0;
+  float t=GreatswordTime(age,metal);
+  bool touching=age>=0&&t<.046f&&back<.1f;
+  int contact=GutsContactPose(aim.Y);
+  bool up=(index&1)!=0;
+  var plant=GutsPlant(aim,index);
+  var foot=VanguardFoot(0,false,StartOfChase(home),home,plant,entry,back);
   float h=VanguardStepHeight(0,false,entry,back);
   float lean=GreatswordLean(entry,age,index,metal,last)*(1-back);
-  if(index==0)HeelInk(foot,0,false,entry,age,back,metal);
-  int frame=VanguardStepPose(0,false,index,GreatswordTime(age,metal),entry,back,last);
-  float flash=age<0?Pulse((entry-.46f)/.54f):0;
-  if(flash>.01f)SwordWeight(foot,h,flash,ink);
-  if(age>=-.029f&&age<.043f&&entry>.8f)Draw(frame,foot-V(37,0),h,.19f,false);
-  VanguardBody(0,false,frame,foot,h,entry,back,1,false,lean);
-  VanguardEdge(frame,foot,h,entry,age,back,metal?ArmorSteel:ink,1,lean);
-  if(age<0||age>=.176f)return;
-  float t=age/.176f;
-  var edge=metal?ArmorSteel:ink;
-  SignatureArc(aim,sign*.92f,214,last?38:29,-31*sign,t,edge,1);
-  SignatureArc(aim+V(19,-17*sign),sign*.92f,178,4,-20*sign,t,Colors.White,.61f);
-  SteelFragments(aim,Vector2.Right.Rotated(sign*.92f),t,edge,index,1);
- }
- void SwordWeight(Vector2 foot,float height,float strength,Color color){
-  var shoulder=foot+V(12,-192)*(height/315);
-  for(int i=0;i<5;i++){
-   var dir=Vector2.Right.Rotated(-2.85f+i*.36f);
-   var tip=shoulder+dir*(145-42*strength);
-   var tail=tip+dir*(19+i%3*24);
-   canvas.DrawLine(tail,tip,Alpha(i==3?Colors.White:color,strength*.88f),i%2+1,true);
+  int frame=VanguardStepPose(0,false,index,t,entry,back,last);
+  if(touching){
+   frame=contact;foot=plant;lean=GreatPitch(aim.Y,index);
+   if(impact!=null&&!live)foot.X-=40;
+  }else if(age>=0){
+   // A downward blow finishes low. A return cut starts from there, then lifts.
+   if(back<.26f&&(!last||t<.14f))frame=up?(t<.102f?21:25):23;
+   foot.X+=(up?-1:1)*VanguardCarry(0,age,metal)*(1-back);
+   foot.Y=Mathf.Lerp(foot.Y,home.Y,Ease((t-.05f)/.09f));
   }
-  var contact=foot+V(91,0);
-  canvas.DrawLine(contact-V(104*strength,0),contact+V(19,0),Alpha(color,.68f*strength),2,true);
+  RememberGuts(foot);
+  if(index==0&&!clawBare)HeelInk(foot,0,false,entry,age,back,metal);
+  if(frame==22&&touching)GutsGrip(foot,lean,GreatTurn(aim.Y,index));
+  else VanguardBody(0,false,frame,foot,h,entry,back,1,false,lean);
+  if(first){
+   greatWrist=foot+GutsContactEdge(aim.Y,index,0);
+   greatTip=foot+GutsContactEdge(aim.Y,index,1);
+   bool recent=greatSample>=chase.Start&&clock-greatSample<.095;
+   greatFrom=recent?greatLastTip:greatTip;
+   greatFromWrist=recent?greatLastWrist:greatWrist;
+   impact.Painted(greatWrist.Lerp(greatTip,GreatFraction(aim.Y)).DistanceTo(aim),frame);
+  }
+  if(frame is 21 or 22 or 23 or 25){
+   greatLastTip=touching?foot+GutsContactEdge(aim.Y,index,1):foot+GreatAnchor(frame,true).Rotated(lean);
+   greatLastWrist=touching?foot+GutsContactEdge(aim.Y,index,0):foot+GreatAnchor(frame,false).Rotated(lean);
+   greatSample=clock;
+  }
+  if(live)GreatPressure(impact,aim,index,age);
+ }
+ // Shared heavy windup callers still use this planted boot cue.
+ void SwordWeight(Vector2 foot,float height,float strength,Color color){
+  if(clawBare||strength<=0)return;
+  var contact=foot+V(91*height/315,0);
+  ClawBrush(contact-V(93*strength,0),contact+V(8,0),6*strength,Alpha(color,.66f*strength));
  }
  void Rake(Vector2 target,float u,int index,Color ink,float opacity){
   int sign=index%2==0?1:-1;
@@ -202,33 +384,4 @@ public sealed partial class Motion {
   }
   IronSparks(target,u,ink,opacity,6);
  }
- // A tapered blade ribbon. Two boundaries have identical longitudinal samples,
- // keeping the outline simple even on a deep hook.
- void SignatureArc(Vector2 p,float angle,float length,float width,float bend,float u,Color ink,float opacity){
-  if(u<0||u>=1)return;
-  var d=Vector2.Right.Rotated(angle);var n=d.Orthogonal();
-  float a=opacity*(1-Ease(u));
-  if(a<.004f)return;
-  float from=-1+1.18f*Ease(u),to=.37f+.63f*Ease(u/.29f);
-  var pts=new Vector2[24];
-  for(int k=0;k<3;k++){
-   float size=(k==0?1.25f:k==1?1:.36f)*width*(1-.82f*u);
-   for(int j=0;j<12;j++){
-    float f=j/11f,s=from+(to-from)*f;
-    var center=p+d*(s*length)+n*(bend*s*s);
-    var edge=n*(size*(.019f+Pulse(f)));
-    pts[j]=center-edge;pts[23-j]=center+edge;
-   }
-   canvas.DrawColoredPolygon(pts,Alpha(k==0?new Color("280f1a"):k==1?ink:Colors.White,k==0?a*.84f:a));
-  }
- }
- void IronSparks(Vector2 p,float u,Color ink,float opacity,int count){
-  if(u<0||u>=1)return;
-  for(int j=0;j<count;j++){
-   var v=Vector2.Right.Rotated(j*2.4f+.17f);
-   var tip=p+v*(16+(60+j%4*22)*Ease(u))+V(0,41*u*u);
-   canvas.DrawLine(tip-v*(1+(1-u)*(12+4*(j%4))),tip,Alpha(j%3==0?Colors.White:ink,(1-u)*opacity),j%3+1,true);
-  }
- }
 }
-

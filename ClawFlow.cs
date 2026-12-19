@@ -2,22 +2,16 @@ namespace WhiteHawk;
 public sealed partial class Motion {
  int ClawLook=>wounded!=null?(woundHeight>250?4:3):form;
  double clawReleaseAt=-40,clawEchoAt=-40;
- Vector2 clawLastPoint,clawEchoPoint;
+ Vector2 clawLastPoint;
  float clawLastAge,clawLastAlpha;
- int clawLastCount,clawSightLook,clawSource,clawEchoSource,clawEchoLook;
- bool clawSeen,clawEchoMetal;
- public static int ClawVanguard(bool dark,bool armored)=>dark?7:armored?12:0;
+ int clawLastCount,clawSightLook;
+ bool clawSeen;
  public static float ClawFade(float age,float released)=>Ease(age/.055f)*(1-Ease(released/.134f));
  public static bool OwnsClaw(int blade,int stage)=>blade==31&&stage==3;
  public static bool ClawEcho(int segment,int count)=>segment==2&&count==3;
- bool ClawMoving=>clock-clawReleaseAt<.14||clock-clawEchoAt<.34;
+ bool ClawMoving=>clock-clawReleaseAt<.14||clock-clawEchoAt<.22;
  void LoseClaw(){
   if(clawSeen){clawReleaseAt=clock;clawSeen=false;}
- }
- void ClawBackdrop(){
-  if(form>=3||dead>=0)return;
-  float t=(float)(clock-clawEchoAt);
-  if(t>=0&&t<.34f)ClawLink(clawEchoPoint,clawEchoLook,t,clawEchoSource,clawEchoMetal);
  }
  void SightInk(){
   bool held=selectedBlade==31&&intent==2;
@@ -33,10 +27,16 @@ public sealed partial class Motion {
   if(elapsed>=0&&elapsed<.134f)ClawSight(clawLastPoint,clawLastCount,clawSightLook,clawLastAge,
    clawLastAlpha*(1-Ease(elapsed/.134f)),true);
  }
- void CaptureClaw(int index){
-  if(!ClawEcho(index,talonCount))return;
-  clawEchoAt=clock;clawEchoSource=clawSource;
-  clawEchoPoint=talonPoint+V(0,HitLevel(index));
-  clawEchoLook=ClawLook;clawEchoMetal=talonMetal;
+ Vector2 ClawMark(int i)=>clawForms[i]==2?DawnMark(clawHits[i],i):clawHits[i]+V(0,HitLevel(i));
+ void CaptureClaw(int i){
+  if(ClawEcho(i,talonCount))clawEchoAt=clock;
+  var p=ClawMark(i);
+  clawOrigins[i]=RelayStart(form,clawHits[i],i);
+  // A first derivative from the measured blade replaces this fallback at
+  // draw time. A frame skipped during a hitch cannot generate a long streak.
+  if(wounded!=null)clawStroke[i]=(p-WoundBolt(p,i,woundHeight>250,.97f)).Normalized();
+  else if(form==1)clawStroke[i]=V(.66f,i==1?-1:1).Normalized();
+  else if(form==2)clawStroke[i]=i==0?Vector2.Right:V(.33f,i==1?-1:1).Normalized();
+  else clawStroke[i]=ClawReachAxis(clawHits[i],i);
  }
 }

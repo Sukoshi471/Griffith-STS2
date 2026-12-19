@@ -6,6 +6,7 @@ public sealed partial class Motion {
  double musterAt=-60,rideStart=-60,rideImpact=-60;
  Creature musterTarget,musterActor;
  bool riding;
+ bool rideStopped;
  float rideSpeed=1;
  Vector2 rideAim;
  readonly List<Vector2> rideTargets=new(),firstRank=new();
@@ -48,19 +49,25 @@ public sealed partial class Motion {
   if(fx==null){await cmd.Execute(ctx);return;}
   bool Valid()=>fx.rideSerial==serial&&fx.tree!=null&&!fx.broken&&fx.dead<0;
   try{
-   await cmd.BeforeDamage(async ()=>{
+   await fx.FieldOrder(ctx,actor,cmd,key,serial,Valid,async ()=>{
     if(!Valid())return;
     float left=RideGap(key,fx.rideBeat)/fx.rideSpeed-(float)(fx.clock-(fx.rideBeat<0?fx.rideStart:fx.rideImpact));
     if(left>0&&actor.Player?.RunState?.Players.Count==1)await BeatWait(left);
-    if(!Valid())return;
-    fx.rideBeat++;fx.rideImpact=fx.clock;fx.next=0;
-    try{
-     if(key!=45&&fx.Point(cmd.SingleTarget,out var p))fx.rideAim=p;
+   },(h,first)=>{
+     if(first){
+      fx.rideStopped=h.loss==0;
+      fx.rideBeat++;fx.rideImpact=fx.clock;fx.rideAim=h.point;
+      if(key==45){fx.rideTargets.Clear();if(fx.rideBeat==0)fx.firstRank.Clear();}
+      fx.ChargeSound(key,fx.rideBeat,h.blocked>0);
+     }
+     if(key==45){
+      fx.rideTargets.Add(h.point);
+      fx.rideTargets.Sort((a,b)=>a.X.CompareTo(b.X));
+      fx.rideAim=fx.rideTargets[0];
+      if(fx.rideBeat==0){fx.firstRank.Clear();fx.firstRank.AddRange(fx.rideTargets);}
+     }
      if(fx.rideBeat<4){fx.rideStamps[fx.rideBeat]=fx.clock;fx.rideMarks[fx.rideBeat]=fx.rideAim;}
-     bool metal=key==45?actor.CombatState.HittableEnemies.Any(e=>e.Block>0):cmd.SingleTarget?.Block>0;
-     fx.ChargeSound(key,fx.rideBeat,metal);fx.canvas.QueueRedraw();
-    }catch(Exception ex){Warn(ex);}
-   }).Execute(ctx);
+   });
   }finally{if(fx.rideSerial==serial)fx.riding=false;}
  }
  float RideWind=>rideBeat>=0?1:Math.Clamp((float)(clock-rideStart)*rideSpeed/RideGap(rideKey,-1),0,1);

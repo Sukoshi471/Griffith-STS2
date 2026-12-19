@@ -48,9 +48,11 @@ public partial class CrimsonEgg {
   var strip=new Panel{Name="SoniaSight",Position=new(0,120),Size=new(424,44),MouseFilter=Control.MouseFilterEnum.Pass};
   strip.AddThemeStyleboxOverride("panel",Ink("111723fa","807456"));
   box.AddChild(strip);
-  // Manual ambush buttons sit below the forecast.
-  strip.AddChild(new TextureRect{Name="Sonia",Texture=Art.Tex("sonia"),Position=new(7,6),Size=new(32,32),
-   ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
+  // Ignore the source's intrinsic minimum before assigning the portrait.
+  // Otherwise Godot retains a 256 px child inside the 44 px forecast.
+  strip.ClipContents=true;
+  strip.AddChild(new TextureRect{Name="Sonia",ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
+   StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,Texture=Art.Tex("sonia"),Position=new(7,6),Size=new(32,32),
    MouseFilter=Control.MouseFilterEnum.Ignore});
   var names=new Label[SoniaSight.Depth];
   for(int i=0;i<names.Length;i++){

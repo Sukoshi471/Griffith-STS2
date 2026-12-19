@@ -21,114 +21,113 @@ public sealed partial class Motion {
   }
   if(tex==null)return;
   canvas.DrawSetTransform(pivot,turn,V(scale,scale));
-  try{canvas.DrawPolygon(part.shape,new Color[]{Alpha(Colors.White,a)},part.uv,tex);}
+  try{InkEdge(part,tex,a,cut<5?17:10);}
   finally{canvas.DrawSetTransform(Vector2.Zero);}
  }
  public static float KingdomOpacity(float wind,float age)=>age<0?
   Ease(wind/.6f)*(.72f+.28f*Ease((wind-.6f)/.4f)):1-Ease((age-.34f)/.24f);
  public static bool KingdomVeil(int key,bool ready,float age)=>key==88&&ready&&age>=0&&age<.58f;
  public static float KingdomGateGap(float wind,float age)=>age<0?96-73*Ease(wind):23*(1-Ease(age/.085f));
+ static readonly RelicPiece alley=new(16,V(243,164),
+  V(5,143),V(91,114),V(158,7),V(297,32),V(305,0),V(416,1),V(444,122),V(469,92),
+  V(374,307),V(359,262),V(154,350),V(52,303),V(112,247),V(17,274));
  void KingdomScene(int key,float wind,float age,bool ready){
   float a=KingdomOpacity(wind,age);
   if(a<.01f)return;
   float w=age<0?Ease(wind):1,t=Math.Max(0,age),strike=Pulse(t/.26f);
   if(key==16){
-   // A running child's sightline: rooftops slide out faster than the castle.
-   var star=V(150+19*w,-243-58*w-58*Ease(t/.49f));
-   float gap=18+58*w+83*Ease(t/.31f);
-   canvas.DrawColoredPolygon([star+V(-125,-87),star+V(131,-105),star+V(66,150),star+V(-62,158)],Alpha(dawnSteel,.69f*a));
-   canvas.DrawCircle(star,57+26*w,Alpha(dawnGold,a*(.41f+.18f*strike)));
-   RelicLayer(0,star, .47f+.35f*w+.14f*Ease(t/.4f),0,a);
-   for(int s=-1;s<=1;s+=2){
-    var p=star+V(s*gap,0);
-    var e=p+V(49*s,-120);
-    var f=p+V(-19*s,143);
-    canvas.DrawColoredPolygon([e,p+V(131*s,-53),p+V(147*s,111),f],Alpha(new Color("11172b"),a*(.95f-.67f*Ease(t/.38f))));
-    canvas.DrawLine(e,f,Alpha(dawnGold,a),2,true);
-   }
-   for(int i=0;i<10;i++){
-    float q=(i*.31f+.41f*(float)clock+t*.9f)%1;
-    var p=star+V(Mathf.Sin(i*23+q)*gap*.73f,141-232*q);
-    canvas.DrawLine(p,p+V(3,-5-11*strike),Alpha(dawnPearl,a*Pulse(q)),2,true);
-   }
-   DawnGlint(star+V(0,-71),a*(.46f+.54f*strike),68);
+   // A child's outstretched hand reaches the bright opening. Keep
+   // the perspective edge on the sunlit side of the alley.
+   var p=V(-152,-480);
+   Relief(alley,p,.77f,a);
+   float reach=Ease(t/.29f);
+   var high=p+V(23,-102);
+   var low=p+V(90,46);
+   var light=high.Lerp(low,reach);
+   var shade=high.Lerp(low,Ease((t-.155f)/.29f));
+   if(shade.DistanceSquaredTo(light)>1)canvas.DrawLine(shade,light,Alpha(dawnGold,a),3.2f,true);
   }else if(key==18){
-   var p=V(132,-281-56*w-24*Ease(t/.4f));
-   float z=.72f+.18f*w+.11f*Ease(t/.29f);
-   KingdomLayer(0,p,z,0,.8f*a);
-   for(int s=-1;s<=1;s+=2){
-    for(int j=0;j<3;j++){
-     float q=(.32f*j+.47f*w+1.7f*t)%1;
-     var b=p+V(s*(6+24*q),245*q)*z;
-     canvas.DrawLine(b,b+V(5*s,48)*z,Alpha(dawnPearl,a*Pulse(q)),2+4*q,true);
-    }
-    var joint=p+V(s*(194+36*w+56*Ease(t/.27f)),165+52*Ease(t/.32f));
-    KingdomLayer(s<0?1:2,joint,z,s*(.69f-.54f*w-.54f*Ease(t/.22f)),a);
-   }
-   DawnGlint(p,a*(.37f+.63f*strike),75);
+   HillLight(18,wind,age,a,true);
   }else if(key==65){
    float gap=KingdomGateGap(wind,age);
-   var p=V(124,-209-51*w+6*Pulse((t-.085f)/.09f));
-   canvas.DrawRect(new Rect2(p+V(-gap-17,-124),V(2*gap+34,236)),Alpha(dawnGold,.51f*a));
-   canvas.DrawLine(p+V(0,-113),p+V(0,105),Alpha(dawnPearl,a),18,true);
-   KingdomLayer(3,p-V(gap,0),.84f,0,a);
-   KingdomLayer(4,p+V(gap,0),.84f,0,a);
+   var p=V(29,-476-17*w+3*Pulse((t-.085f)/.09f));
+   canvas.DrawRect(new Rect2(p+V(-gap-12,-88),V(2*gap+24,165)),Alpha(dawnGold,.51f*a));
+   canvas.DrawLine(p+V(0,-113),p+V(0,72),Alpha(dawnPearl,a),8,true);
+   KingdomLayer(3,p-V(gap,0),.63f,0,a);
+   KingdomLayer(4,p+V(gap,0),.63f,0,a);
    if(t>.085f){
     float seal=Ease((t-.085f)/.24f);
     canvas.DrawLine(p-V(245*seal,0),p+V(245*seal,0),Alpha(dawnGold,a*(1-seal)),5,true);
-    DawnGlint(p,a*(1-.73f*seal),96);
+    canvas.DrawLine(p+V(0,71),p-V(0,89*seal),Alpha(dawnPearl,a*(1-seal)),5,true);
    }
   }else if(key==85){
    float rise=Ease(t/.47f),z=.62f+.28f*w+.13f*strike;
-   var p=V(124+57*rise,-184-94*w-78*rise);
-   for(int i=-3;i<=3;i++){
-    float k=i*48;
-    var root=p+V(0,22);
-    var elbow=root+V(k*.59f,68+16*Mathf.Cos(i*4));
-    var toe=p+V(k,151+34*rise);
-    float glow=a*(.48f+.5f*strike);
-    canvas.DrawPolyline([root,elbow,elbow+V(-k*.08f,22),toe],Alpha(dawnPearl,glow),2+2*strike,true);
-    canvas.DrawLine(elbow,elbow+V(39*Mathf.Cos(i),37),Alpha(dawnGold,glow),1.5f,true);
+   // The white bird rises over the left shoulder. The two shafts of
+   // light pass its trailing edge. They do not draw rays at the player.
+   var p=V(38+57*rise,-329-78*w-36*rise);
+   for(int h=0;h<2;h++){
+    var root=p+V(-32+85*h,32);
+    var edge=V(15-8*h,0);
+    var tip=root+V(-57,153+28*h);
+    canvas.DrawPolygon([root-edge,root+edge,tip+2*edge,tip-edge],
+     [Alpha(dawnPearl,.19f*a),Alpha(dawnGold,.68f*a),Alpha(dawnGold,0),Alpha(dawnPearl,0)]);
    }
    float flap=-.38f+.82f*w-1.03f*Ease(t/.14f)+1.21f*Ease((t-.14f)/.26f);
-   canvas.DrawCircle(p,48*z,Alpha(dawnGold,a*.45f));
    KingdomLayer(6,p-V(18*z,0),z,flap,a);
    KingdomLayer(7,p+V(18*z,0),z,-flap,a);
    KingdomLayer(5,p,z,0,a);
-   DawnGlint(p+V(0,57*z),a*strike,78);
   }else if(key==88){
-   var basePoint=V(146,-91);
-   var fork=basePoint-V(0,85+68*w+19*Ease(t/.29f));
-   for(int s=-1;s<=1;s+=2){
-    var prev=basePoint+V(s*22,0);
-    for(int j=1;j<=12;j++){
-     float q=j/12f;
-     var tip=basePoint.Lerp(fork,q)+V(s*21*(1-q)*Mathf.Cos(q*9.42f+3*t),0);
-     canvas.DrawLine(prev,tip,Alpha(s>0?dawnGold:dawnPearl,a),12-6*q,true);
-     prev=tip;
-    }
-    for(int i=0;i<5;i++){
-     float grow=Ease((w+.91f*t-.106f*i)/.77f);
-     if(grow<.02f)continue;
-     var stem=fork+V(s*(5+14*i),-45+5*i)*grow;
-     var joint=fork+V(s*(18+30*i),-97+14*i)*grow;
-     var tip=fork+V(s*(26+45*i+36*t),-153+18*i+6*Mathf.Sin(i+w+9*t))*grow;
-     canvas.DrawPolyline([fork,stem,joint,tip],Alpha(dawnPearl,a),3.5f,true);
-     canvas.DrawPolyline([stem,stem+V(s*33,-17)*grow,joint+V(s*46,3)*grow],Alpha(dawnGold,a),1.6f,true);
-     canvas.DrawLine(joint,joint+V(-s*16,-44)*grow,Alpha(dawnPearl,a),1.6f,true);
-     canvas.DrawCircle(tip,(3+5*strike)*grow,Alpha(dawnGold,a));
+   // One bending trunk. Secondary shoots originate at DIFFERENT knots,
+   // not at the same centre. The after-eclipse buffer grows a shelter.
+   Vector2 root=V(42,-271);
+   var foot=root+V(-13,-17);
+   var n1=root+V(8,-67*w);
+   var n2=root+V(3,-110*w);
+   var n3=root+V(22,-143*w);
+   var tip=root+V(19,-194*w-30*Ease(t/.35f));
+   var wine=new Color("6b4a5b");
+   void Bough(Vector2 start,Vector2 end,float width,float gain){
+    if(gain<.008f||(start-end).LengthSquared()<1.2f)return;
+    var n=(end-start).Normalized().Orthogonal()*width;
+    canvas.DrawColoredPolygon([start-n,end-n*.43f,end+n*.43f,start+n],Alpha(wine,gain));
+    canvas.DrawLine(start-n*.8f,end-n*.3f,Alpha(dawnGold,gain),Math.Max(width*.52f,1),true);
+    canvas.DrawLine(start,end,Alpha(dawnPearl,.81f*gain),Math.Max(width*.29f,1),true);
+   }
+   Bough(foot,n1,13,a);Bough(n1,n2,9,a);Bough(n2,n3,6,a);Bough(n3,tip,4,a);
+   for(int i=0;i<7;i++){
+    float grow=Ease((w+.76f*t-.056f*i)/.87f);
+    if(grow<.035f)continue;
+    int side=i%2==0?-1:1;
+    var knot=i<2?n1:i<4?n2:i<6?n3:tip;
+    var bend=knot+V(side*(77-i*7),-15-3*i)*grow;
+    var end=bend+V(side*(37+9*(i%3)),-25-12*(i%3))*grow;
+    Bough(knot,bend,5-i*.33f,a);Bough(bend,end,3,a);
+    for(int j=0;j<4;j++){
+     float open=Ease((grow-.39f-.108f*j)/.28f);
+     if(open<.08f)continue;
+     var point=bend.Lerp(end,.16f+j*.27f);
+     var v=V(side*(j%2==0?3:17),j%2==0?-24:-4).Rotated(.28f*MathF.Sin(2.7f*i+4*t))*open;
+     var mid=point+v*.5f;var half=v.Orthogonal()*.21f;
+     canvas.DrawPolygon([point,mid-half,point+v,mid+half],
+      [Alpha(dawnSteel,a),Alpha(dawnPearl,a),Alpha(dawnGold,a*open),Alpha(dawnGold,a*.6f)]);
     }
    }
    if(KingdomVeil(key,ready,age)){
-    float sweep=1.48f*Ease(t/.33f);
-    if(sweep>.002f){
-     var c=fork+V(0,82);
-     canvas.DrawArc(c,251,-1.571f-sweep,-1.571f+sweep,44,Alpha(dawnSteel,.47f*a),19,true);
-     canvas.DrawArc(c,251,-1.571f-sweep,-1.571f+sweep,44,Alpha(dawnPearl,a),3,true);
-     for(int s=-1;s<=1;s+=2)DawnGlint(c+V(0,-251).Rotated(s*sweep),a,30);
+    float spread=Ease(t/.31f);
+    for(int s=-1;s<=1;s+=2){
+     var prev=tip;
+     for(int i=1;i<=12;i++){
+      float v=i*spread/12f;
+      var edge=tip+V(s*193*v,94*v*v+7*v*s);
+      if((edge-prev).LengthSquared()>.01f){
+       var shade=Alpha(dawnSteel,0);
+       canvas.DrawPolygon([prev,edge,edge+V(0,37),prev+V(0,37)],[Alpha(dawnPearl,a*.72f),Alpha(dawnGold,a*.52f),shade,shade]);
+       canvas.DrawLine(prev,edge,Alpha(dawnPearl,a),2,true);
+      }
+      prev=edge;
+     }
     }
    }
-   DawnGlint(fork,a*(.44f+.56f*strike),86);
   }
  }
 }

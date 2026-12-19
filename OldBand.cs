@@ -48,7 +48,8 @@ public sealed partial class Motion {
   if(t<.53f){
    float fade=1-Ease(t/.53f);
    canvas.DrawLine(p+V(41,-195),tip,Alpha(Colors.White,fade*a),2.4f,true);
-   IronSparks(tip,t/.53f,ink,a,5);
+   var glint=tip+V(-34,28)*fade;
+   canvas.DrawLine(glint+V(4,-3),glint+V(-13,11),Alpha(OldGold,a*Pulse(t/.53f)),3.2f,true);
   }
   float f=Ease(t);
   var gem=tip.Lerp(V(0,-128),f)-V(0,56*Pulse(f));
@@ -59,11 +60,18 @@ public sealed partial class Motion {
    gem=tail;
   }
   gem=tip.Lerp(V(0,-128),f)-V(0,56*Pulse(f));
-  float r=10+4*Pulse(t);
-  canvas.DrawCircle(gem,r+3,Alpha(OldNight,a));
-  canvas.DrawCircle(gem,r,Alpha(new Color("ac361d"),a));
-  canvas.DrawArc(gem,r,0,Mathf.Tau,18,Alpha(OldGold,a),2,true);
-  canvas.DrawPolyline([gem+V(4,-9),gem-V(4,0),gem+V(4,0),gem+V(-4,9)],Alpha(Colors.White,a),3,true);
+  EnergyCut(gem,a*Pulse(t),OldGold);
+ }
+ // The same energy value on both routes, held inside a split metal bezel.
+ void EnergyCut(Vector2 gem,float a,Color rim){
+  if(a<.006f)return;
+  var top=gem+V(1,-17);var foot=gem+V(-1,17);
+  var l=gem+V(-12,-2);var r=gem+V(12,2);
+  canvas.DrawColoredPolygon([top,r,foot,l],Alpha(new Color("632335"),a));
+  canvas.DrawColoredPolygon([top,gem,r],Alpha(new Color("ed753e"),a));
+  canvas.DrawColoredPolygon([l,gem,foot],Alpha(new Color("bb4732"),a));
+  canvas.DrawPolyline([l,top,r],Alpha(rim,a),2,true);
+  canvas.DrawPolyline([gem+V(3,-10),gem-V(4,0),gem+V(4,0),gem+V(-4,10)],Alpha(Colors.White,a),2.4f,true);
  }
  void RickertForge(Vector2 anvil,float u,Color ink,float a,bool empty){
   if(u<.49f){
@@ -71,55 +79,43 @@ public sealed partial class Motion {
    return;
   }
   float t=(u-.49f)/.51f;
-  if(empty){
-   // A hammer can land with no eligible card. No upgrade symbol in this case.
-   if(t<.52f)IronSparks(anvil,t/.52f,Colors.Gray,a*.56f,3);
-   return;
+  if(t<0||t>=1)return;
+  // A cold strike when no card can be upgraded. On a real upgrade the
+  // metal takes on heat at the hammer face, never a second floating card.
+  int chips=empty?2:7;
+  for(int j=0;j<chips;j++){
+   float v=(t-.013f*j)/.82f;
+   if(v<0||v>=1)continue;
+   float sign=j%3==0?-1:1;
+   var velocity=V(sign*(44+7*j),-54-10*(j%4));
+   var at=anvil+velocity*v+V(0,129*v*v);
+   if(at.Y>anvil.Y+28)continue;
+   var tangent=(velocity+V(0,258*v)).Normalized();
+   canvas.DrawLine(at-tangent*(11-8*v),at,Alpha(empty?Colors.Gray:j%3==0?Colors.White:OldGold,a*(1-v)),1+j%2,true);
   }
-  for(int j=0;j<12;j++){
-   float v=Ease(t);
-   var speed=V((j%2==0?1:-1)*(32+j*7),-48-j*8);
-   var end=anvil+speed*v+V(0,98*t*t);
-   var axis=(speed+V(0,196*t)).Normalized();
-   canvas.DrawLine(end-axis*(13-11*t),end,Alpha(j%3==0?Colors.White:ink,a*(1-v)),1+j%3,true);
-  }
-  var stamp=anvil+V(40*Ease(t),-102*Ease(t/.8f));
-  BandCard(stamp,.59f*(1-Ease(t/.56f)),ink,a*Ease(t/.21f),true);
+  if(empty)return;
+  float heat=a*(1-Ease(t));
+  var h=anvil+V(-19,1);
+  var point=anvil+V(32,-4);
+  canvas.DrawPolygon([h,point,point-V(11,3),h-V(0,5)],
+   [Alpha(ink,heat),Alpha(OldGold,.2f*heat),Alpha(OldGold,.73f*heat),Alpha(Colors.White,heat)]);
+  canvas.DrawLine(h,h.Lerp(point,Ease(t/.28f)),Alpha(OldGold,heat),2,true);
  }
  void GastonCall(Vector2 p,float u,Color ink,float a){
-  if(u<.46f){
-   var origin=p+V(33,-209);
-   for(int i=0;i<3;i++){
-    float t=(u-.085f*i)/.29f;
-    if(t<0||t>=1)continue;
-    canvas.DrawArc(origin,19+65*t,-.65f,.55f,17,Alpha(ink,a*Pulse(t)),3-i*.6f,true);
-   }
-   return;
-  }
-  float f=Ease((u-.46f)/.54f);
-  var finger=p+V(123,-204);
-  var dest=V(0,-102);
-  var card=finger.Lerp(dest,f)-V(0,88*Pulse(f));
-  for(int j=-1;j<=1;j++){
-   float v=Math.Max(0,f-.12f);
-   var tail=finger.Lerp(dest,v)-V(0,88*Pulse(v));
-   canvas.DrawLine(tail+V(0,j*9),card+V(0,j*9),Alpha(ink,a*.65f),2,true);
-  }
-  BandCard(card,.38f-.62f*f,ink,a,false);
- }
- void BandCard(Vector2 center,float angle,Color ink,float a,bool upgrade,bool down=false){
-  var x=Vector2.Right.Rotated(angle)*(down?18:16);
-  var y=x.Orthogonal()*1.36f;
-  if(!down)y=-y;
-  var p=center-x-y;var q=center+x-y;var r=center+x+y;var s=center-x+y;
-  canvas.DrawColoredPolygon([p,q,r,s],Alpha(OldNight,a));
-  canvas.DrawPolyline([p,q,r,s,p],Alpha(ink,a),2.4f,true);
-  if(upgrade){
-   canvas.DrawLine(center-x*.62f,center+x*.62f,Alpha(OldGold,a),3,true);
-   canvas.DrawLine(center-y*.51f,center+y*.51f,Alpha(OldGold,a),3,true);
-  }else{
-   canvas.DrawPolyline([center-x*.67f+y*.25f,center,center+x*.67f+y*.25f],Alpha(ink,a),3,true);
-   canvas.DrawLine(center,center-y*.55f,Alpha(Colors.White,a),2,true);
+  // The native draw has the real card and hand destination. Keep this
+  // cue attached to the outstretched hand, outside the card fan.
+  float f=Ease((u-.34f)/.51f);
+  if(f<=0||f>=1)return;
+  var finger=p+V(121,-208);
+  for(int i=0;i<3;i++){
+   float t=Math.Max(0,f-.089f*i);
+   if(t<.02f)continue;
+   Vector2 Trace(float v)=>finger+V(27+88*v,-9-16*i-43*v+22*v*v);
+   var tip=Trace(t);
+   var tail=Trace(Math.Max(t-.48f,0));
+   var mid=tip.Lerp(tail,.55f);
+   var edge=V(0,3.6f-i*.91f);
+   canvas.DrawColoredPolygon([tail,mid-edge,tip,mid+edge*.52f],Alpha(i==1?Colors.White:ink,a*Pulse(t)));
   }
  }
 }

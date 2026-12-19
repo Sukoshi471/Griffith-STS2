@@ -36,6 +36,7 @@ public sealed partial class Motion {
   float height=ArmorScale(ArmorWindup,back);
   ArmorShade(V(root.X,home.Y),Math.Clamp((home.Y-root.Y)/105,0,1),rest,opacity);
   if(back>.12f)frame=back<.45f?116:back<.77f?109:108;
+  RememberGuts(root);
   ArmorGround(frame,root,height,opacity,rest);
   // A short-lived crossing cut survives the next contact; there are no
   // additional damage events if the target falls before the last strike.
@@ -56,9 +57,10 @@ public sealed partial class Motion {
    ArmorLanding(V(aim.X-164,9),(age-.087f)/.159f,opacity*.59f);
  }
  void ArmorLeap(Vector2 aim,float elapsed,float a){
-  var home=GutsHome();
+  var home=StartOfChase(GutsHome());
   float t=Math.Clamp((elapsed-ArmorPlant)/(ArmorWindup-ArmorPlant),0,1);
   var root=ArmorStride(home,aim,elapsed,0,false,0);
+  RememberGuts(root);
   float load=Ease(elapsed/ArmorPlant);
   float height=ArmorScale(elapsed,0);
   a*=.91f+.09f*load;

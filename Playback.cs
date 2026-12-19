@@ -18,7 +18,7 @@ public sealed partial class Motion {
  double HeroUntil(){
   double end=main.Clip==null?clock:main.Start+main.Duration;
   if(form>=3)return end;
-  if(talonBeat>0)end=Math.Max(end,talonEnd+.28);
+  if(talonBeat>0)end=Math.Max(end,talonEnd+QueuedReturnEnd(QueuedAt));
   if(guardBeat>=0&&guardKey==main.CardKey)end=Math.Max(end,guardPulse+.46/guardRate);
   if(raidBeat>=0&&raidKey==main.CardKey)end=Math.Max(end,raidHit+.42/raidSpeed);
   if(siegeBeat>=0&&siegeKey==main.CardKey)end=Math.Max(end,siegeHit+.43/siegeSpeed);
@@ -42,6 +42,7 @@ public sealed partial class Motion {
   Motion m=null;
   Try(actor,x=>m=x);
   if(m==null)return;
+  if(id<0)m.JoinRecovery();
   await m.DrainActor(id);
  }
  async Task DrainActor(int id){

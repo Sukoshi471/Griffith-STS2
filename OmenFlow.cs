@@ -4,7 +4,8 @@ public sealed partial class Motion {
  readonly double[] relayTimes=Enumerable.Repeat(-90d,7).ToArray();
  int fifthEnergy,omenCount,omenLane,omenKey,relayCount;
  bool fifthFirst,omenChoosing,omenFree;
- bool OmenMoving=>clock-guardDawnAt<1.12||clock-fifthAt<(fifthFirst?1.05:.45)||
+ double coveredWing=-1;
+ bool OmenMoving=>clock-guardDawnAt<1.12||coveredWing<0&&clock-fifthAt<(fifthFirst?1.05:.45)||
   (omenChoosing&&clock-omenFanAt<.38)||clock-omenTakeAt<.72||clock-relayAt<.72||clock-lastDispatch<.42;
  public static int WingCue(int gained,bool first)=>gained<=0?-1:first?Math.Min(gained,2):3;
  public static void OpeningShield(Creature owner)=>Try(owner,m=>{
@@ -15,14 +16,22 @@ public sealed partial class Motion {
   int cue=WingCue(gained,first);
   if(cue<0||m.dead>=0||m.form>=3)return;
   m.fifthEnergy=Math.Min(gained,2);m.fifthFirst=first;
-  m.fifthAt=m.clock;m.next=0;m.OmenSound(cue);
+  m.coveredWing=-1;m.fifthAt=m.clock;m.next=0;m.OmenSound(cue);
  });
  public static void FanOpen(Creature owner,int count)=>Try(owner,m=>{
   if(m.dead>=0||m.form>=3||count<2)return;
+  // The mandatory grid covers both wings within a few frames of the
+  // energy receipt. Freeze only their local age underneath that grid.
+  if(!m.omenChoosing&&m.fifthFirst&&m.fifthEnergy>0&&m.clock-m.fifthAt is >=0 and <1.05)
+   m.coveredWing=m.clock-m.fifthAt;
   m.omenChoosing=true;m.omenCount=Math.Min(5,count);m.omenFanAt=m.clock;
   m.next=0;m.OmenSound(4);
  });
- public static void FanClose(Creature owner)=>Try(owner,m=>{m.omenChoosing=false;m.next=0;});
+ public static void FanClose(Creature owner)=>Try(owner,m=>{
+  if(m.omenChoosing&&m.coveredWing>=0)
+   m.fifthAt=m.dead<0&&m.form is 1 or 2?m.clock-m.coveredWing:-90;
+  m.coveredWing=-1;m.omenChoosing=false;m.next=0;
+ });
  public static void FanReceive(Creature owner,int count,int index,int key,bool waived)=>Try(owner,m=>{
   if(m.dead>=0||m.form>=3||index<0||index>=count||count>5)return;
   m.omenCount=count;m.omenLane=index;m.omenKey=key;m.omenFree=waived;
@@ -75,8 +84,8 @@ public sealed partial class Motion {
    canvas.DrawLine(seal-V(5,6),seal+V(5,6),gold,2,true);
    canvas.DrawLine(seal-V(5,-6),seal+V(5,-6),gold,2,true);
   }
-  float ring=Ease((age-.21f)/.26f);
-  if(ring>0&&ring<1)canvas.DrawArc(seal,12+28*ring,0,Mathf.Tau,28,Alpha(trim,1-ring),2,true);
+  // The cost badge is the only information that matters after the flip.
+  // Keep it legible while the actual hand card finishes moving.
  }
  public static Vector2 RelayPoint(int slot,float t){
   var from=V(-46,-254);
@@ -106,16 +115,20 @@ public sealed partial class Motion {
    if(t<0||t>=1)continue;
    int slot=FieldSlot(fieldMask,id);
    if(slot<0||slot>=3)continue;
-   for(int j=0;j<6;j++){
-    var p=RelayPoint(slot,t*1.45f-j*.04f)+RankShift(slot)*Ease(t*1.45f-j*.04f);
-    canvas.DrawCircle(p,6-j*.74f,Alpha(j==0?trapPaper:trapGold,(1-j*.14f)*Pulse(t)));
+   Vector2 Point(float v)=>RelayPoint(slot,Math.Clamp(v,0,1))+RankShift(slot)*Ease(v);
+   float phase=t*1.45f;
+   for(int j=0;j<5;j++){
+    var head=Point(phase-j*.044f);var tail=Point(phase-(j+1)*.044f);
+    if((head-tail).LengthSquared()<.1f)continue;
+    var edge=(head-tail).Normalized().Orthogonal()*(5-j)*1.1f;
+    canvas.DrawColoredPolygon([head,tail+edge,tail-edge*.43f],Alpha(j<2?trapPaper:trapGold,(1-j*.14f)*Pulse(t)));
    }
   }
  }
  void OmenPaint(bool front){
   if(dead>=0||form>=3)return;
   if(clock-guardDawnAt<1.12)DawnGuard((float)(clock-guardDawnAt),fieldMask,woundHeight>260,front);
-  if(clock-fifthAt<(fifthFirst?1.05:.45))FifthWing((float)(clock-fifthAt),fifthEnergy,fifthFirst,front);
+  if(coveredWing<0&&clock-fifthAt<(fifthFirst?1.05:.45))FifthWing((float)(clock-fifthAt),fifthEnergy,fifthFirst,front);
   if(!front)return;
   if(omenChoosing||clock-omenTakeAt<.72)FanInk();
   if(clock-relayAt<.72||clock-lastDispatch<.42)RelayInk();

@@ -6,6 +6,7 @@ public sealed partial class Motion {
  public static bool IsScene(int key)=>IsEmber(key)||IsChoice(key)||IsBond(key)||IsMarch(key)||IsCrest(key);
  static int SceneLead(int key)=>IsCrest(key)?CrestLeadMs(key):IsMarch(key)?MarchLeadMs(key):IsBond(key)?BondLeadMs(key):IsChoice(key)?ChoiceLeadMs(key):EmberLeadMs(key);
  void SceneSound(int key,int cue){
+  if(key is 50 or 54 or 55 or 81)return;
   if(IsCrest(key)){CrestSound(key,cue);return;}
   if(IsMarch(key)){MarchSound(key,cue);return;}
   if(IsBond(key)){BondSound(key,cue);return;}
@@ -15,6 +16,7 @@ public sealed partial class Motion {
   ChoiceSound(key,cue);
  }
  void SceneInk(int key,float wind,float age,bool ready){
+  if(key is 50 or 54 or 55 or 81)return;
   if(IsCrest(key)){
    if(key<=56)CommandScene(key,wind,age);
    else LegendScene(key,wind,age);
@@ -26,6 +28,15 @@ public sealed partial class Motion {
    return;
   }
   if(IsBond(key)){BondBackdrop(key,wind,age);return;}
+  // The discard grid occupies this space. Only show a quiet preview on
+  // pickup. The completed gesture belongs to a confirmed transfer.
+  if(key is 63 or 82){
+   if(!EmberVisible&&age<0){
+    if(key==63)RecoveredGrip(RelicFocus(key,wind,age),wind,0,.55f*Ease(wind));
+    else CrownReversal(wind,0,.55f*Ease(wind));
+   }
+   return;
+  }
   if(IsEmber(key))EmberInk(key,wind,age,ready);
   else if(key<=63)RelicScene(key,wind,age);
   else CrownScene(key,wind,age);
@@ -56,9 +67,11 @@ public sealed partial class Motion {
  readonly double[] pickTimes=[-90,-90,-90];
  int pickNext;
  double lastPick=-90;
- bool ChoiceMoving=>clock-lastPick<.59;
- public static void ChoiceResult(Creature actor,int cue,int count=1)=>Try(actor,m=>{
+ int fetchedBy;
+ bool ChoiceMoving=>(clock-lastPick)*BandTempo<.59;
+ public static void ChoiceResult(Creature actor,int cue,int count=1,int source=0)=>Try(actor,m=>{
   if(m.form>=3||m.dead>=0||count<1||cue is <0 or >5)return;
+  m.fetchedBy=source;
   int lane=m.pickNext;
   m.pickCues[lane]=cue;m.pickCounts[lane]=Math.Min(10,count);
   m.pickTimes[lane]=m.lastPick=m.clock;
@@ -67,6 +80,13 @@ public sealed partial class Motion {
  });
  void ChoicePaint(){
   if(!ChoiceMoving||form>=3||dead>=0)return;
+  if(fetchedBy is 63 or 82){
+   if((EmberVisible&&emberKey!=fetchedBy)||WickVisible&&wickKey!=fetchedBy){fetchedBy=0;return;}
+   float time=(float)(clock-lastPick)*BandTempo;
+   float reveal=Ease(time/.067f)*(1-Ease((time-.32f)/.245f));
+   if(fetchedBy==63)RecoveredGrip(RelicFocus(63,1,time),1,time/.58f,reveal);
+   else CrownReversal(1,time,reveal);
+  }
   for(int i=0;i<3;i++){
    int lane=(pickNext+i)%3;
    float age=(float)(clock-pickTimes[lane])*BandTempo;

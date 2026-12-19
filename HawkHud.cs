@@ -44,6 +44,12 @@ public partial class CrimsonEgg {
  }
  public static float ClearRelics(float y,float bottom,float scale)=>
   bottom>0?Math.Max(y,bottom+12*scale):y;
+ public static Vector2 SightDock(Vector2 bounds,Vector2 origin,float k){
+  // Bottom dock shares a horizontal ledge with the orders. The health
+  // bar and combatants occupy the space directly above them.
+  if(origin.Y<=bounds.Y*.5f)return new(0,86);
+  return new(origin.X+858*k<=bounds.X?434:-434,0);
+ }
  static float RelicBottom(Control root){
   var inventory=MegaCrit.Sts2.Core.Nodes.NRun.Instance?.GlobalUi?.RelicInventory;
   if(!GodotObject.IsInstanceValid(inventory)||!inventory.IsVisibleInTree())return 0;
@@ -71,7 +77,7 @@ public partial class CrimsonEgg {
    float k=OrderScale(v.X,v.Y);
    var pos=OrderDock(v.X,v.Y,k,preferredDock);
    pos.Y=ClearRelics(pos.Y,reserved,k);
-   if(box.GetNodeOrNull<Panel>("SoniaSight") is {} sight)sight.Position=new(0,pos.Y>v.Y*.5f?-50-.065f*v.Y/k:86);
+   if(box.GetNodeOrNull<Panel>("SoniaSight") is {} sight)sight.Position=SightDock(v,pos,k);
    box.Scale=new(k,k);box.Position=pos;
    if(GodotObject.IsInstanceValid(guide)){guide.Scale=box.Scale;guide.Position=GuideDock(v,pos,k);}
    if(row!=null&&GodotObject.IsInstanceValid(row)&&row.GetParent()==box){
@@ -79,7 +85,7 @@ public partial class CrimsonEgg {
     float width=Math.Max(1,row.Size.X);
     float zoom=Math.Min(1,room/width);
     row.Scale=new(zoom,zoom);
-    row.Position=new(Math.Min(0,(v.X-box.Position.X)/k-8-width*zoom),pos.Y>v.Y*.5f?-.065f*v.Y/k-(Light?60:8)-Math.Max(64,row.Size.Y)*zoom:Light?136:88);
+    row.Position=new(Math.Min(0,(v.X-box.Position.X)/k-8-width*zoom),pos.Y>v.Y*.5f?-.065f*v.Y/k-8-Math.Max(64,row.Size.Y)*zoom:Light?136:88);
    }
   }
   box.GuiInput+=ev=>{

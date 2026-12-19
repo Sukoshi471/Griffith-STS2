@@ -14,6 +14,7 @@ public sealed partial class Motion {
  float OutcomeAge=>(float)(clock-resultAt)*siegeSpeed;
  float SiegeAge=>siegeBeat<0?-1:(float)(clock-siegeHit)*siegeSpeed;
  float SiegeWind=>siegeBeat>=0?1:Math.Clamp((float)(clock-siegeStart)*siegeSpeed*1000/Math.Max(1,SiegeLeadMs(siegeKey)),0,1);
+ bool abyssHeld;
  bool SiegeVisible=>form<3&&dead<0&&siegeKey!=0&&(siegeLive||siegeBeat>=0&&SiegeAge<.43f);
  bool SignVisible=>signKey!=0&&(signStage switch{0=>clock-signAt<.175,3=>clock-signAt<.58,_=>true});
  bool SiegeMoving=>SiegeVisible||SignVisible||siegeOutcome>0&&OutcomeAge<.43f;
@@ -70,18 +71,21 @@ public sealed partial class Motion {
   if(fx==null){await cmd.Execute(ctx);return;}
   bool Valid()=>fx.tree!=null&&!fx.broken&&fx.dead<0&&fx.siegeSerial==serial;
   try{
-   await cmd.BeforeDamage(async ()=>{
+   await fx.FieldOrder(ctx,actor,cmd,key,serial,Valid,async ()=>{
     if(!Valid())return;
     float left=SiegeGap(key,fx.siegeBeat)/fx.siegeSpeed-(float)(fx.clock-(fx.siegeBeat<0?fx.siegeStart:fx.siegeHit));
     if(left>0&&actor.Player?.RunState?.Players.Count==1)await BeatWait(left);
-    if(!Valid())return;
-    fx.siegeBeat++;fx.siegeHit=fx.clock;fx.next=0;
-    try{
-     if(fx.SiegeMark(actor,cmd,key,out var at))fx.siegeAim=at;
-     bool metal=key==91?actor.CombatState.HittableEnemies.Any(e=>e.Block>0):cmd.SingleTarget?.Block>0;
-     fx.SiegeSound(key,fx.siegeBeat,metal);fx.canvas.QueueRedraw();
-    }catch(Exception ex){Warn(ex);}
-   }).Execute(ctx);
+   },(h,first)=>{
+     if(first){
+      fx.abyssHeld=h.loss==0;
+      fx.siegeBeat++;fx.siegeHit=fx.clock;fx.siegeAim=h.point;fx.siegeTargets.Clear();
+      fx.SiegeSound(key,fx.siegeBeat,h.blocked>0);
+     }
+     if(key==91){
+      int n=fx.siegeTargets.Count;
+      fx.siegeTargets.Add(h.point);fx.siegeAim=(fx.siegeAim*n+h.point)/(n+1);
+     }
+   });
   }finally{if(fx.siegeSerial==serial)fx.siegeLive=false;}
  }
  public static Vector2 SiegeStep(int key,Vector2 aim,float wind,float age){

@@ -6,13 +6,13 @@ public sealed partial class Motion {
  public static Vector2 BannerFocus(int key,float wind,float age){
   float r=age<0?Ease(wind):1,t=Ease(age/.58f);
   return key switch{
-   5=>V(149,-175-58*r-26*t),
-   15=>V(228,-224-103*r-37*t),
+   5=>V(-125,-444-20*r),
+   15=>V(31,-456-34*r-16*t),
    17=>V(110+38*r+24*t,-278-33*r-14*t),
-   22=>V(97,-231-78*r-32*t),
-   25=>V(138,-183-51*r-40*t),
-   42=>V(158,-51-8*r-6*t),
-   67=>V(184+37*r+64*t,-218-35*r-26*t),
+   22=>V(-87,-506-27*r-16*t),
+   25=>V(-122,-465-12*r),
+   42=>V(-77,-346-7*r),
+   67=>V(-180,-436-10*r-11*t),
    _=>Vector2.Zero
   };
  }
@@ -49,6 +49,26 @@ public sealed partial class Motion {
    canvas.DrawColoredPolygon([F(.47f,.2f),F(.50f,.65f),F(.47f,.86f),F(.44f,.65f)],thread);
   }finally{canvas.DrawSetTransform(Vector2.Zero);}
  }
+ // Paint the panel behind the pennant, keeping the player's centre
+ // clear for the native warning cloud and strength/energy indicators.
+ static readonly RelicPiece heldLine=new(15,V(234,176),
+  V(4,26),V(91,0),V(135,42),V(155,27),V(149,105),V(257,2),V(381,66),V(463,21),
+  V(422,157),V(468,133),V(423,289),V(255,331),V(276,293),V(128,344),V(11,234),V(27,207));
+ static readonly RelicPiece comrades=new(25,V(233,160),
+  V(1,202),V(106,136),V(118,52),V(162,8),V(239,11),V(276,64),V(338,27),V(410,33),
+  V(466,102),V(434,216),V(460,257),V(367,329),V(317,281),V(209,327),V(38,304),V(71,251),V(0,284));
+ static readonly RelicPiece commandRide=new(67,V(215,154),
+  V(3,130),V(77,107),V(61,67),V(134,60),V(179,1),V(343,0),V(367,62),V(446,13),V(421,126),
+  V(315,191),V(412,243),V(326,288),V(91,220),V(132,210),V(8,184));
+ // Show the blade on the shoulder only when the vanguard in this panel
+ // is genuinely returning. The pennon alone is neutral muster feedback.
+ static readonly RelicPiece returning=new(5,V(214,105),
+  V(12,49),V(83,15),V(119,29),V(140,0),V(225,0),V(283,5),V(301,50),V(365,91),V(344,148),
+  V(397,181),V(302,168),V(322,207),V(179,180),V(132,221),V(147,166),V(49,183),V(91,125),V(43,137));
+ static readonly RelicPiece standardBearers=new(22,V(244,77),
+  V(2,18),V(82,1),V(235,6),V(305,20),V(351,2),V(466,4),V(435,63),V(466,53),V(424,130),
+  V(302,159),V(269,121),V(238,150),V(192,99),V(156,88),V(98,96),V(36,142),V(43,104),V(3,126));
+ public static bool ReturningCaptain(int mask,bool armored)=>(mask&1)!=0&&!armored;
  void BannerScene(int key,float wind,float age,int mask){
   float a=BannerOpacity(wind,age);
   if(a<.01f)return;
@@ -56,104 +76,52 @@ public sealed partial class Motion {
   float t=Ease(age/.58f),kick=Pulse(age/.31f),open=Ease(age/.21f);
   float phase=(float)((clock*4.1)%Math.Tau)+wind*1.7f+5*t;
   var gold=Alpha(PennonSun,a);
-  var ivory=Alpha(PennonPearl,a);
-  void Wall(Vector2 q,float w,float h){
-   canvas.DrawColoredPolygon([q,q+V(w,0),q+V(w,h*.79f),q+V(0,h)],Alpha(PennonInk,a*.75f));
-   canvas.DrawLine(q,q+V(w,0),gold,2,true);
-   for(int j=0;j<4;j++){
-    var s=q+V(j*w*.25f,0);
-    canvas.DrawLine(s,s+V(w*.142f,0),Alpha(PennonBlue,a),14,true);
-    canvas.DrawLine(s+V(0,-7),s+V(w*.142f,-7),ivory,2,true);
-   }
-   canvas.DrawLine(q+V(w*.45f,16),q+V(w*.45f,h*.62f),Alpha(PennonSun,.68f*a),4,true);
-  }
   switch(key){
-   case 5:
-    // Portcullis drops its shadow down the causeway as the leaves part.
-    float gap=19+21*wind+79*open;
-    canvas.DrawColoredPolygon([p+V(-gap,10),p+V(gap,10),p+V(182,-30-p.Y),p+V(-182,-30-p.Y)],Alpha(PennonSun,a*(.16f+.29f*kick)));
-    for(int i=-1;i<=1;i+=2){
-     Wall(p+V(i*gap-(i<0?86:0),0),86,166);
-     var edge=p+V(i*gap,0);
-     canvas.DrawPolyline([edge+V(0,155),edge,edge+V(i*43,-46)],ivory,4,true);
-     canvas.DrawLine(edge+V(0,155),V(135+204*i,-24),gold,3,true);
-    }
-    for(int j=-4;j<=4;j++){
-     var z=p+V(j*12,-45-54*open);
-     canvas.DrawColoredPolygon([z+V(-4,0),z+V(4,0),z+V(0,61-Math.Abs(j)*5)],gold);
+   case 5:{
+    bool captain=ReturningCaptain(mask,fieldArmor);
+    if(captain){
+     Relief(returning,p,.78f,a);
+     // Catch light travels from the guard along the shoulder steel.
+     float flash=Pulse(age/.27f);
+     if(flash>.01f){
+      var edge=p+V(-39+35*open,-49+5*open);
+      canvas.DrawLine(edge-V(17,2),edge,Alpha(PennonPearl,a*flash),2.3f,true);
+     }
+    }else{
+     Pennon(p+V(67,-51),.83f,-.35f+.36f*open,phase,a,false,168);
     }
     break;
+   }
    case 15:
-    for(int j=0;j<3;j++){
-     var q=p+V(74*j-114,63-j*17);
-     Pennon(q,.44f+j*.09f,.12f,phase+j,.62f*a,false,212);
-     Wall(q+V(-42,88),77,84);
-    }
-    Pennon(p,1+.1f*kick,.09f-.14f*open,phase,a,false,231);
-    Wall(p+V(-76,177),125,99);
+    Relief(heldLine,p+V(-117,17),.71f,a);
+    Pennon(p+V(43,-78),.73f+.03f*kick,.12f-.17f*open,phase,a,false,223);
     break;
    case 17:
-    if(!sceneTextures.TryGetValue(17,out var eyes))sceneTextures[17]=eyes=Art.Tex("card17");
-    if(eyes!=null){
-     float w=208+47*open,h=8+35*wind+23*kick;
-     var l=p+V(-w,17);var r=p+V(w,-17);
-     canvas.DrawPolygon(new Vector2[]{l+V(29,-h),r+V(29,-h),r+V(-29,h),l+V(-29,h)},new Color[]{Alpha(Colors.White,a)},
-      new Vector2[]{V(.10f,.33f-h/580),V(.99f,.27f-h/580),V(.90f,.27f+h/580),V(.01f,.33f+h/580)},eyes);
-     canvas.DrawLine(l+V(4,-h),r+V(73,-h),ivory,3,true);
-     canvas.DrawLine(l+V(-59,h),r+V(7,h),gold,2,true);
-     DawnGlint(p+V(w*.5f,-10),kick*a,34);
-    }
+    PrintCut(key,age<0?wind:1,age,a);
     break;
    case 22:
-    canvas.DrawCircle(p+V(11,37),65+43*open,Alpha(PennonSun,.33f*a));
-    for(int j=0;j<13;j++){
-     var ray=Vector2.Right.Rotated(-2.9f+j*.227f+.21f*t);
-     canvas.DrawLine(p+V(11,37)+ray*59,p+V(11,37)+ray*(84+33*kick+j%3*20),gold,2,true);
-    }
-    for(int j=-1;j<=1;j++){
-     var q=p+V(126*j,46*Math.Abs(j));
-     Pennon(q,j==0?1.15f:.76f,.22f*j*(1+open),phase+j*.81f,a,j==0,226);
-    }
+    // A single moving field standard. The actual reset marks are per slot.
+    Relief(standardBearers,p+V(9,33),.92f,a);
+    Pennon(p+V(-48,-42),.63f,-.17f-.18f*open,phase,a,true,222);
     break;
-   case 25:
-    for(int j=0;j<2;j++){
-     var color=j==0?PennonBlue:PennonRed;
-     var prev=p+V(-239,34);
-     for(int n=1;n<=20;n++){
-      float f=n/20f;
-      var next=p+V(-239+f*429,34-f*(65+67*open)+(j==0?1:-1)*MathF.Sin(f*6.28f-.8f*t)*(28+15*kick));
-      float width=3+18*Pulse(f);
-      canvas.DrawLine(prev,next,Alpha(color,a),width,true);
-      canvas.DrawLine(prev+V(0,-width*.44f),next+V(0,-width*.44f),ivory,1.6f,true);
-      prev=next;
-     }
-    }
-    DawnGlint(p+V(-24+55*t,1-33*open),a*kick,46);
+   case 25:{
+    Relief(comrades,p,.78f,a);
+    // One short rim under the arm that takes the other's weight.
+    float carry=Pulse(age/.38f);
+    var arm=p+V(21+56*open,-22-14*open);
+    if(carry>0)canvas.DrawLine(arm-V(38,-9),arm,Alpha(PennonPearl,carry*a),2.4f,true);
     break;
+   }
    case 42:
     float tilt=-.74f+.33f*wind+.41f*open+.115f*kick;
-    Pennon(p+V(0,-287).Rotated(tilt),1.18f,tilt,phase,a,true,287/1.18f);
-    for(int j=-3;j<=3;j++){
-     var dir=V(j*.35f,-1).Normalized();
-     canvas.DrawLine(p+dir*12,p+dir*(27+Math.Abs(j)*11+kick*39),gold,3,true);
-    }
+    Pennon(p+V(0,-202).Rotated(tilt),1.13f,tilt,phase,a,true,202/1.13f);
+    // A single stitch along the grounded heel, never a fan of light.
+    var hem=p+V(0,-2);
+    canvas.DrawColoredPolygon([hem+V(-33,2),hem-V(1,4*kick+1),hem+V(19,2)],Alpha(PennonSun,a*kick));
     break;
    case 67:
-    Wall(p+V(25,22),103,83);
-    for(int j=0;j<2;j++){
-     var q=p+V(92*j,0);
-     Wall(q,41,122);
-     canvas.DrawColoredPolygon([q+V(-5,-9),q+V(22,-73),q+V(48,-9)],Alpha(PennonBlue,a));
-     canvas.DrawLine(q+V(22,-73),q+V(48,-9),gold,3,true);
-    }
-    for(int j=0;j<8;j++){
-     var q=p+V(-304+j*30+open*78,181-j*9);
-     var dir=V(1,-.91f+.43f*open).Normalized();
-     var tip=q+dir*(135-j*6);
-     canvas.DrawLine(q,tip,ivory,3,true);
-     canvas.DrawColoredPolygon([tip+dir*29,tip+V(2,7),tip-V(2,7)],gold);
-     canvas.DrawColoredPolygon([tip,tip+V(-88,19+5*MathF.Sin(phase+j)),tip+V(-15,24)],Alpha(PennonRed,a));
-    }
+    Relief(commandRide,p,.83f,a);
+    Pennon(p+V(-81,-67),.56f,-.28f+.11f*open,phase,a,false,274);
     break;
   }
   if(key is 5 or 22)return;

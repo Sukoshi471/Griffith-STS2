@@ -23,10 +23,16 @@ public sealed partial class Motion {
   };
  }
  Vector2 RankShift(int slot){
+  // In the fourth act the white horse occupies a much wider saddle than
+  // the original infantry stance. Keep it clear of the leader's sword.
+  if(AtCouncil&&woundHeight>250&&(fieldMask&0xf80)==0)
+   return V(slot switch{0=>96,1=>-63,_=>73},0);
   if(fieldArmor&&(fieldMask&1)!=0){
    if(slot==0)return V(55,0);
    if(slot==2)return V(144,0);
   }
+  if((fieldMask&1)!=0&&!fieldArmor&&(fieldMask&0xf80)==0)
+   return V(slot==0?37:slot==2?51:0,0);
   return RankOffset(slot,fieldMask,knownForms);
  }
  Vector2 StationFoot(int slot)=>FieldPosition(slot)+RankShift(slot);
@@ -61,17 +67,43 @@ public sealed partial class Motion {
  bool FieldActive(int id){
   if(id==7&&SiegeZoddActive)return true;
   if(SkirmishPartnerActive(id))return true;
-  if(id==0&&GutsPerforming||id==7&&ZoddPerforming)return true;
+  if(id==0&&(GutsPerforming||OwnGuts||EdgeReady&&(fieldArmor?wolfSheet:sweepSheet)!=null)||id==7&&ZoddPerforming)return true;
   if(id>=7&&reveals[id-7].Clip!=null&&clock>=reveals[id-7].Start)return true;
   bool Playing(Track tr)=>tr.Clip!=null&&tr.Id==id&&clock>=tr.Start;
   return Playing(chase)||Playing(left)||Playing(right)||Playing(rear);
  }
+ // Each companion closes the exposed gap using their own stance, then
+ // gives the lane back. Never move the anchors of an attack or a relay.
+ public static float DawnBrace(float age,int slot){
+  if(slot is <0 or >2||age<=0||age>=1.12f)return 0;
+  float t=age-DawnGuardLatch(slot);
+  return Ease((t+.19f)/.215f)*(1-Ease((age-.683f-.035f*slot)/.323f));
+ }
+ static float DawnStep(int slot,bool mounted)=>slot switch{0=>mounted?-19:-44,1=>31,_=>-34};
+ public static int DawnGrip(int member,int rest,float weight){
+  if(weight<.4f)return rest;
+  return (member,rest) switch{(0,26)=>19,(1,27)=>28,(3,162)=>34,(4,36)=>37,_=>rest};
+ }
+ void CloseRanks(int id,int slot,ref int pose,ref Vector2 shift,ref float tilt){
+  float age=(float)(clock-guardDawnAt);
+  float weight=DawnBrace(age,slot);
+  if(weight<=0||dead>=0||form!=0)return;
+  bool front=slot==0;
+  float t=age-DawnGuardLatch(slot);
+  float brace=Pulse(t/.18f);
+  float plant=Pulse((t+.171f)/.18f);
+  shift+=V(DawnStep(slot,woundHeight>250)*weight-brace*4,(front?4:2)*weight-plant*6);
+  tilt+=weight*(front?.037f:.027f)-.047f*brace;
+  pose=DawnGrip(id,pose,weight);
+ }
  void WaitingBand(float fall){
+  Departing();
   if(form>=3||fieldMask==0||fall>=1)return;
   for(int id=11;id>=0;id--){
    int slot=FieldSlot(fieldMask,id);
    if(slot<0||slot>=3||FieldActive(id))continue;
    if(fall==0&&EchoActor(id))continue;
+   if(fall==0&&ClearSwordLane(id,slot,.96f))continue;
    bool beast=(knownForms&(1<<id))!=0;
    float renew=RenewAge(id);
    var (pose,nod,shift)=RenewPose(id,beast,fieldArmor,renew);
@@ -81,6 +113,15 @@ public sealed partial class Motion {
    float breath=MathF.Sin((float)clock*2.65f+id*2.31f);
    // Feet stay planted; a tiny shift in weight follows the actor's breathing.
    float tilt=.008f*breath+nod;
+   if(clock-guardDawnAt<1.12)CloseRanks(id,slot,ref pose,ref shift,ref tilt);
+   LookBack(slot,ref tilt,ref shift);
+   if(BraceForDoom(id,slot,opacity))continue;
+   if(lineBusy&&OrderFollower(id,slot,ref pose,ref shift,ref tilt,opacity))continue;
+   if(DressRank(id,slot,ref pose,ref shift,ref tilt,opacity))continue;
+   if(ReliefRank(id,slot,ref shift,ref tilt,opacity))continue;
+   if(WatchRidge(id,slot,ref pose,ref shift,ref tilt,opacity))continue;
+   if(fall==0)InsideStep(slot,ref shift,ref tilt);
+   h=ParkHeight(id,pose,slot);
    foot+=shift;
    GroundInk(V(foot.X,StationFoot(slot).Y),pose,h,opacity,id==7&&beast,Math.Max(0,-shift.Y));
    canvas.DrawSetTransform(foot,tilt);
@@ -91,5 +132,3 @@ public sealed partial class Motion {
   }
  }
 }
-
-

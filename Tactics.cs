@@ -96,7 +96,7 @@ public abstract partial class FalconCard {
    if(keep)c.GiveSingleTurnRetain();
    bool waive=free&&CrimsonEgg.CanWaive(c);
    if(waive)c.EnergyCost.SetThisTurnOrUntilPlayed(0);
-   Motion.ChoiceResult(me,Motion.ChoiceTransfer(waive,keep&&c.ShouldRetainThisTurn));
+   Motion.ChoiceResult(me,Motion.ChoiceTransfer(waive,keep&&c.ShouldRetainThisTurn),source:Key);
    return true;
   }
   switch(Key){

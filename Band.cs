@@ -64,7 +64,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(Practice.Selected is 14 or 15&&!Dark){
    SacrificeBand();Apostles=Practice.Selected==14?(1<<8)|(1<<10):(1<<9)|(1<<11);
   }
-  Light=Dark&&(Owner.RunState.CurrentActIndex>=2||Practice.Selected is 14 or 15);ShowBody();Motion.Team(Owner.Creature,Team);return Task.CompletedTask;}
+  Light=Dark&&(Owner.RunState.CurrentActIndex>=2||Practice.Selected is 14 or 15);ShowBody();Motion.Team(Owner.Creature,Team);if(Defiant)Motion.OnTheHill(Owner.Creature);return Task.CompletedTask;}
  public override Task AfterCombatEnd(CombatRoom room){
   CloseTray();
   ResetBattle();return Task.CompletedTask;
@@ -134,7 +134,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    if(Owner.Relics.Any(x=>x is HawkFlag))await CardPileCmd.Draw(ctx,1,Owner,false);
   }
 
-  if(RickertSurvived){Motion.Rebuke(me,Light);await Mill(1,ctx);}
+  if(RickertSurvived){if(!firstRound)Motion.Rebuke(me,Light);await Mill(1,ctx);}
   await BeginCouncil(ctx);
   if(!Live)return;
   await OnOrders(ctx);
@@ -149,6 +149,8 @@ public partial class CrimsonEgg:CustomRelicModel {
     try{key=await Choose(ctx,top,ModelDb.Card<MiuraDestiny>());}
     finally{if(top.Length>1)Motion.FanClose(me);}
    }
+   // First-turn selection closes before Rickert steps in. No wait on the player.
+   if(RickertSurvived&&Live)Motion.Rebuke(me,Light);
    if(key!=null&&Space){
     await CardPileCmd.Add(key,PileType.Hand);
     bool waived=CanWaive(key);
@@ -221,5 +223,3 @@ public partial class CrimsonEgg:CustomRelicModel {
   return Task.CompletedTask;
  }
 }
-
-

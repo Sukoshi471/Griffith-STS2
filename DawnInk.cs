@@ -1,112 +1,75 @@
 namespace WhiteHawk;
-
 public static partial class FateInk {
- static float DawnRamp(float x){
-  x=Math.Clamp(x,0f,1f);
-  return x*x*(3-2*x);
- }
- public static float DawnOpacity(float age)=>age<=0||age>=2.4f?0:DawnRamp(age/.22f)*(1-DawnRamp((age-1.79f)/.61f));
+ public static float DawnOpacity(float age)=>Ramp(age/.22f)*(1-Ramp((age-1.79f)/.61f));
+ public static float ShieldBeat(int index)=>.55f+.093f*index;
 
- // The shield rims in eclipse5, ordered from the standard to the far flank.
- // Skip the kneeling prisoner, the swordsman, and the openings between ranks.
- static readonly (Vector2 left,Vector2 right,Vector2 foot)[] DawnWall=[
-  (new(14,407),new(40,413),new(17,469)),
-  (new(47,385),new(70,376),new(42,445)),
-  (new(194,387),new(215,393),new(192,443)),
-  (new(223,389),new(245,394),new(219,444)),
-  (new(290,394),new(312,399),new(302,448)),
-  (new(353,401),new(369,406),new(363,442)),
-  (new(566,399),new(585,394),new(576,442)),
-  (new(594,402),new(613,400),new(601,446)),
-  (new(677,407),new(702,412),new(682,461)),
-  (new(856,433),new(881,430),new(870,480)),
-  (new(892,424),new(914,426),new(920,476)),
-  (new(921,435),new(943,443),new(938,495))
- ];
- static readonly Color DawnIron=new("341c1a"),DawnCopper=new("ef8342"),
-  DawnAmber=new("ffc478"),DawnLinen=new("ffefd0");
-
- // An extra thread follows each torn edge. Motion is zero at its attachment
- // and the delayed gust reaches the free ends in order of their length.
- static void DawnFray(CanvasItem c,Vector2 root,Vector2 tail,float width,float time,float alpha){
-  float gust=DawnRamp((time-.15f)/.53f)*(1-DawnRamp((time-1.25f)/.8f));
-  var prev=root;
-  var cross=tail.Orthogonal().Normalized();
-  for(int j=1;j<=10;j++){
-   float f=j*.1f;
-   float phase=7.1f*time-7*f+.013f*root.Y;
-   var q=root+tail*f+cross*(f*gust*(17+11*MathF.Sin(phase)+5*MathF.Sin(1.7f*phase)));
-   float w=width*(1.08f-f*.94f);
-   c.DrawLine(prev,q,new Color(DawnCopper,alpha*.79f),w,true);
-   c.DrawLine(prev+cross*w*.43f,q+cross*w*.43f,new Color(DawnLinen,alpha),.86f,true);
-   prev=q;
-  }
+ const string ShieldLight="""
+// DAWN. A raking reflection reaches each existing boss and rim. l and r
+// sit on the top edge, toe follows the inclination of that shield. Light
+// is selected by real paint and relief, never a new outline or triangle.
+float shield_facet(vec2 p,float delta_sec,vec2 l,vec2 r,vec2 toe,float metal,float relief) {
+ if(delta_sec< -0.145 || delta_sec>0.55) { return 0.0; }
+ vec2 m=(l+r)*0.5;
+ float u=(p.y-m.y-(p.x-m.x)*(r.y-l.y)/(r.x-l.x))/(toe.y-m.y);
+ float v=(p.x-mix(m.x,toe.x,u))/((r.x-l.x)*0.5);
+ float feather=(1.0-smoothstep(0.65,1.37,abs(v)+0.65*u*u))*smoothstep(-0.17,0.055,u)*(1.0-smoothstep(0.79,1.09,u));
+ float time_pos=(delta_sec+0.039)*3.92;
+ float edge=peak(u+0.23*v-time_pos,0.45);
+ float latch=peak(delta_sec-0.14,0.41);
+ return feather*(edge*(1.32*relief+0.76*metal)+latch*(0.88*metal+0.24*relief));
+}
+float rampart(vec2 p,float t,float metal,float relief) {
+ if(p.y<592.0 || p.y>843.0) { return 0.0; }
+ float time_offset=t-sun_cue.z;
+ float f=0.0;
+ // The spaces around the prisoner, the standard and the sword stay open.
+ if(p.x<735.0) {
+  f+=shield_facet(p,time_offset,vec2(24.0,665.0),vec2(79.0,681.0),vec2(33.0,767.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.093,vec2(84.0,630.0),vec2(132.0,616.0),vec2(81.0,712.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.186,vec2(354.0,636.0),vec2(402.0,647.0),vec2(356.0,727.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.279,vec2(411.0,635.0),vec2(453.0,646.0),vec2(411.0,722.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.372,vec2(536.0,644.0),vec2(579.0,653.0),vec2(560.0,730.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.465,vec2(650.0,650.0),vec2(684.0,657.0),vec2(672.0,721.0),metal,relief);
+ } else if(p.x>1023.0) {
+  f+=shield_facet(p,time_offset-0.558,vec2(1046.0,650.0),vec2(1085.0,645.0),vec2(1067.0,721.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.651,vec2(1098.0,652.0),vec2(1136.0,658.0),vec2(1117.0,730.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.744,vec2(1254.0,669.0),vec2(1299.0,677.0),vec2(1264.0,756.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.837,vec2(1587.0,705.0),vec2(1635.0,701.0),vec2(1611.0,793.0),metal,relief);
+  f+=shield_facet(p,time_offset-0.930,vec2(1650.0,694.0),vec2(1697.0,702.0),vec2(1711.0,779.0),metal,relief);
+  f+=shield_facet(p,time_offset-1.023,vec2(1701.0,713.0),vec2(1748.0,726.0),vec2(1738.0,809.0),metal,relief);
  }
- internal static void Dawn(CanvasItem canvas,float age){
-  float a=DawnOpacity(age);
-  if(a<=.001f)return;
-  var lamp=new Vector2(56,0);
-  float sweep=DawnRamp((age-.05f)/1.66f);
-  // Light pours from the small gap above the torn standard, never from
-  // the eclipse. Taper before it reaches the surviving men in the centre.
-  for(int j=0;j<6;j++){
-   float lean=.15f+j*.13f+sweep*.21f;
-   float y=316-j*17;
-   float width=5+(j%3)*6;
-   var end=lamp+new Vector2(lean*y,y);
-   var hot=new Color(DawnLinen,a*(j%2==0?.16f:.32f));
-   var cold=new Color(DawnAmber,0);
-   canvas.DrawPolygon(new Vector2[]{lamp-new Vector2(3,0),lamp+new Vector2(3,0),end+new Vector2(width,0),end-new Vector2(width,0)},
-    new Color[]{hot,hot,cold,cold});
-  }
-  DawnFray(canvas,new Vector2(150,116),new Vector2(70,33),4,age,a);
-  DawnFray(canvas,new Vector2(190,194),new Vector2(91,50),6,age-.06f,a);
-  DawnFray(canvas,new Vector2(163,250),new Vector2(67,69),5,age-.14f,a);
-  DawnFray(canvas,new Vector2(122,253),new Vector2(31,59),2,age-.2f,a);
-
-  // The outer files raise their lances in sequence. Keep the middle open.
-  for(int j=0;j<10;j++){
-   bool left=j<4;
-   var grip=left?new Vector2(9+j*53,379-j*6):new Vector2(744+(j-4)*39,391+(j-4)*8);
-   float local=age-.28f-.071f*j;
-   float up=DawnRamp(local/.36f);
-   float settle=DawnRamp((local-.35f)/.23f);
-   var dir=Vector2.Up.Rotated((left?1:-1)*(.89f-.57f*up+.085f*settle+.042f*(j%3)));
-   var point=grip+dir*(91+11*(j%4));
-   var n=dir.Orthogonal();
-   float s=a*up;
-   if(s<=.005f)continue;
-   canvas.DrawLine(grip,point,new Color(DawnIron,s),3,true);
-   canvas.DrawLine(grip+n,point+n,new Color(DawnAmber,.68f*s),.9f,true);
-   canvas.DrawColoredPolygon([point+n*3,point+dir*17,point-n*3,point-dir*4],new Color(DawnIron,s));
-   canvas.DrawLine(point+n*3,point+dir*17,new Color(DawnLinen,s*(1-.69f*settle)),1.4f,true);
-  }
-  for(int i=0;i<DawnWall.Length;i++){
-   var (l,r,b)=DawnWall[i];
-   float t=age-.38f-i*.093f;
-   float lift=DawnRamp(t/.17f);
-   float lockIn=DawnRamp((t-.17f)/.14f);
-   float glow=a*lift*(1-DawnRamp((t-.21f)/.45f));
-   if(glow<.004f)continue;
-   var d=new Vector2(0,3-6*lift+3*lockIn);
-   l+=d;r+=d;b+=d;
-   var m=(l+r)*.5f;
-   canvas.DrawColoredPolygon([l,m,b],new Color(DawnAmber,.29f*glow));
-   canvas.DrawPolyline([b,l,r,b],new Color(DawnAmber,.78f*glow),1.5f,true);
-   canvas.DrawLine(m,b,new Color(DawnLinen,glow*.7f),1.2f,true);
-   var glint=l.Lerp(r,lockIn);
-   var ray=new Vector2(9,-2)*glow;
-   canvas.DrawLine(glint-ray,glint+ray,new Color(DawnLinen,glow),2,true);
-   canvas.DrawCircle(glint,2.6f,new Color(DawnLinen,glow));
-  }
-  // Ash carried outward by the same wind as the standard.
-  for(int j=0;j<37;j++){
-   float f=(age-.031f*j)/1.21f;
-   if(f<=0||f>=1)continue;
-   var q=new Vector2(19+j*37%185,105+j*47%208)+
-    new Vector2((68+j%6*11)*f,37*f+11*MathF.Sin(5*f+j));
-   var ray=new Vector2(2+j%5,1.5f*MathF.Cos(j+f*3));
-   canvas.DrawLine(q,q+ray,new Color(DawnLinen,a*MathF.Sin(f*MathF.PI)*.86f),j%3==0?2:1,true);
-  }
- }
+ return f;
+}
+vec3 first_light(vec2 uv,vec3 c,float t,float relief,float detail) {
+ vec2 p=uv*vec2(1780.0,883.0);
+ float paper=skin_or_steel(c);
+ float pennant=soft(p,vec2(207.0,202.0),vec2(316.0,306.0));
+ float captive=soft(p,vec2(274.0,763.0),vec2(177.0,160.0));
+ float guard=soft(p,vec2(874.0,586.0),vec2(165.0,224.0));
+ float plane=smoothstep(0.43,0.74,uv.y);
+ float horizon=1.0-smoothstep(0.21,0.64,uv.y);
+ float recover=smoothstep(1.23,1.91,t);
+ float protect=guard*0.71+captive*recover*0.97;
+ // The sky contracts over the distant hand; the front is illuminated by
+ // the opening above the standard, already clipped by the banner itself.
+ float night=0.33+0.43*horizon+0.24*(1.0-smoothstep(0.25,0.89,t));
+ night*=1.0-0.78*pennant;
+ vec3 base=shade_ink(c,night*(1.0-protect));
+ float flag_time=t-(0.02+0.00038*p.x+0.00049*p.y);
+ float cloth=pennant*peak(flag_time,0.34)*smoothstep(0.08,0.55,c.g);
+ base=wash(base,vec3(1.0,0.78,0.45),cloth*(0.62+0.45*relief));
+ // The reflection runs down the uncovered edge of the sword.
+ float sword=stroke(p,vec2(964.0,606.0),vec2(1038.0,743.0),14.0);
+ float steel=sword*peak(t-(0.36+0.0011*(p.y-606.0)),0.105);
+ base=wash(base,vec3(0.88,0.94,1.0),detail*steel*paper+steel*relief);
+ float glint=rampart(p,t,paper,relief);
+ float swath=peak(t-0.608-1.028*uv.x,0.34)*plane*peak(p.y-(631.0+95.0*uv.x),140.0);
+ base=wash(base,vec3(1.0,0.72,0.34),0.30*paper*swath+detail*glint);
+ // The last cue bends back towards the captive, not into the black sun.
+ float back=peak(t-1.58,0.46)*guard*paper;
+ float home=smoothstep(1.45,1.89,t)*captive;
+ base=wash(base,vec3(1.0,0.78,0.45),0.47*back+home*(0.61*paper+0.66*relief));
+ return base;
+}
+""";
 }

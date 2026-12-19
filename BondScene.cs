@@ -33,140 +33,97 @@ public sealed partial class Motion {
    if(slot<0)slot=FieldSlot(mask,id);
    if(slot>=3)continue;
    var from=StationFoot(slot)-V(0,239+12*slot);
-   var end=key switch{9=>V(106,-214),47=>V(116,-336),62=>V(128,-410),_=>from-V(0,44)};
+   var end=key switch{9=>BondPin(9,V(45+slot*9,238)),47=>BondPin(47,V(251+slot*14,219)),
+     62=>BondPin(62,V(218+slot*16,321)),_=>BondPin(69,V(45+slot*9,280))};
    float join=Ease((t-.024f*slot)/.28f);
    var tint=new Color(Clips.Allies[id].Ink);
    float light=a*(ready?1:.68f);
-   if(key==69){
-    var lamp=from-V(0,37+17*join);
-    canvas.DrawCircle(lamp,19+14*answer,Alpha(bondEmber,.32f*light));
-    canvas.DrawCircle(lamp,6,Alpha(bondLight,light));
-    canvas.DrawArc(lamp+V(0,14),27+11*answer,3.45f,6.00f,16,Alpha(tint,light),3,true);
-    continue;
-   }
    var p=from.Lerp(end,join)-V(0,80*Pulse(join));
    if(join>.005f&&join<.995f){
     float back=Math.Max(0,join-.14f);
     var tail=from.Lerp(end,back)-V(0,80*Pulse(back));
     canvas.DrawLine(tail,p,Alpha(tint,light),2.3f,true);
    }
-   canvas.DrawCircle(p,11+5*answer,Alpha(tint,.30f*light));
-   canvas.DrawColoredPolygon([p-V(0,9),p+V(5,0),p+V(0,9),p-V(5,0)],Alpha(bondIvory,light));
+   float w=light*(1-Ease((join-.82f)/.18f));
+   if(w>.002f)canvas.DrawLine(p,p+V(-3,7),Alpha(bondIvory,w),2.6f,true);
   }
  }
+ // One contour per actual memory. All pins are in the illustration's own
+ // 472 x 359 coordinates. No horizontal motion of the paper during a hold.
+ static readonly RelicPiece evening=new(9,V(208,192),
+  V(1,152),V(70,48),V(133,81),V(196,3),V(271,15),V(312,62),V(411,38),V(389,96),V(465,81),
+  V(414,284),V(429,311),V(327,300),V(249,340),V(115,318),V(92,346),V(3,300));
+ static readonly RelicPiece steps=new(62,V(234,173),
+  V(39,192),V(165,148),V(117,80),V(178,94),V(193,1),V(279,0),V(317,93),V(436,74),V(332,185),
+  V(407,239),V(321,271),V(358,307),V(265,358),V(82,334),V(145,319),V(48,310),V(106,253));
+ static readonly RelicPiece requestEyes=new(47,V(187,151),
+  V(23,136),V(66,84),V(90,100),V(116,57),V(214,67),V(336,12),V(316,61),V(391,39),V(336,139),
+  V(347,161),V(282,189),V(126,233),V(137,211),V(30,235),V(61,190));
+ static readonly RelicPiece rainShelter=new(69,V(213,165),
+  V(0,43),V(91,1),V(72,33),V(196,9),V(275,45),V(367,22),V(331,57),V(463,48),V(419,213),
+  V(462,191),V(386,299),V(287,319),V(178,295),V(163,343),V(34,326),V(1,244),V(35,188),V(9,170));
+ static Vector2 BondPin(int key,Vector2 p)=>key switch{
+   9=>V(3,-465)+(p-V(208,192))*.96f,
+   47=>V(7,-483)+(p-V(187,151))*.99f,
+   62=>V(-181,-468)+(p-V(234,173))*.87f,
+   _=>V(-4,-463)+(p-V(213,165))*.98f
+ };
  void BondCamp(float time,float rise,float a,float answer){
-  var moon=V(108,-412);
-  canvas.DrawCircle(moon,23,Alpha(bondLight,a));
-  canvas.DrawCircle(moon-V(9,5),22,Alpha(bondNight,a));
-  for(int i=0;i<12;i++){
-   var p=V(-164+i*48,-376-(i*47)%81);
-   canvas.DrawCircle(p,1.7f,Alpha(bondIvory,a*(.66f+.33f*MathF.Cos(i+time*4))));
+  var p=BondPin(9,V(208,192));
+  Relief(evening,p,.96f,a);
+  // The hearth is left of the seated men. Keep the hotter path below
+  // their faces. No shower of sparks during drag.
+  for(int i=0;i<4;i++){
+   float tilt=MathF.Sin(time*5.6f+1.42f*i);
+   var coal=BondPin(9,V(23+9*i,251-6*i));
+   float reach=(9+tilt*3+19*answer)*rise;
+   var tip=coal+V(tilt*3+reach*.3f,-reach);
+   canvas.DrawColoredPolygon([coal-V(4,0),tip,coal+V(6,-1)],Alpha(bondEmber,a*(.42f+.4f*answer)));
+   canvas.DrawLine(coal,coal.Lerp(tip,.55f),Alpha(bondIvory,a*.92f),2,true);
   }
-  for(int i=-1;i<=1;i++){
-   var top=V(107+i*187,-263-(i==0?55:0)+32*(1-rise));
-   var rim=top+V(0,66);
-   var basePt=rim+V(0,99);
-   var side=V(71,0);
-   canvas.DrawColoredPolygon([rim-side,top,rim+side,basePt+side,basePt-side],Alpha(bondAsh,a*.82f));
-   canvas.DrawColoredPolygon([rim-side,top,rim+V(17,0)],Alpha(bondMist,a*.41f));
-   canvas.DrawLine(rim-side,rim+side,Alpha(bondNight,a),5,true);
-   canvas.DrawColoredPolygon([rim,basePt+V(29,0),basePt-V(29,0)],Alpha(bondEmber,a*(.53f+.35f*answer)));
-   canvas.DrawLine(top,top-V(0,29),Alpha(bondNight,a),3,true);
-  }
-  var fire=V(106,-99);
-  canvas.DrawCircle(fire-V(0,43),93+57*answer,Alpha(bondEmber,a*(.19f+.19f*answer)));
-  for(int i=-3;i<=3;i++){
-   float sway=MathF.Sin(time*12+i*1.84f);
-   var at=fire+V(i*14,0);
-   var peak=at+V(17*sway,(-126+20*Math.Abs(i)-41*answer+16*sway)*rise);
-   var mid=at.Lerp(peak,.42f)+V(10-sway*16,0);
-   canvas.DrawColoredPolygon([at-V(17,0),mid-V(13,0),peak,mid+V(13,0),at+V(17,0)],
-    Alpha(i%2==0?bondEmber:bondLight,.89f*a));
-   float ember=(time*1.42f+(i+3)*.31f)%1;
-   var spark=peak-V(18*sway,89*ember);
-   canvas.DrawLine(spark,spark+V(2,8),Alpha(bondLight,a*(1-ember)),2,true);
+  if(answer>.01f){
+   var l=BondPin(9,V(179,179));var h=BondPin(9,V(193,205));
+   canvas.DrawLine(l,l.Lerp(h,answer),Alpha(bondLight,answer*a),2,true);
   }
  }
  void BondRequest(float time,float rise,float t,float a,float answer){
-  // A folded request carries the two colours of the Band. The seal stays
-  // intact on a cancelled play and lifts only when the order resolves.
-  float unfold=Ease(t/.24f);
-  var seal=V(116,-336);
-  var side=V(63+24*rise,0);
-  var bottom=seal+V(0,40);
-  var top=seal-V(0,49);
-  for(int s=-1;s<=1;s+=2){
-   var end=seal+V(s*(114+137*rise),43+15*MathF.Sin(time*4+s));
-   var bend=seal.Lerp(end,.52f)-V(0,53+s*11);
-   var color=s<0?bondRed:bondAsh;
-   canvas.DrawColoredPolygon([seal,bend-V(0,14),end-V(0,15),end+V(0,14),bend+V(0,13)],Alpha(color,a));
-   canvas.DrawPolyline([seal,bend-V(0,14),end-V(0,15)],Alpha(bondLight,a),2,true);
-  }
-  canvas.DrawColoredPolygon([top-side,top+side,bottom+side,bottom-side],Alpha(bondLight,a));
-  canvas.DrawPolyline([bottom-side,seal,bottom+side],Alpha(new Color("9d6040"),a),2,true);
-  float flap=60-119*unfold;
-  if(Math.Abs(flap)>1)
-   canvas.DrawColoredPolygon([top-side,top+side,top+V(0,flap)],Alpha(bondIvory,a));
-  var wax=seal-V(0,22*unfold);
-  canvas.DrawCircle(wax,19+9*answer,Alpha(bondRed,a));
-  canvas.DrawArc(wax,15+9*answer,0,Mathf.Tau,23,Alpha(bondLight,a),2,true);
-  for(int s=-1;s<=1;s+=2){
-   var wing=wax+V(0,7);
-   canvas.DrawColoredPolygon([wing,wing+V(s*(12+12*answer),-16),wing+V(s*4,-12)],Alpha(bondLight,a));
+  // The young commander's eyes first. A single line catches his gaze
+  // only on assent. It follows the lower eyelid, never across the face.
+  Relief(requestEyes,BondPin(47,V(187,151)),.99f,a);
+  if(answer>.001f){
+   for(int i=0;i<2;i++){
+    var p=BondPin(47,i==0?V(172,158):V(279,136));
+    canvas.DrawLine(p,p+V(3,-2),Alpha(bondIvory,a*answer),2,true);
+   }
   }
  }
  void BondStairs(float time,float rise,float t,float a,float answer){
-  var door=V(128,-410);
-  float climb=Ease(t/.58f);
-  for(int i=0;i<15;i++){
-   var star=door+V((i*131)%483-227,17+(i*53)%188);
-   canvas.DrawCircle(star,1.5f,Alpha(bondIvory,a*(.64f+.34f*MathF.Sin(i+time*3))));
+  Relief(steps,BondPin(62,V(234,173)),.87f,a);
+  if(answer<.01f)return;
+  for(int k=0;k<4;k++){
+   float f=(t-.048f*k)/.213f;
+   if(f<=0||f>=1)continue;
+   var y=BondPin(62,V(231,342-16*k));
+   float w=41-3*k;
+   float start=Ease((f-.39f)/.61f),stop=Ease(f/.61f);
+   var lo=y+V(-w+2*w*start,0);var hi=y+V(-w+2*w*stop,0);
+   canvas.DrawLine(lo,hi,Alpha(bondEmber,a*Pulse(f)*.56f),6,true);
+   canvas.DrawLine(lo,hi,Alpha(bondIvory,a*Pulse(f)),2,true);
   }
-  for(int i=0;i<10;i++){
-   float d=i/9f;
-   float glow=Pulse((climb+.99f*d-.72f)/.54f);
-   var p=door+V(-78*d,42+239*d*d+24*(1-rise));
-   float width=23+149*d*d;
-   var ledge=V(width,0);
-   var step=V(0,7+24*d);
-   canvas.DrawColoredPolygon([p-ledge,p+ledge,p+ledge+step,p-ledge+step],Alpha(bondNight,a*.78f));
-   canvas.DrawLine(p-ledge,p+ledge,Alpha(bondMist.Lerp(bondLight,glow),a),2+glow*3,true);
-  }
-  float r=26+8*answer;
-  canvas.DrawCircle(door,45+26*answer,Alpha(bondLight,a*(.14f+.18f*answer)));
-  canvas.DrawArc(door,r,Mathf.Pi,Mathf.Tau,22,Alpha(bondLight,a),3,true);
-  for(int s=-1;s<=1;s+=2){
-   var post=door+V(s*r,0);
-   canvas.DrawLine(post,post+V(0,42),Alpha(bondLight,a),3,true);
-   canvas.DrawLine(post,post+V(s*103,104),Alpha(bondLight,a*answer),2,true);
-  }
-  float gap=3+20*answer;
-  canvas.DrawRect(new Rect2(door-V(gap,12),V(2*gap,54)),Alpha(bondIvory,.89f*a));
  }
  void BondRain(float time,float rise,float t,float a,float answer){
-  var sky=V(118,-392);
-  float flash=Pulse((t-.025f)/.157f);
-  canvas.DrawColoredPolygon([sky-V(288,16),sky+V(284,35),sky+V(186,243),sky-V(197,-214)],
-   Alpha(bondAsh.Lerp(bondMist,.65f*flash),.73f*a));
-  // Broken shelves of rock leave the protected space under the overhang dry.
-  for(int i=0;i<3;i++){
-   var lip=sky+V(-262+62*i,71*i-11);
-   var tip=lip+V(155-24*i,21);
-   canvas.DrawColoredPolygon([lip,tip,tip-V(71,-34),lip+V(0,85)],Alpha(bondNight,a));
-   canvas.DrawLine(lip,tip,Alpha(bondMist,.64f*a),2,true);
+  Relief(rainShelter,BondPin(69,V(213,165)),.98f,a);
+  // Below the projecting rock shelf, not one drop enters the dry wedge.
+  for(int i=0;i<41;i++){
+   float u=(time*(.89f+(i%4)*.16f)+i*.384f)%1;
+   float x=(i*71)%317+117-49*u,y=54+212*u;
+   if(x<156&&y>146)continue;
+   var p=BondPin(69,V(x,y));
+   canvas.DrawLine(p,p+V(-4,14+7*rise),Alpha(bondMist,a*.84f*Pulse(u)),i%5==0?1.8f:1,true);
   }
-  for(int i=0;i<29;i++){
-   float fall=(time*(1.69f+(i%4)*.19f)+i*.384f)%1;
-   var p=sky+V((i*71)%476-173-62*fall,fall*252);
-   if(p.X<-34&&p.Y>-304)continue;
-   canvas.DrawLine(p,p+V(-9,31+9*rise),Alpha(bondMist,a*.79f*Pulse(fall)),i%3==0?2:1,true);
-  }
-  if(flash>.01f){
-   var fork=sky+V(93,24);
-   canvas.DrawPolyline([fork,fork+V(-31,41),fork+V(-9,34),fork+V(-71,115)],Alpha(bondIvory,a*flash),3,true);
-  }
-  var shelter=V(-68,-243);
-  canvas.DrawCircle(shelter,41+23*answer,Alpha(bondEmber,a*(.19f+.24f*answer)));
-  canvas.DrawArc(shelter,31,Mathf.Pi,Mathf.Tau,22,Alpha(bondLight,a*.81f),3,true);
+  if(answer<=.001f)return;
+  var basePt=BondPin(69,V(54,278));
+  canvas.DrawLine(basePt-V(13,1),basePt+V(10,-3),Alpha(bondEmber,a*answer*.44f),5,true);
+  canvas.DrawLine(basePt,basePt-V(3,9*answer),Alpha(bondLight,a*answer),3,true);
  }
 }

@@ -55,31 +55,37 @@ public sealed partial class Motion {
    }
   }
   if(key is 28 or 32 or 89)
-   BlackSun(root+V(0,-219),power*(key==89?114:86),power*.83f,u*7,tint);
+   BlackSun(root+V(-62,-188),power*(key==89?99:77),power*.68f,u*7,tint);
   Draw(pose,root,310);
   if(pose is 10 or 11)BlackSun(focus,power*(pose==11?14:23),power,8*u,tint);
-  if(pose is 9 or 10 or 11){
-   var eye=root+(pose==9?V(68,-239):pose==10?V(34,-275):V(47,-273));
-   canvas.DrawLine(eye-V(15*power,0),eye+V(8*power,0),Alpha(riftBlood,power),2,true);
-  }
-  if(key==37){
-   // This sword technique only grants block. The wing catches a deflected
-   // edge in front of the caster; nothing is drawn on the opponent.
-   var guard=root+V(7,-163);
-   for(int j=0;j<3;j++){
-    float arc=power*(1.24f-.18f*j);
-    if(arc<.01f)continue;
-    canvas.DrawArc(guard,97+15*j,-arc,arc,24,Alpha(j==1?Colors.White:tint,power),4-j,true);
+  if(key==37)return; // The player's block receipt owns the deflection.
+  if(beat<0){
+   if(!clawBare&&power>.03f){
+    var axis=(aim-focus).Normalized().Rotated(d.Angle*(1-wind));
+    var crease=focus+axis*(Math.Min(47,focus.DistanceTo(aim)*.16f)*power);
+    ClawBrush(focus,crease,8*power,Alpha(riftNight,.86f*power));
+    ClawBrush(focus,crease,4*power,Alpha(tint,power));
    }
    return;
   }
-  if(beat<0){
-   // First half of the fold stops well inside the caster's lane.
-   if(power>.03f){
-    var ray=(aim-focus).Normalized().Rotated(d.Angle*(1-wind));
-    var hinge=focus+ray*power*Math.Min(73,focus.DistanceTo(aim)*.25f);
-    canvas.DrawLine(focus,hinge,Alpha(tint,power),2,true);
-    canvas.DrawLine(hinge,hinge+ray.Orthogonal()*22*power,Alpha(Colors.White,power),1.5f,true);
+  if(SteelBound){
+   foreach(var s in steelSamples){
+    if(!s.Visible||s.beat>beat)continue;
+    float age=s.painted?(float)(clock-s.at):0;
+    if(age>=.176f)continue;
+    var at=s.point+V(0,HitLevel(s.beat));
+    var axis=(at-focus).Normalized();
+    var dir=Vector2.Right.Rotated(d.Angle*(s.beat==1?-1:1));
+    if(!clawBare&&s.lost>0)DarkContact(d,at,s.beat,age/.176f,swordLink?riftBlood:riftRim);
+    // Stamp the palm once. When the fist closes the seam must keep
+    // its launch point instead of sliding back with the next pose.
+    if(!s.painted)s.launch=focus;
+    if(!clawBare){
+     float strength=key==32?1f/Math.Max(1,steelSamples.Count):.90f;
+     FoldRelay(s.launch,at,s.beat,age,s.Metal,strength);
+    }
+    FoilReceipt(at,axis,dir,s,age);
+    SteelPainted(s);
    }
    return;
   }
@@ -97,14 +103,21 @@ public sealed partial class Motion {
   if(a<.01f)return;
   var axis=Vector2.Right.Rotated(angle);
   var offset=axis.Orthogonal();
-  var start=p-axis*length+offset*split;
-  var end=p+axis*length+offset*split;
-  var upper=p+offset*width;
-  var lower=p-offset*width;
-  canvas.DrawColoredPolygon([start,upper,lower],Alpha(riftNight,a));
-  canvas.DrawColoredPolygon([end,lower,upper],Alpha(riftNight,a));
-  canvas.DrawPolyline([start,upper,end],Alpha(edge,a),3,true);
-  canvas.DrawPolyline([start,lower,end],Alpha(Colors.White,.83f*a),1.25f,true);
+  if(clawBare||clawBrush==null)return;
+  float weight=Math.Max(1.5f,width*1.42f);
+  var start=BladeEnvelope(p-axis*length+offset*split,weight*1.2f);
+  var end=BladeEnvelope(p+axis*length+offset*split,weight*1.2f);
+  // Keep the dark fold pinched at both ends. The pale torn lip opens
+  // on the side being pulled, never outlining a second straight sword.
+  var shoulder=BladeEnvelope(p+offset*width,weight*.58f);
+  var lip=p-offset*(width*.47f);
+  var upper=BladeEnvelope(lip+axis*(length*.16f),weight);
+  var lower=BladeEnvelope(lip-axis*(length*.24f),weight*1.2f);
+  ClawBrush(start,upper,weight,Alpha(riftNight,a));
+  ClawBrush(lower,end,weight*1.18f,Alpha(riftNight,a));
+  ClawBrush(start.Lerp(shoulder,.27f),shoulder,weight*.43f,Alpha(edge,a));
+  ClawBrush(shoulder,end,weight*.55f,Alpha(edge,a));
+  ClawBrush(shoulder.Lerp(end,.12f),shoulder.Lerp(end,.56f),2.5f,Alpha(dawnPearl,.88f*a));
  }
  void DarkContact(Duel d,Vector2 p,int beat,float t,Color edge){
   float r=Ease(t),a=1-r,spread=Ease(t/.36f);
@@ -123,7 +136,7 @@ public sealed partial class Motion {
     break;
    case 28: // The elevated caster clenches his fist and collapses the seam.
     DarkCrease(p,d.Angle,200-100*r,-42*a,29*a,a,edge);
-    BlackSun(p,53*a,a,-8*t,riftBlood);
+    BlackSun(p,Math.Min(53,-p.Y*.82f)*a,a,-8*t,riftBlood);
     break;
    case 29: // A reflected ray hinges at the target.
     DarkCrease(p,d.Angle-1.1f*r,length,-94*spread,12*a,a,edge);
@@ -148,7 +161,7 @@ public sealed partial class Motion {
     float angle=beat switch{0=>d.Angle,1=>-d.Angle,_=>Mathf.Pi*.5f};
     DarkCrease(p,angle,length*(beat==2?1.4f:1),beat==1?51:-51,19*a,a,edge);
     if(beat==2)RiftClaw(p,2,t);
-    else BlackSun(p,31*a,a,beat+8*t,edge);
+    else BlackSun(p,Math.Min(31,-p.Y*.82f)*a,a,beat+8*t,edge);
     break;
   }
  }

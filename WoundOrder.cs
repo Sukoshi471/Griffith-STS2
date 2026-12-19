@@ -38,7 +38,13 @@ public sealed partial class Motion {
  // including the rider's rearward shift when the horse lifts a foreleg.
  static readonly Vector2[] seatedEyes=[new(1321,68),new(1321,68),new(362,582)];
  static readonly Vector2[] riderEyes=[new(1345,87),new(1345,87),new(264,601)];
+ // The hand issues a single order for the entire group, before a shaft
+ // clears the back rank. No separate rear or arm lift for each receipt.
+ public static bool WoundSalvo(float sinceFirst,float sinceLast)=>
+  sinceFirst>=-.17f&&sinceLast<.075f;
  bool WoundOrder(Vector2 root){
+  if(!talonPlaying&&StrokePlaying&&(OwnGuts||foldBack||form==0))return false;
+  if(!talonPlaying&&FreeToAnswer(HawkSlot)&&line[HawkSlot].Beat!=OrderBeat.None)return false;
   float age=(float)(clock-woundAt);
   if(woundStage!=0&&FoilExpired(woundStage,age,TalonInput.Holding(woundOwner,woundKey))){
    ResetWoundOrder();
@@ -47,6 +53,7 @@ public sealed partial class Motion {
   bool mounted=woundHeight>250;
   float hit=(float)(clock-hurt),exit=talonPlaying?0:(float)(clock-talonEnd);
   bool claw=talonPlaying||(exit<.32f&&main.Clip==null);
+  bool issuing=claw||main.Clip!=null&&main.Id==0&&SteelBound&&main.CardKey!=37;
   bool preview=woundStage!=0||age<.23f;
   if(!preview&&!claw&&main.Clip==null&&hit>=.42f)return false;
   var sheet=RebirthSheet(mounted?3:2);
@@ -56,12 +63,10 @@ public sealed partial class Motion {
   var ink=new Color("abdcef");
   var brass=new Color("efc576");
   if(claw){
-   // The talon has no main track. Recoil on the actual hits, never on a presumed count.
-   float rise=(float)(clock-talonAt)/Math.Max(.01f,windup);
+   // Reactions may colour the eye, never restart the body's gesture.
    float since=(float)(clock-(talonBeat>0&&talonBeat<=impacts.Length?impacts[talonBeat-1]:lastBeat));
    float kick=talonBeat==0?0:1-Ease(since/.14f);
-   pose=talonBeat==0?(rise<.45f?2:3):kick>.42f?4:3;
-   if(!talonPlaying&&exit>.075f)pose=exit<.155f?2:exit<.25f?5:0;
+   pose=WoundSalvo((float)(clock-talonAt),exit)?4:exit<.155f?2:exit<.25f?5:0;
    if(talonBeat>=3)ink=brass;
    light=(.34f+.66f*kick)*(1-Ease(exit/.17f));
    wind=kick;
@@ -72,13 +77,19 @@ public sealed partial class Motion {
     pose=WoundPose(clock,0,u,Contact(main,0,false),1,false,0);
     for(int i=0;i<main.Hits;i++){
      float delta=(u-Contact(main,i,false))*main.Duration;
-     if(delta<-.105f||delta>.17f)continue;
+     if(delta<(SteelBound?-.152f:-.105f)||delta>.17f)continue;
      wind=Math.Max(wind,1-Ease(Math.Abs(delta)/.11f));
+     if(SteelBound){WoundSteel(key,i,delta);continue;}
      if(main.Targets.Count>0){
       foreach(var mark in main.Targets)WoundVolley(mark,key,i,delta);
      }else if(main.HasAim)WoundVolley(main.Aim,key,i,delta);
     }
-    if(wind>.64f)pose=4;
+    if(issuing&&main.Hits>0){
+     float first=(u-Contact(main,0,false))*main.Duration;
+     float last=(u-Contact(main,main.Hits-1,false))*main.Duration;
+     if(WoundSalvo(first,last))pose=4;
+     else if(pose==4)pose=3;
+    }else if(wind>.64f)pose=4;
     light=Math.Max(wind,.36f*Pulse(u));
    }else if(main.Id==1){
     pose=WoundPose(clock,1,u,.5f,1,false,0);
@@ -100,6 +111,12 @@ public sealed partial class Motion {
    pose=age<.055f?woundRelease:age<.115f&&woundRelease==3?2:age<.174f&&woundRelease!=0?1:0;
    light=.4f*(1-Ease(age/.105f));
   }
+  if(issuing){
+   // The seat and both boots are registered on the same atlas baseline.
+   // Keep it still. The drawing already leans forward at the waist.
+   wind=0;
+   light*=.39f;
+  }
   if(hit<.42f){
    pose=WoundPose(clock,-1,0,.5f,hit,blocked,0);
    light=blocked?.65f*(1-Ease(hit/.17f)):0;
@@ -108,13 +125,25 @@ public sealed partial class Motion {
   var r=WoundRect(mounted,pose);
   float scale=woundHeight/(mounted?410:400);
   var src=new Rect2(r[0],r[1],r[2],r[3]);
-  var dst=new Rect2(root+V(r[0]-r[4],r[1]-r[5])*scale,src.Size*scale);
-  canvas.DrawTextureRectRegion(sheet,dst,src);
+  // The rising mount steps back in depth, pivoting about the dark
+  // rear shoe at atlas (160,1002). Keep the bright eye on the drawing.
+  bool rein=issuing&&mounted&&pose==4&&fieldMask!=0&&hit>=.42f;
+  var hoof=V(160,1002);
+  var hinge=root+(hoof-V(r[4],r[5]))*scale;
+  var seat=rein?hinge:root;
+  var joint=rein?hoof:V(r[4],r[5]);
+  float pitch=rein?.09f:0;
+  if(rein)scale*=.90f;
+  var dst=new Rect2(V(r[0],r[1])*scale-joint*scale,src.Size*scale);
+  try{
+   canvas.DrawSetTransform(seat,pitch);
+   canvas.DrawTextureRectRegion(sheet,dst,src);
+  }finally{canvas.DrawSetTransform(Vector2.Zero);}
   if(pose is >=2 and <=4&&light>.01f){
-   var p=root+((mounted?riderEyes:seatedEyes)[pose-2]-V(r[4],r[5]))*scale;
+   var p=seat+(((mounted?riderEyes:seatedEyes)[pose-2]-joint)*scale).Rotated(pitch);
    var axis=woundLocked&&preview&&!claw&&main.Clip==null?(woundMark-p).Normalized():V(1,-.15f);
    canvas.DrawCircle(p,9,Alpha(ink,.21f*light));
-   canvas.DrawLine(p-axis*7,p+axis*(7+20*light),Alpha(ink,light),2,true);
+   if(!issuing||hit<.42f)canvas.DrawLine(p-axis*7,p+axis*(7+20*light),Alpha(ink,light),2,true);
    canvas.DrawCircle(p,2.3f,Alpha(Colors.White,light));
   }
   if(wind>.02f){
@@ -150,11 +179,8 @@ public sealed partial class Motion {
    canvas.DrawColoredPolygon([tip,tip-dir*21+normal*5,tip-dir*18-normal*5],Alpha(Colors.White,u));
   }else{
    float t=age/.17f;
-   for(int j=0;j<7;j++){
-    var ray=dir.Rotated(j*2.4f+i);
-    var end=mark+ray*((36+12*j)*Ease(t)+14);
-    canvas.DrawLine(end-ray*(1+25*(1-t)),end,Alpha(j%2==0?tint:Colors.White,1-t),2,true);
-   }
+   var deflect=V(-.7f*dir.X,-.81f);
+   ChipSpray(mark,main.Metal?deflect:dir,t,tint,1,knife?3:5,i,false);
   }
  }
  void WoundRanks(Vector2 root,bool mounted,float u,int key,Color tint){

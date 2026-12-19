@@ -27,24 +27,38 @@ public sealed partial class Motion {
  void MusterInk(int moved,int armed,float age){
   if(moved<=0||age<0||age>=.55f)return;
   int n=Math.Min(moved,3),marks=MusterMarks(moved,armed);
-  // The card backs show only the number moved. Signal marks are a separate
-  // tally, since a result count does not identify which cards were armed.
+  // The native pile move already shows the discarded cards. A planted
+  // standard tells the player to look for ambushes, never for a card in hand.
+  // Gold notches count new registrations only, not specific card identities.
+  float raised=Ease(age/.16f);
+  float exit=Ease((age-.39f)/.16f);
+  var basePin=V(119,-42);
+  var tip=basePin+V(7,-79*raised+19*exit);
+  float shadow=raised*(1-exit);
+  if(shadow<.005f)return;
+  canvas.DrawLine(basePin,tip,Alpha(ironBlack,shadow),5,true);
+  canvas.DrawLine(basePin,tip,Alpha(GuardRim,shadow),1.7f,true);
+  canvas.DrawColoredPolygon([tip+V(1,-9),tip+V(4,2),tip+V(-4,2)],Alpha(marks>0?trapGold:GuardRim,shadow));
   for(int i=0;i<n;i++){
    float t=age-i*.041f;
    if(t<=0)continue;
-   float fly=Ease(t/.213f),fade=Ease((age-.392f)/.158f);
-   float a=Ease(t/.034f)*(1-fade);
-   var p=V(-83,-49).Lerp(V(61+(i-(n-1)*.5f)*29,-34),fly)
-    +V(31*fade,19*fade-38*Pulse(fly));
-   TrapBack(p,-.38f+.46f*fly+.35f*fade,11,a,trapBlue);
+   float fly=Ease(t/.115f);
+   float a=fly*shadow;
+   if(a<.015f)continue;
+   var p=tip+V(-2*i,5+i*16);
+   var end=p+V((50-i*6)*fly,6+4*MathF.Sin(17*t)+6*exit);
+   var fold=p.Lerp(end,.32f)-V(0,3);
+   canvas.DrawColoredPolygon([p,fold,end,fold+V(0,12),p+V(0,10)],Alpha(trapNavy,a));
+   canvas.DrawPolyline([p+V(0,10),p,fold,end],Alpha(trapBlue,a),1.65f,true);
+   canvas.DrawColoredPolygon([fold,fold+V(6*fly,5),fold+V(0,11)],Alpha(trapPaper,a*.73f));
   }
   for(int j=0;j<marks;j++){
    float t=age-.165f-.037f*j;
    if(t<=0)continue;
-   var p=V(61+(j-(marks-1)*.5f)*20,-53-24*Ease(t/.137f));
+   var p=basePin+V(-10,-9-j*14-7*Ease(t/.106f));
    float a=Ease(t/.048f)*(1-Ease((age-.42f)/.13f));
-   canvas.DrawPolyline([p+V(-8,7),p,p+V(8,7)],Alpha(trapNavy,a),7,true);
-   canvas.DrawPolyline([p+V(-8,7),p,p+V(8,7)],Alpha(trapGold,a),3,true);
+   canvas.DrawColoredPolygon([p-V(2,8),p+V(4,1),p+V(-1,9),p+V(-7,2)],Alpha(ironBlack,a));
+   canvas.DrawColoredPolygon([p-V(2,6),p+V(3,1),p+V(-1,7),p+V(-5,2)],Alpha(trapGold,a));
   }
  }
  void TrapInk(int key,Vector2 aim,int lane,float age){
@@ -68,12 +82,9 @@ public sealed partial class Motion {
     break;
    case 66: // A compact pair of the flexible blades from MoonWire.
     for(int s=-1;s<=1;s+=2){
-     var center=p+V(s*(49+15*lift),0);
-     float start=(s==1?Mathf.Pi:0)-1.19f+.67f*lift;
-     float end=start+.22f+1.86f*snap;
-     canvas.DrawArc(center,47+39*lift,start,end,15,Alpha(trapNavy,a),6,true);
-     canvas.DrawArc(center,47+39*lift,start,end,15,Alpha(trapBlue,a),2,true);
-     canvas.DrawArc(center,54+39*lift,start+.14f,end,13,Alpha(trapPaper,.76f*a),1.2f,true);
+     float cut=(age-(s==1?.039f:0))/.37f;
+     var center=p+V(s*(15-25*snap),s*12);
+     SignatureArc(center,s<0?-1.12f:2.02f,79,6+(s==1?2:0),37,cut,trapBlue,a);
     }
     break;
    case 6: // The two halves of a cracked red shield split apart.
@@ -107,13 +118,22 @@ public sealed partial class Motion {
      canvas.DrawPolyline([corner-V(10,12),corner,corner+V(-10,12)],Alpha(trapPaper,a),3,true);
     }
     break;
-   case 46: // Called per enemy. One burst, five masonry fragments, no full-field overlay.
-    if(age<.18f)canvas.DrawCircle(p,6+24*snap,Alpha(trapGold,a*(1-age/.18f)));
+   case 46: // Fracture the front face of a single wall, then let its blocks fall.
+    var face=p+V(9*snap,-7*snap);
+    var split=face+V(7,-3);
+    float plaster=a*(1-Ease(age/.128f));
+    if(plaster>.004f){
+     canvas.DrawColoredPolygon([face+V(-27,-18),face+V(29,-22),face+V(19,21),face+V(-31,15)],Alpha(trapNavy,plaster));
+     canvas.DrawPolyline([face+V(-12,-21),split-V(12,6),split,face+V(-1,20)],Alpha(trapGold,plaster),3,true);
+    }
     for(int i=0;i<5;i++){
-     var axis=Vector2.Right.Rotated(i*Mathf.Tau/5+.4f);
-     var rock=p+axis*(11+51*snap+27*lift)+V(0,47*t*t);
-     var chip=axis.Rotated(t*5)*(6+i);
-     canvas.DrawColoredPolygon([rock-chip,rock+chip.Orthogonal(),rock+chip],Alpha(i%2==0?trapGold:trapRust,a));
+     float k=Ease(t*.97f+.23f*snap);
+     var axis=V(i==1?-43:28+i*12,-32-i*17%56);
+     var rock=split+V(0,(i-2)*7)+axis*k+V(0,(66+9*i)*t*t);
+     var chip=Vector2.Right.Rotated(.1f+(i%2==0?1:-1)*t*(2+i))*(5+i);
+     var n=chip.Orthogonal()*.66f;
+     canvas.DrawColoredPolygon([rock-chip+n,rock+chip+n*.43f,rock+chip-n,rock-chip*.72f-n],Alpha(trapNavy,a));
+     canvas.DrawColoredPolygon([rock-chip+n,rock+chip+n*.43f,rock-chip*.8f],Alpha(i%2==0?trapGold:trapRust,a));
     }
     break;
    case 71: // The ambush draws cards; only a manual play throws knives.
@@ -126,6 +146,7 @@ public sealed partial class Motion {
  void TrapGuard(int key,Vector2 p,float t,float snap,float a){
   var color=key==36?trapGold:trapBlue;
   float span=26+17*snap;
+  if(key==1){KitePlate(p,span/66f,color,a,0,true,Pulse(t/.41f));return;}
   var top=p-V(0,span);
   var left=p-V(span*.78f,span*.63f);
   var right=p+V(span*.78f,-span*.63f);
@@ -142,9 +163,6 @@ public sealed partial class Motion {
     canvas.DrawRect(new Rect2(block-V(6,6),V(12,12)),Alpha(color,a));
    }
    canvas.DrawArc(p+V(0,13),13,Mathf.Pi,Mathf.Tau,9,Alpha(color,a),4,true);
-  }else{
-   canvas.DrawLine(top+V(0,10),bottom-V(0,10),Alpha(color,a),3,true);
-   canvas.DrawLine(left+V(8,11),right+V(-8,11),Alpha(color,a),3,true);
   }
  }
 }

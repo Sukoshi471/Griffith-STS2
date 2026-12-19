@@ -7,9 +7,10 @@ public sealed partial class Motion {
  Creature scoutTarget;
  CrimsonEgg scoutEgg;
  Vector2 raidAim;
- bool raidLive;
+ bool raidLive,raidLoss;
  float raidSpeed=1;
  readonly double[] knifeHits=new double[3];
+ readonly bool[] bounced=new bool[3];
  readonly Vector2[] knifeMarks=new Vector2[3];
  bool ScoutVisible=>scoutKey!=0&&(scoutStage switch{0=>clock-scoutTime<.17,3=>clock-scoutTime<.6,_=>true});
  float RaidWind=>raidBeat>=0?1:Math.Clamp((float)(clock-raidStart)*raidSpeed*1000/SkirmishLeadMs(raidKey),0,1);
@@ -44,20 +45,17 @@ public sealed partial class Motion {
   if(fx==null){await cmd.Execute(ctx);return;}
   bool Valid()=>fx.tree!=null&&!fx.broken&&fx.dead<0&&fx.raidSerial==serial;
   try{
-   await cmd.BeforeDamage(async ()=>{
+   await fx.FieldOrder(ctx,actor,cmd,key,serial,Valid,async ()=>{
     if(!Valid())return;
     bool opening=fx.raidBeat<0;
     float left=(opening?SkirmishLeadMs(key)*.001f:.14f)/fx.raidSpeed-(float)(fx.clock-(opening?fx.raidStart:fx.raidHit));
     if(left>0&&actor.Player?.RunState?.Players.Count==1)await BeatWait(left);
-    if(!Valid())return;
-    fx.raidBeat++;fx.raidHit=fx.clock;fx.next=0;
-    try{
-     if(fx.Point(cmd.SingleTarget,out var live))fx.raidAim=live;
-     if(fx.raidBeat<3){fx.knifeMarks[fx.raidBeat]=fx.raidAim;fx.knifeHits[fx.raidBeat]=fx.clock;}
-     fx.SkirmishSound(key,fx.raidBeat,cmd.SingleTarget?.Block>0);
-     fx.canvas.QueueRedraw();
-    }catch(Exception ex){Warn(ex);}
-   }).Execute(ctx);
+   },(h,first)=>{
+     if(!first)return;
+     fx.raidLoss=h.loss>0;fx.raidBeat++;fx.raidHit=fx.clock;fx.raidAim=h.point;
+     if(fx.raidBeat<3){fx.bounced[fx.raidBeat]=!fx.raidLoss;fx.knifeMarks[fx.raidBeat]=fx.raidAim;fx.knifeHits[fx.raidBeat]=fx.clock;}
+     fx.SkirmishSound(key,fx.raidBeat,h.blocked>0);
+   });
   }finally{if(fx.raidSerial==serial)fx.raidLive=false;}
  }
  public static int RaidPose(int key,float wind,float age){

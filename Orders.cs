@@ -59,15 +59,18 @@ public partial class CrimsonEgg {
  public void Learn(int id,int n){active[id]+=n;Refresh();}
  async Task Armor(int n,CardPlay play=null,int crest=0){
   if(n<=0||!Owner.Creature.IsAlive)return;
+  using var brace=crest==54?new Motion.BlockReceipt(Owner.Creature):null;
   var gain=await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
-  if(crest>0&&gain>0)Motion.CrestProc(Owner.Creature,crest);
+  if(gain<=0)return;
+  if(brace!=null)brace.Confirm();
+  else if(crest>0)Motion.CrestProc(Owner.Creature,crest);
  }
  async Task Power(PlayerChoiceContext ctx,int n){
   if(n>0)await PowerCmd.Apply<StrengthPower>(ctx,Owner.Creature,n,Owner.Creature,null);
  }
  async Task OnOrders(PlayerChoiceContext ctx){
   await Power(ctx,Buff(81));
-  if(Buff(81)>0){await PowerCmd.Apply<DexterityPower>(ctx,Owner.Creature,Buff(81),Owner.Creature,null);Motion.CrestProc(Owner.Creature,81);}
+  if(Buff(81)>0){await PowerCmd.Apply<DexterityPower>(ctx,Owner.Creature,Buff(81),Owner.Creature,null);Motion.NewWatch(Owner.Creature);}
 
  }
  public override async Task AfterCardDiscarded(PlayerChoiceContext ctx,CardModel card){
@@ -113,6 +116,10 @@ public partial class CrimsonEgg {
   await Forge(card);
   if(gain&&Buff(78)>0){await PlayerCmd.GainEnergy(Buff(78),Owner);await Power(ctx,1);Motion.Offering(Owner.Creature,78);}
  }
+ public override void ModifyShuffleOrder(Player player,List<CardModel> cards,bool isInitialShuffle){
+  // This notification precedes the pile tweens. Leave the list and RNG untouched.
+  if(!isInitialShuffle&&player==Owner&&cards.Count>0&&Buff(54)>0)Motion.Regroup(Owner.Creature,false);
+ }
  public override async Task AfterShuffle(PlayerChoiceContext ctx,Player player){
   if(player!=Owner)return;
   bool gain=firstShuffle;firstShuffle=false;
@@ -138,7 +145,12 @@ public partial class CrimsonEgg {
  public Task All(PlayerChoiceContext ctx,CardPlay play)=>AllCore(ctx,play,false);
  async Task AllCore(PlayerChoiceContext ctx,CardPlay play,bool relay){
   for(int i=Dark?7:0;i<(Dark?12:7);i++)if(Has(i))await RallyCore(ctx,play,i,true,false,relay);
-  if(Live&&Defiant&&Buff(50)>0&&!chargeUsed){chargeUsed=true;await Power(ctx,2);Motion.CrestProc(Owner.Creature,50);}
+  if(Live&&Defiant&&Buff(50)>0&&!chargeUsed){
+   chargeUsed=true;
+   int before=Owner.Creature.GetPowerAmount<StrengthPower>();
+   await Power(ctx,2);
+   if(Owner.Creature.GetPowerAmount<StrengthPower>()>before)Motion.FirmLine(Owner.Creature);
+  }
  }
  public Task Rally(PlayerChoiceContext ctx,CardPlay play,int id,bool extra=true)=>RallyCore(ctx,play,id,extra,false);
  internal Task BannerRally(PlayerChoiceContext ctx,CardPlay play)=>RallyCore(ctx,play,0,true,true);
@@ -174,7 +186,7 @@ public partial class CrimsonEgg {
     int hits=ChaseHits(rank);
     int appearance=id==0&&Buff(76)>0?12:id;
     Motion.Ally(Owner.Creature,appearance,dest,hits,War.Changed(id),sworn:Sworn(id));
-    using var beats=Motion.VanguardBeats(Owner.Creature,appearance);
+    using var beats=Motion.VanguardBeats(Owner.Creature,appearance,dest);
     if(tomb){
      if(beats!=null)beats.tombStrike=true;
      else Motion.TombReceipt(Owner.Creature,Motion.TombBranch(true,false,true));
@@ -201,12 +213,15 @@ public partial class CrimsonEgg {
    }
    case 1:case 2:{
     int damage=SupportDamage(id,id==1?++Captain:++Scout);
+    using var captain=Motion.CaptainBeats(Owner.Creature,id,strike);
     var contact=Motion.SupportContact(Owner.Creature,id);
     if(id==1)await Armor(5+Flight.Rank(Captain),play);
     await contact;
     // A locked strike cannot jump to another enemy if a block trigger kills its target.
-    if(Live&&Owner.Creature.CombatState.HittableEnemies.Contains(strike))
+    if(Live&&Owner.Creature.CombatState.HittableEnemies.Contains(strike)){
+     captain?.Arm();
      await CreatureCmd.Damage(ctx,strike,damage,ValueProp.Move,Owner.Creature);
+    }
     break;
    }
    case 3: await Armor(4,play);break;
@@ -222,7 +237,7 @@ public partial class CrimsonEgg {
   if(id!=0&&ClaimVow(0))await Rally(ctx,play,0);
   if(!Live)return;
   if(id!=3)await TryAct(ctx,play,3);
-  if(fresh&&Buff(50)>0&&(await CardPileCmd.Draw(ctx,Buff(50),Owner,false))?.Any()==true)Motion.CrestProc(Owner.Creature,50);
+  if(fresh&&Buff(50)>0&&(await CardPileCmd.Draw(ctx,Buff(50),Owner,false))?.Any()==true)Motion.BackGlance(Owner.Creature,id);
   if(index<=2)await Armor(Buff(51),play,51);
   if(index==1){
    int energy=Buff(77)+(Owner.Relics.Any(x=>x is MoonSeal)?1:0);
@@ -282,5 +297,3 @@ public partial class CrimsonEgg {
   Refresh();
  }
 }
-
-

@@ -16,6 +16,16 @@
   $pcmSet[[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($pcm))]=1
  }
  Assert-HawkTest ($pcmSet.Count -eq 4) 'four supply sounds'
+ foreach($age in -0.01,0,.08,.17,.4,.41,.69){
+  Assert-HawkTest ([WhiteHawk.Motion]::SupplyKindle(40,$age) -gt 0 -eq ($age -gt 0 -and $age -lt .41)) 'near fire follows paid window'
+  Assert-HawkTest ([WhiteHawk.Motion]::SupplyKindle(70,$age) -eq 0) 'unrelated energy cannot light camp'
+ }
+ $last=-1000
+ foreach($frame in 0..50){
+  $p=[WhiteHawk.Motion]::SupplyCinder($frame/50)
+  Assert-HawkTest ($p.IsFinite() -and $p.Y -ge $last-.01 -and $p.Y -lt -180 -and $p.X -lt 150) 'valley to wrist, clear of toolbar'
+  $last=$p.Y
+ }
  $fire=[WhiteHawk.Motion]::SupplyPoint(0,.31)
  foreach($lane in 0..2){
   $origin=[WhiteHawk.Motion]::OfferingCenter($lane)

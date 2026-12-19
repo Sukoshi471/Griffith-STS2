@@ -83,6 +83,24 @@ public static class HillTitle {
    __result=ModelDb.Event<SwordHill>().Title;
  }
 }
+// LoadIntoLatestMapCoord is the resume path, not normal map travel. Keep
+// the marker on this one in-memory run. Never add a saved field or change
+// the original room creation, card deal, mark, or encounter.
+[HarmonyPatch(typeof(RunManager),"LoadIntoLatestMapCoord")]
+internal static class HillResume {
+ static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RunState,object> resuming=new();
+ static void Prefix(RunManager __instance){
+  var run=__instance.DebugOnlyGetState();
+  if(run?.Map is not HillMap map||run.VisitedMapCoords.Count==0||
+     !run.VisitedMapCoords[^1].Equals(map.BossMapPoint.coord)||
+     HillTransition.Solo(run)?.Defiant!=true)return;
+  resuming.GetValue(run,static _=>new object());
+ }
+ internal static bool Take(){
+  var run=RunManager.Instance?.DebugOnlyGetState();
+  return run!=null&&resuming.Remove(run);
+ }
+}
 public sealed class HillDawn:CustomEventModel {
  public override bool IsAllowed(IRunState run)=>false;
  public override string CustomInitialPortraitPath=>Art.Path("tomorrow");
