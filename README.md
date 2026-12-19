@@ -4,9 +4,9 @@
 
 《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
 
-**[下载 v0.10.1 正式版（完整安装包）](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.1/Griffith-v0.10.1.zip)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+**[订阅白鹰 · Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
 
-[Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+[v0.10.1 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.1)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
 
 ## v0.10.1 · 剑之丘
 
@@ -57,12 +57,6 @@
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。更新前请将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。解压 `Griffith-v0.10.1.zip`，将里面的 `Griffith` 文件夹放入游戏的 `mods` 目录。确认 `mods/Griffith` 下直接包含 `Griffith.dll`、`Griffith.json` 和 `Griffith.pck`。启用 BaseLib 和白鹰后新开单人局。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。GitHub 标签提供源代码，直接下载源码压缩包无法安装。
 
 本版通过离线规则检查。开发期间以隔离存档和预设战斗实测了第四幕与连续出牌，尚未从第一幕完整跑通。暂不支持联机和录像回放。
-
-<details><summary>安装包 SHA-256</summary>
-
-`cceb536a580fb674884fb499640e2aad4c9dc1a794e3d5849238fa5c16337a60`
-
-</details>
