@@ -19,3 +19,8 @@ https://opengameart.org/content/metal-interactions
 https://creativecommons.org/publicdomain/zero/1.0/
 https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds
 
+
+v0.10.2 内置战斗录音
+art/sound/CombatFoley.bin 收录 64 段单声道 PCM（32 kHz、16 位、小端）。每段前四字节为数据长度。包含上列录音及下列来源的剪辑和混音。
+Vehicle · Fantasy Sound Effects (Tinysized SFX) · CC0
+https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx

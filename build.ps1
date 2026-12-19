@@ -37,6 +37,15 @@ $resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'fem
  $provider=[Func[IO.Stream]]({[IO.File]::OpenRead($path)}.GetNewClosure())
  [Microsoft.CodeAnalysis.ResourceDescription]::new($file,$provider,$false)
 })
+$bankPath=Join-Path $PSScriptRoot 'art/sound/CombatFoley.bin'
+if(!(Test-Path -LiteralPath $bankPath)){throw "Missing battle recordings"}
+# Validate the exact bytes being embedded, including builds from a clean checkout.
+$bankBytes=[IO.File]::ReadAllBytes($bankPath)
+if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bankBytes)) -ne 'D41C51DA651D308B2955E2E4C5800E81772073C31CB3D0AE57C71F1AE6289609'){
+ throw 'CombatFoley.bin does not match the approved 64-cue bank'
+}
+$bankReader=[Func[IO.Stream]]({[IO.MemoryStream]::new($bankBytes,$false)}.GetNewClosure())
+$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]($resources+[Microsoft.CodeAnalysis.ResourceDescription]::new("CombatFoley.bin",$bankReader,$false))
 $r=$c.Emit($stream,$null,$null,$null,$resources)
 $r.Diagnostics|Where-Object Severity -ne Hidden|ForEach-Object ToString
 if(!$r.Success){throw "Compile failed"}

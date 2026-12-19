@@ -44,11 +44,11 @@ public sealed partial class Motion {
    }
    int sample=cue>=3&&talonMetal?cue+3:cue;
    var wave=talonWaves[sample]??=new AudioStreamWav{
-    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=TalonHz,Stereo=false,Data=FieldAudio.Get(sample switch{0=>21,1=>22,2=>3,3=>42,4=>43,5=>44,6=>25,7=>26,_=>29})??TalonPcm(cue)
+    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=TalonHz,Stereo=false,Data=FieldAudio.Get(sample switch{0=>21,1=>22,2=>3,3=>42,4=>43,5=>44,6=>25,7=>26,_=>29})
    };
    v.Stop();
    // The game's master and SFX controls can be on a separate mixer from Godot.
-   v.VolumeDb=(cue switch{0=>-16f,1=>-11f,2=>-14f,3=>-9f,4=>-8.5f,_=>-8f})+Mathf.LinearToDb(gain*gain);
+   v.VolumeDb=(cue switch{0=>-16f,1=>-11f,2=>-14f,3=>-9f,4=>-8.5f,_=>-8f})+CombatDb(gain);
    v.Stream=wave;
    v.Play();
   }catch(Exception e){
@@ -104,4 +104,3 @@ public sealed partial class Motion {
   return pcm;
  }
 }
-

@@ -22,7 +22,7 @@ public sealed partial class Motion {
    if(!(gain>0))return;
    if(!bandBank.TryGetValue((id,sworn),out var wave)){
     wave=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=BandRate,Stereo=false,Data=FieldAudio.Get(sworn?5:4)??BandPcm(id,sworn)};
+     MixRate=BandRate,Stereo=false,Data=FieldAudio.Get(id switch{1=>61,2=>41,3=>31,4=>62,5=>30,_=>sworn?63:32})};
     bandBank.Add((id,sworn),wave);
    }
    int slot=bandSlot;
@@ -37,7 +37,7 @@ public sealed partial class Motion {
    voice.Stop();
    voice.Stream=wave;
    voice.PitchScale=Rate/1.3f;
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+(id switch{3=>-12f,5=>-15f,_=>-13f});
+   voice.VolumeDb=CombatDb(gain)+(id switch{3=>-12f,5=>-15f,_=>-13f});
    voice.Play();
   }catch(Exception e){
    bandAudioFailed=true;
@@ -121,4 +121,3 @@ public sealed partial class Motion {
   return bytes;
  }
 }
-

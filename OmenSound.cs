@@ -31,7 +31,7 @@ public sealed partial class Motion {
    var tag=(-1,60+cue);
    if(!guardBank.TryGetValue(tag,out var wave)){
     wave=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?1:6)??OmenPcm(cue)};
+     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?1:6)};
     guardBank.Add(tag,wave);
    }
    var voice=opening?omenOpening:guardVoices[slot];
@@ -46,7 +46,7 @@ public sealed partial class Motion {
    voice.Stream=wave;
    voice.PitchScale=1; // The palm contact and all omen markers use real seconds.
    float db=cue switch{0 or 1 or 2=>-12,3=>-25,7 or 8=>-21,4=>-17,_=>-15};
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+db;
+   voice.VolumeDb=CombatDb(gain)+db;
    voice.Play();
   }catch(Exception ex){
    omenAudioFailed=true;

@@ -39,9 +39,9 @@ public sealed partial class Motion {
    }
    supplyToneVoice.Stream=supplyToneBank[kind]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,
-    Data=FieldAudio.Get(kind==0?32:36)??SupplyTonePcm(kind)
+    Data=FieldAudio.Get(kind==0?32:36)
    };
-   supplyToneVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(kind<2?-15:-20);
+   supplyToneVoice.VolumeDb=CombatDb(gain)+(kind<2?-15:-20);
    supplyToneVoice.Play();
   }catch(Exception ex){
    supplyToneFailed=true;

@@ -37,10 +37,10 @@ public sealed partial class Motion {
    }
    var wave=clawWaves[look,cue]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=ClawRate,
-    Stereo=false,Data=FieldAudio.Get(cue==0?(look==0?21:23):cue==1?(look==0?22:24):look==0?3:35)??ClawPcm(look,cue)
+    Stereo=false,Data=FieldAudio.Get(cue==0?(look==0?21:23):cue==1?(look==0?22:24):look==0?3:35)
    };
    clawUiVoice.Stream=wave;
-   clawUiVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(cue switch{0=>-17,1=>-13,_=>-15});
+   clawUiVoice.VolumeDb=CombatDb(gain)+(cue switch{0=>-17,1=>-13,_=>-15});
    clawUiVoice.Play();
   }catch(Exception ex){
    clawUiFailed=true;

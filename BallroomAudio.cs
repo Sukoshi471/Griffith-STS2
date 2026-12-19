@@ -35,9 +35,9 @@ public sealed partial class Motion {
    }
    voice.Stream=ballroomWaves[kind]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,
-    Data=FieldAudio.Get(kind==0?4:1)??BallroomPcm(kind)
+    Data=FieldAudio.Get(kind==0?4:1)
    };
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+(kind switch{2=>-16,3=>-19,_=>-17});
+   voice.VolumeDb=CombatDb(gain)+(kind switch{2=>-16,3=>-19,_=>-17});
    voice.Play();
   }catch(Exception ex){
    ballroomAudioFailed=true;

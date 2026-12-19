@@ -36,7 +36,7 @@ public sealed partial class Motion {
    var tag=(key,cue+50);
    if(!guardBank.TryGetValue(tag,out var wave)){
     wave=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?35:36)??CrestPcm(key,cue)};
+     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?35:36)};
     guardBank.Add(tag,wave);
    }
    var voice=guardVoices[slot];
@@ -49,7 +49,7 @@ public sealed partial class Motion {
    voice.Stop();
    voice.Stream=wave;
    voice.PitchScale=cue==-1?Rate:1;
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+(cue switch{-2=>-17,-1=>key==52?-13:-15,_=>-22});
+   voice.VolumeDb=CombatDb(gain)+(cue switch{-2=>-17,-1=>key==52?-13:-15,_=>-22});
    voice.Play();
    if(cue==0)crestQuietUntil=now+104;
   }catch(Exception ex){

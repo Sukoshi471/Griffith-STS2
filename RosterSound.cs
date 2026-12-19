@@ -21,7 +21,7 @@ public static partial class Camp {
    if(!(gain>0))return;
    var wave=rosterBank[id,cue]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=RosterRate,
-    Stereo=false,Data=FieldAudio.Get(cue==0?30:35)??RosterPcm(id,cue)
+    Stereo=false,Data=FieldAudio.Get(cue==0?30:35)
    };
    if(voice==null){
     voice=new AudioStreamPlayer{Name="HawkRosterVoice",MaxPolyphony=1};

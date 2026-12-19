@@ -32,9 +32,9 @@ public sealed partial class Motion {
     canvas.AddChild(tombVoice);
    }
    tombVoice.Stream=tombWaves[kind]??=new AudioStreamWav{
-    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,Data=FieldAudio.Get(kind==0?9:5)??TombPcm(kind)
+    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,Data=FieldAudio.Get(kind==0?9:5)
    };
-   tombVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(kind switch{0=>-18,1 or 2=>-17,_=>-15});
+   tombVoice.VolumeDb=CombatDb(gain)+(kind switch{0=>-18,1 or 2=>-17,_=>-15});
    tombVoice.Play();
   }catch(Exception ex){
    tombAudioFailed=true;

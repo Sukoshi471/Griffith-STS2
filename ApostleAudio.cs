@@ -22,7 +22,7 @@ public sealed partial class Motion {
    int slot=id-7;
    var sound=revealTones[slot]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=RevealRate,
-    Stereo=false,Data=FieldAudio.Get(9)??RevealPcm(id)
+    Stereo=false,Data=FieldAudio.Get(9)
    };
    var voice=revealPlayers[slot];
    if(!GodotObject.IsInstanceValid(voice)){
@@ -34,7 +34,7 @@ public sealed partial class Motion {
    int count=1;
    foreach(var v in revealPlayers)
     if(v!=voice&&GodotObject.IsInstanceValid(v)&&v.Playing)count++;
-   float db=Mathf.LinearToDb(gain*gain/MathF.Sqrt(count))-15;
+   float db=CombatDb(gain/MathF.Sqrt(count))-15;
    foreach(var v in revealPlayers)
     if(GodotObject.IsInstanceValid(v)&&v.Playing)v.VolumeDb=db;
    voice.VolumeDb=db;

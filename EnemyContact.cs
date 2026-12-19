@@ -72,8 +72,11 @@ public sealed partial class Motion {
   if(m.form==5)m.CourtReceipt(hit);
   m.enemyMarks.Add(hit);m.EnemyTrace(hit,"resolved");
   m.next=0;m.canvas.QueueRedraw();
-  // Keep the existing one impact cue per move. Do not play it six times.
-  if(hit.index==0){
+  // Slan and Conrad use short impacts, one per confirmed result.
+  if(m.form==5&&hit.move is 1 or 2){
+   m.main.Next=2;
+   m.SoundCourtHit(hit);
+  }else if(hit.index==0){
    m.main.Next=2;
    m.PlayWave(BossCue(m.form,hit.move,m.main.Metal?2:1),0,-9);
   }

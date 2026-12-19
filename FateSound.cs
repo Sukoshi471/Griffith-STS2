@@ -22,7 +22,7 @@ public static partial class FateInk {
    if(!(gain>0))return;
    var clip=pageWaves[page-1]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=FateRate,
-    Stereo=false,Data=FieldAudio.Get(page==1?2:5)??FatePcm(page)
+    Stereo=false,Data=FieldAudio.Get(page==1?2:5)
    };
    if(voice==null){
     voice=new AudioStreamPlayer{Name="HawkEclipseVoice",MaxPolyphony=1};

@@ -36,9 +36,9 @@ public sealed partial class Motion {
    }
    escapeVoice.Stream=escapeSounds[slot,variant]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,
-    Data=FieldAudio.Get(paid?4:0)??EscapePcm(key,paid)
+    Data=FieldAudio.Get(paid?4:0)
    };
-   escapeVoice.VolumeDb=Mathf.LinearToDb(gain*gain)-16;
+   escapeVoice.VolumeDb=CombatDb(gain)-16;
    escapeVoice.Play();
   }catch(Exception ex){
    escapeAudioFailed=true;

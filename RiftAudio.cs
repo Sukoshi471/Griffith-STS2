@@ -21,7 +21,7 @@ public sealed partial class Motion {
    float gain=Math.Clamp(settings.VolumeMaster,0f,1f)*Math.Clamp(settings.VolumeSfx,0f,1f);
    if(!(gain>0))return;
    var sound=riftBank[cue]??=new AudioStreamWav{
-    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=RiftHz,Stereo=true,Data=FieldAudio.Pair(cue)??RiftPcm(cue)
+    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=RiftHz,Stereo=true,Data=FieldAudio.Pair(cue)
    };
    bool sword=cue>=2;
    int slot=sword?2+riftSlot:cue;
@@ -38,7 +38,7 @@ public sealed partial class Motion {
    v.PitchScale=(cue,beat) switch{
     (2,1)=>.94387f,(2,>=2)=>.84090f,(3,1)=>1.12246f,(3,>=2)=>1.25992f,_=>1
    };
-   v.VolumeDb=Mathf.LinearToDb(gain*gain)+(sword?-19f:-15f);
+   v.VolumeDb=CombatDb(gain)+(sword?-19f:-15f);
    v.Play();
   }catch(Exception ex){
    riftAudioFailed=true;

@@ -40,9 +40,9 @@ public sealed partial class Motion {
    }
    forecastVoice.Stream=forecastWaves[slot,stage]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,
-    Data=FieldAudio.Get(stage==0?4:3)??ForecastPcm(key,stage,bonus)
+    Data=FieldAudio.Get(stage==0?4:3)
    };
-   forecastVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(stage switch{0=>-17,1=>-13,_=>-15});
+   forecastVoice.VolumeDb=CombatDb(gain)+(stage switch{0=>-17,1=>-13,_=>-15});
    forecastVoice.Play();
   }catch(Exception ex){
    forecastAudioFailed=true;

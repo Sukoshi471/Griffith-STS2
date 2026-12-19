@@ -30,7 +30,7 @@ public sealed partial class Motion {
    bool plate=!ready&&metal&&!(key==76&&beat==0);
    if(!heavyBank.TryGetValue((key,variation,plate),out var clip)){
     clip=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=HeavyHz,
-     Stereo=false,Data=FieldAudio.Get(variation<0?2:plate?(variation==1?15:14):variation==1?19:10)??HeavyPcm(key,variation,plate)};
+     Stereo=false,Data=FieldAudio.Get(variation<0?2:(plate?48:45)+variation%3)};
     heavyBank.Add((key,variation,plate),clip);
    }
    int slot=ready?0:1+heavySlot;
@@ -45,7 +45,7 @@ public sealed partial class Motion {
    player.Stop();
    player.Stream=clip;
    player.PitchScale=key==58&&beat>=0?((beat%4) switch{1=>1.063f,2=>.948f,3=>1.021f,_=>1f}):1f;
-   player.VolumeDb=Mathf.LinearToDb(gain*gain)+(ready?-12f:key==58?-11.5f:-9.5f)-(plate?.8f:0);
+   player.VolumeDb=CombatDb(gain)+(ready?-12f:key==58?-11.5f:-9.5f)-(plate?.8f:0);
    player.Play();
   }catch(Exception ex){
    heavyAudioFailed=true;

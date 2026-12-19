@@ -91,7 +91,7 @@ public sealed partial class Motion {
     next=0;canvas.QueueRedraw();
     if(first){
      if(key==32&&OwnGuts){
-      if(!CourtProof)PlayWave(s.Metal?"Greatsword_Plate_3":"Greatsword_Body_3",.119f,-9);
+      if(!CourtProof)Foley(s.Metal?52:51,-9);
      }else if(key!=32||!CourtProof)SteelHit(key,armed,s.Metal);
      if(form is 1 or 2)RiftAudio(form+1,armed);
     }

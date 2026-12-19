@@ -32,7 +32,7 @@ public sealed partial class Motion {
    var tag=(key,cue+20);
    if(!guardBank.TryGetValue(tag,out var wave)){
     wave=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?33:34)??ChoicePcm(key,cue)};
+     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?33:34)};
     guardBank.Add(tag,wave);
    }
    int slot=cue<0?0:2;
@@ -50,7 +50,7 @@ public sealed partial class Motion {
    voice.Stop();
    voice.Stream=wave;
    voice.PitchScale=cue==-1?Rate:1;
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+(cue switch{-2=>-17,-1=>-15,_=>-14});
+   voice.VolumeDb=CombatDb(gain)+(cue switch{-2=>-17,-1=>-15,_=>-14});
    voice.Play();
   }catch(Exception ex){
    choiceAudioFailed=true;

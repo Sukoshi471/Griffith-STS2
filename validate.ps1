@@ -235,6 +235,7 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./pippin-test.ps1
 . ./sonia-test.ps1
 . ./joint-motion-test.ps1
+& ./CheckSound.ps1 -Assembly ([WhiteHawk.Motion].Assembly)
 . ./jukebox-test.ps1
 foreach($look in 0..2){
  Assert-HawkTest ([WhiteHawk.Camp]::RestLook($false,$look) -eq (12,13,15)[$look]) 'camp leader route'

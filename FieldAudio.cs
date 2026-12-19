@@ -1,36 +1,41 @@
 using System.IO;
 namespace WhiteHawk;
 
-// Private, optional 32 kHz signed PCM bank next to the local mod.
+// The resource travels with the assembly, including Steam Workshop installations.
+// Mono, 16-bit little endian PCM at 32 kHz. IDs 0..44 retain their original roles.
 internal static class FieldAudio {
- internal static readonly string Root=Path.Combine(Path.GetDirectoryName(System.Environment.ProcessPath)??"","mods","Griffith");
- static readonly byte[][] clips=ReadBank(Path.Combine(Root,"FieldAudio.bin"));
- static byte[][] ReadBank(string file){
+ const int Count=64;
+ static readonly byte[][] clips=ReadBank();
+ // Keep a corrupt install from crashing gameplay or triggering the old synthesizers.
+ static readonly byte[] silent=new byte[7680];
+ static FieldAudio(){
+  if(clips==null)Console.Error.WriteLine("[Griffith] CombatFoley.bin missing or damaged. Please reinstall the mod.");
+ }
+ static byte[][] ReadBank(){
   try{
-
-   if(!File.Exists(file))return null;
-   using var reader=new BinaryReader(File.OpenRead(file));
-   var bank=new byte[45][];
+   using var data=typeof(FieldAudio).Assembly.GetManifestResourceStream("CombatFoley.bin");
+   if(data==null)return null;
+   using var reader=new BinaryReader(data);
+   var bank=new byte[Count][];
    for(int i=0;i<bank.Length;i++){
     int n=reader.ReadInt32();
-    if(n is <3000 or >48000 || n%2!=0)return null;
+    if(n is <3000 or >48000 || n%2!=0 || (i<=2&&n<7680))return null;
     bank[i]=reader.ReadBytes(n);
     if(bank[i].Length!=n)return null;
    }
-   return reader.BaseStream.Position==reader.BaseStream.Length?bank:null;
-  }catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}
+   return data.Position==data.Length?bank:null;
+  }catch(IOException){return null;}
  }
- internal static byte[] Get(int id)=>clips?[id];
+ internal static byte[] Get(int id)=>clips?[id]??silent;
  internal static byte[] Steel(int key,bool plate){
-  if(clips==null)return null;
-  return Timed(0,plate?12:key%3==0?25:key%3==1?26:29);
+  int n=key%3;
+  return Timed(0,plate?(n==2?29:25+n):42+n);
  }
  internal static byte[] Timed(int wind,int strike){
-  if(clips==null)return null;
-  var hit=clips[strike];
+  var hit=Get(strike);
   // The steel scheduler seeks to 120 ms for immediate combat callbacks.
   var result=new byte[7680+hit.Length];
-  System.Buffer.BlockCopy(clips[wind],0,result,0,7680);
+  System.Buffer.BlockCopy(Get(wind),0,result,0,7680);
   for(int i=0;i<160;i++){
    int pos=7678-2*i;
    var sample=(short)(System.BitConverter.ToInt16(result,pos)*i/160);
@@ -41,7 +46,6 @@ internal static class FieldAudio {
  }
  internal static byte[] Pair(int cue){
   var mono=Get(cue switch{0=>2,1=>6,2=>1,_=>16});
-  if(mono==null)return null;
   var stereo=new byte[mono.Length*2];
   for(int i=0;i<mono.Length;i+=2){
    stereo[2*i]=stereo[2*i+2]=mono[i];
@@ -50,4 +54,3 @@ internal static class FieldAudio {
   return stereo;
  }
 }
-

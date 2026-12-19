@@ -37,7 +37,7 @@ public sealed partial class Motion {
    var tag=(key,cue+10);
    if(!guardBank.TryGetValue(tag,out var clip)){
     clip=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?3:7)??EmberPcm(key,cue)};
+     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?3:7)};
     guardBank.Add(tag,clip);
    }
    int slot=cue switch{<0=>0,0=>1,_=>key switch{-1 or -2=>2,78=>1,_=>3}};
@@ -57,7 +57,7 @@ public sealed partial class Motion {
    voice.Stream=clip;
    voice.PitchScale=cue==-1?Rate:1;
    float db=cue switch{-2=>-17,-1=>-15,0=>-14,_=>key is -1 or -2?-17:-15};
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+db;
+   voice.VolumeDb=CombatDb(gain)+db;
    voice.Play();
   }catch(Exception ex){
    emberAudioFailed=true;

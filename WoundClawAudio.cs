@@ -27,9 +27,9 @@ public sealed partial class Motion {
    }
    woundClawVoice.Stream=woundClawWaves[mounted?1:0,index]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,
-    Data=FieldAudio.Get(index==0?8:mounted?18:20)??WoundClawPcm(index,mounted)
+    Data=FieldAudio.Get(index==0?8:mounted?18:20)
    };
-   woundClawVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(index==2?-14:-15);
+   woundClawVoice.VolumeDb=CombatDb(gain)+(index==2?-14:-15);
    woundClawVoice.Play();
   }catch(Exception ex){
    woundClawAudioFailed=true;

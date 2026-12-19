@@ -42,9 +42,9 @@ public sealed partial class Motion {
    }
    gripVoice.Stream=gripBank[slot,stage]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,
-    Stereo=false,Data=FieldAudio.Get(stage==0?39:41)??GripPcm(key,stage)
+    Stereo=false,Data=FieldAudio.Get(stage==0?39:41)
    };
-   gripVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(stage switch{0=>-17,1=>-13,_=>-15});
+   gripVoice.VolumeDb=CombatDb(gain)+(stage switch{0=>-17,1=>-13,_=>-15});
    gripVoice.Play();
   }catch(Exception ex){
    gripAudioFailed=true;

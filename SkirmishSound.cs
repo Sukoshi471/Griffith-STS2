@@ -24,7 +24,7 @@ public sealed partial class Motion {
    bool plate=beat>=0&&metal;
    if(!cavalryBank.TryGetValue((key,beat,plate),out var clip)){
     clip=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=ChargeHz,Stereo=false,Data=FieldAudio.Get(beat<0?0:plate?28:20)??SkirmishPcm(key,beat,plate)};
+     MixRate=ChargeHz,Stereo=false,Data=FieldAudio.Get(beat<0?0:plate?28:20)};
     cavalryBank.Add((key,beat,plate),clip);
    }
    int slot=beat+2;
@@ -39,7 +39,7 @@ public sealed partial class Motion {
    voice.Stream=clip;
    voice.PitchScale=beat==-1?Rate:1;
    float db=beat switch{-2=>-16,-1=>-13,_=>key==71?-13:-11};
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+db-(plate?.9f:0);
+   voice.VolumeDb=CombatDb(gain)+db-(plate?.9f:0);
    voice.Play();
   }catch(Exception ex){
    skirmishAudioFailed=true;

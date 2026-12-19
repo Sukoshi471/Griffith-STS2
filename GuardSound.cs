@@ -39,7 +39,7 @@ public sealed partial class Motion {
    }
    if(!guardBank.TryGetValue((key,cue),out var clip)){
     clip=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?5:38)??GuardPcm(key,cue)};
+     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(cue==0?5:38)};
     guardBank.Add((key,cue),clip);
    }
    // A trap may trigger while the troop signal and a block still ring.
@@ -55,7 +55,7 @@ public sealed partial class Motion {
    voice.Stream=clip;
    voice.PitchScale=cue==-1?Rate:1;
    float db=cue switch{-2=>-17,-1=>-15,0=>-13,1=>-15,4=>-14,_=>-16};
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+db;
+   voice.VolumeDb=CombatDb(gain)+db;
    voice.Play();
   }catch(Exception ex){
    guardAudioFailed=true;

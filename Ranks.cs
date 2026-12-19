@@ -162,8 +162,8 @@ public sealed partial class Motion {
     if(elapsed>=strike){
      playing.Heard=true;
      if(elapsed<strike+.09){
-      bool weight=playing.Beat is OrderBeat.Set or OrderBeat.Plant;
-      PlayWave(weight&&(fieldMask&1)!=0?"Greatsword_Plate_3":"Rapier_Plate_3",.118f,playing.Beat==OrderBeat.Block?-23:-19);
+      int gear=playing.Beat switch{OrderBeat.Call=>61,OrderBeat.Plant=>31,OrderBeat.Set=>62,_=>63};
+      Foley(gear,playing.Beat==OrderBeat.Block?-17:-15);
      }
     }
    }

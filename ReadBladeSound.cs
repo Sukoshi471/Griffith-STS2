@@ -38,9 +38,9 @@ public sealed partial class Motion {
    }
    readBladeVoice.Stream=readBladeWaves[slot,look]??=new AudioStreamWav{
     Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,
-    Stereo=false,Data=FieldAudio.Get(6)??ReadBladePcm(key,look)
+    Stereo=false,Data=FieldAudio.Get(6)
    };
-   readBladeVoice.VolumeDb=Mathf.LinearToDb(gain*gain)+(key==37?-18:-12);
+   readBladeVoice.VolumeDb=CombatDb(gain)+(key==37?-18:-12);
    readBladeVoice.Play();
   }catch(Exception ex){
    readBladeSilent=true;

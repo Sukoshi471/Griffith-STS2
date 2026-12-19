@@ -28,10 +28,10 @@ public sealed partial class Motion {
     canvas.AddChild(heelVoice);
    }
    heelVoice.Stream=heelWaves[slot]??=new AudioStreamWav{
-    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,Data=FieldAudio.Get(beast?31:30)??HeelPcm(id,beast)
+    Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=32000,Stereo=false,Data=FieldAudio.Get(beast?31:30)
    };
    heelVoice.PitchScale=Rate;
-   heelVoice.VolumeDb=Mathf.LinearToDb(gain*gain)-14;
+   heelVoice.VolumeDb=CombatDb(gain)-14;
    heelVoice.Play();
   }catch(Exception ex){
    heelAudioFailed=true;

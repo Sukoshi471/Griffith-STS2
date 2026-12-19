@@ -26,10 +26,10 @@ public sealed partial class Motion {
    if(settings==null)return;
    float gain=Math.Clamp(settings.VolumeMaster,0f,1f)*Math.Clamp(settings.VolumeSfx,0f,1f);
    if(!(gain>0))return;
-   bool plate=metal||key is 29 or 37;
+   bool plate=metal;
    if(!steelBank.TryGetValue((key,plate),out var wave)){
     wave=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=SteelRate,Stereo=false,Data=FieldAudio.Steel(key,plate)??SteelPcm(key,plate)};
+     MixRate=SteelRate,Stereo=false,Data=FieldAudio.Steel(key,plate)};
     steelBank.Add((key,plate),wave);
    }
    var slot=steelSlot;
@@ -47,7 +47,7 @@ public sealed partial class Motion {
    float pitch=beat switch{0=>1,1=>1.109f,_=>.833f};
    voice.PitchScale=pitch;
    voice.VolumeDb=(key switch{37=>-13f,28 or 32 or 89=>-9.5f,_=>-10f})
-    +Mathf.LinearToDb(gain*gain)-(plate?.9f:0)-(beat==1?1.3f:0);
+    +CombatDb(gain)-(plate?.9f:0)-(beat==1?1.3f:0);
    voice.Play(Math.Max(0,(float)SteelLeadSamples/SteelRate+age*pitch));
   }catch(Exception e){
    steelFailed=true;

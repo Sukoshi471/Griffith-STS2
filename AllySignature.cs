@@ -50,6 +50,8 @@ public sealed partial class Motion {
     lane.Metal=surface is ClawSurface.Guard or ClawSurface.Break;
     Trace("resolved");
     if(id==0&&surface!=ClawSurface.Miss&&m.vanguardCue?.receipt==this)m.vanguardCue.BladeTone();
+    if(id==1&&m.captainBeat==this&&surface!=ClawSurface.Miss)
+     m.PlayWave(lane.Metal?"Rapier_Plate_1":"Rapier_Body_1",.12f,-12);
     m.next=0;m.canvas.QueueRedraw();
    }catch(Exception ex){Warn(ex);}
   }
@@ -90,11 +92,22 @@ public sealed partial class Motion {
    m.HeelTone(t.Id,t.Clip==Clips.Ascended[0]);
   }
   internal bool Valid=>m.vanguardCue==this&&m.chase.Tag==null&&m.chase.Start==launch&&m.chase.Clip!=null&&m.tree!=null&&!m.broken;
+  double airAt=-1;
+  internal void Air(){
+   if(airAt<0||complete||!Valid||m.dead>=0||m.ending)return;
+   double left=airAt-m.clock;
+   if(left>.125)return;
+   airAt=-1;
+   if(left>.015)m.Foley(count%2==0?2:0,count==0?-16:-19);
+  }
   internal async Task Hit(){
    if(!Valid)return;
    float interval=count==0?BandWindup(m.chase.Id):BandBeatGap(m.chase.Id,count);
    float rest=interval/speed-(float)(m.clock-(count==0?launch:last));
-   if(rest>0)await BeatWait(rest);
+   if(rest>0){
+    if(m.chase.Id is 0 or 12)airAt=m.clock+rest;
+    try{await BeatWait(rest);}finally{airAt=-1;}
+   }
    if(!Valid)return;
    last=m.clock;
    if(count==0)firstHit=last;
@@ -108,7 +121,8 @@ public sealed partial class Motion {
   }
   internal void BladeTone(){
    int variant=count>=m.chase.Hits?3:(count-1)%2+1;
-   if(m.chase.Id==12)m.ArmorHitSound(count-1,m.chase.Metal);
+   if(m.chase.Id==0&&sound=="Greatsword")m.GutsContact(count-1,m.chase.Metal,count>=m.chase.Hits);
+   else if(m.chase.Id==12)m.ArmorHitSound(count-1,m.chase.Metal);
    else if(sound!=null&&!muted)m.PlayWave(sound.StartsWith("Apostle")?sound:sound+(m.chase.Metal?"_Plate_":"_Body_")+variant,.12f,sound.StartsWith("Apostle")?-13:-10);
    m.next=0;
   }

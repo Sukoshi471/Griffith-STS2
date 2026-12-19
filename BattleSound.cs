@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Saves;
 namespace WhiteHawk;
 public sealed partial class Motion {
  static readonly Dictionary<string,AudioStreamWav> audio=new();
@@ -9,6 +10,7 @@ public sealed partial class Motion {
   (5,0)=>.43f,(5,1)=>.51f,(5,2)=>.49f,(5,3)=>.59f,_=>.5f
  };
  static void PrepareBoss(int form){
+  PrepareFoley();
   for(int i=0;i<Clips.Bosses[form-3].Length;i++)for(int k=0;k<3;k++){
    string name=BossCue(form,i,k);
    if(audio.ContainsKey(name))continue;
@@ -39,13 +41,14 @@ public sealed partial class Motion {
   catch(Exception ex){GD.PushWarning(ex.Message);}
  }
  static void Prepare(string tag){
+  PrepareFoley();
   if(muted)return;
   try{
    for(int i=1;i<=3;i++)foreach(string mat in new[]{"Body","Plate"}){
     var key=$"{tag}_{mat}_{i}";
     if(audio.ContainsKey(key))continue;
     var raw=tag switch{
-     "Greatsword" or "Berserker"=>FieldAudio.Timed(2,mat=="Plate"?(i==3?14:15):(i==3?10:i==2?19:8)),
+     "Greatsword" or "Berserker"=>FieldAudio.Timed(2,(mat=="Plate"?48:45)+i-1),
      "Rapier"=>FieldAudio.Timed(0,mat=="Plate"?(i==3?29:25):41+i),
      _=>null
     };
@@ -68,8 +71,10 @@ public sealed partial class Motion {
  void Sound(Track track){
   if(muted||track.Clip==null||clock<track.Start)return;
   if(track==main&&form>=3){BossSound(track);return;}
+  if(track==chase&&track.Tag==null)vanguardCue?.Air();
   bool steel=track==main&&track.Style!=null&&track.Style.Key!=31;
-  if(steel&&steelSync||!steel&&track.Tag==null)return;
+  if(steel&&steelSync){SteelAir(track);return;}
+  if(!steel&&track.Tag==null)return;
   var u=U(track);
   while(track.Next<track.Hits){
    float contact=Contact(track,track.Next,track==chase);
@@ -84,13 +89,17 @@ public sealed partial class Motion {
  void PlayWave(string name,float offset,float volume){
    if(!audio.TryGetValue(name,out var wave)||wave==null)return;
    try{
+    var settings=SaveManager.Instance?.SettingsSave;
+    if(settings==null||muted)return;
+    float gain=Math.Clamp(settings.VolumeMaster,0f,1f)*Math.Clamp(settings.VolumeSfx,0f,1f);
+    if(!(gain>0))return;
     int i=currentVoice++%voices.Length;
     if(voices[i]==null){
      var voice=new AudioStreamPlayer{VolumeDb=-10};
      foreach(var bus in new[]{"SFX","Sfx","Effects"})if(AudioServer.GetBusIndex(bus)>=0){voice.Bus=bus;break;}
      canvas.AddChild(voice);voices[i]=voice;
     }
-    voices[i].VolumeDb=volume;voices[i].Stream=wave;voices[i].Play(offset);
+    voices[i].VolumeDb=volume+CombatDb(gain);voices[i].Stream=wave;voices[i].Play(offset);
    }catch(Exception ex){muted=true;GD.PushWarning(ex.Message);}
  }
 }

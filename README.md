@@ -4,9 +4,15 @@
 
 《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
 
-**[订阅白鹰 · Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+**[下载 v0.10.2 完整安装包](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.2/Griffith-v0.10.2.zip)**　·　**[订阅白鹰 · Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
 
-[v0.10.1 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.1)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+[v0.10.2 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.2)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+
+## v0.10.2 · 战斗音效修正
+
+- 模组自带 64 段战斗与动作音效。手动安装和工坊订阅使用同一份录音，旧的 `FieldAudio.bin` 不再影响播放。
+- 格斯的追击和「剑风」横扫分别使用独立录音。细剑切入、重剑命中和碰甲会发出不同的声音。
+- 康拉德和斯兰的连续攻击跟随实际命中发声，破盾、格挡和受伤有不同反馈。修正战斗中部分声音音量不一致的问题。
 
 ## v0.10.1 · 剑之丘
 
@@ -57,6 +63,6 @@
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。GitHub 标签提供源代码，直接下载源码压缩包无法安装。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.2.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
 
-本版通过离线规则检查。开发期间以隔离存档和预设战斗实测了第四幕与连续出牌，尚未从第一幕完整跑通。暂不支持联机和录像回放。
+本版已通过离线规则和音效资源检查。第四幕与连续出牌曾在隔离环境实测，0.10.2 的实机混音尚未复核。暂不支持联机和录像回放。

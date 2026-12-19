@@ -45,12 +45,12 @@ public sealed partial class Motion {
    }
    if(!trapVoiceBank.TryGetValue((key,stage),out var clip)){
     clip=new AudioStreamWav{Format=AudioStreamWav.FormatEnum.Format16Bits,
-     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(stage==0?4:1)??TrapVoicePcm(key,stage)};
+     MixRate=GuardRate,Stereo=false,Data=FieldAudio.Get(stage==0?4:1)};
     trapVoiceBank.Add((key,stage),clip);
    }
    voice.Stop();
    voice.Stream=clip;
-   voice.VolumeDb=Mathf.LinearToDb(gain*gain)+(stage switch{0=>-20,1=>-17,_=>-15});
+   voice.VolumeDb=CombatDb(gain)+(stage switch{0=>-20,1=>-17,_=>-15});
    voice.Play();
   }catch(Exception ex){
    trapVoiceFailed=true;

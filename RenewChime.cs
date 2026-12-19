@@ -44,11 +44,11 @@ public sealed partial class Motion {
     renewSignature=-1;
    }
    if(signature!=renewSignature){
-    renewWave.Data=FieldAudio.Get(4)??RenewPcm(key,mask,fast);
+    renewWave.Data=FieldAudio.Get(4);
     renewSignature=signature;
    }
    renewVoice.Stream=renewWave;
-   renewVoice.VolumeDb=Mathf.LinearToDb(gain*gain)-16;
+   renewVoice.VolumeDb=CombatDb(gain)-16;
    renewVoice.Play();
   }catch(Exception ex){
    renewAudioFailed=true;
