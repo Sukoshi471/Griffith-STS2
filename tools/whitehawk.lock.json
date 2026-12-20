@@ -29,6 +29,16 @@
       "sourceCommit": null,
       "recoveredCommit": "d358cdfc4aac8d0e6a382a04dc414033163ba95d",
       "baseCommit": "7cbe9755b3d8790e275c359aa58e3e612d6d7c89"
+    },
+    "0.10.3": {
+      "channel": "release",
+      "files": {
+        "Griffith.json": "A5363F6643955EE30638F2C5CC66569223837215B328F4A12D39269251FF4748",
+        "Griffith.dll": "ACD58D85A985E4A517498898F2C6F7F490F20930F3638E960E3D5B4B9F5FEB02",
+        "Griffith.pck": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
+      },
+      "sha256": "86843A675A58BDE7EC01AA5E6894AA728A3CC3C07163F8F7EEC4874DF740241D",
+      "sourceCommit": "a2f28d865a0aa314a457cd011d239d2cff380c2a"
     }
   }
 }
