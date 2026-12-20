@@ -2,6 +2,8 @@
 
 **[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.3 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/Griffith-v0.10.3.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
 
+[▶ 26 秒开发实录 · Gameplay preview (MP4)](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/WhiteHawk-Gameplay-Preview-26s.mp4)　·　[首战指南 · First fight · 17 locales](.github/PLAYTEST.md)　·　[日本語](.github/PLAYTEST.md#jpn)　·　[한국어](.github/PLAYTEST.md#kor)　·　[繁體中文](.github/PLAYTEST.md#zht)
+
 在《杀戮尖塔 2》里扮演格里菲斯。你连打两张攻击牌，格斯替你追击。下一家商店，你会拿金币买一张好牌，还是招一位同伴？最多三人与你并肩作战。等到蚀来临，决定他们命运的也是你。
 
 *Lead the Band of the Hawk in Slay the Spire 2. Chain attacks with Guts, spend your gold on recruits and decide the fate of your companions when the Eclipse comes.*
