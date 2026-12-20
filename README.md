@@ -1,12 +1,33 @@
-# 白鹰 · 格里菲斯
+# 白鹰 · 格里菲斯 | Griffith — BERSERK
 
-> 「唯有你一人，令我忘记了梦想。」
+**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.3 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/Griffith-v0.10.3.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
 
-《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
+在《杀戮尖塔 2》里扮演格里菲斯。你连打两张攻击牌，格斯替你追击。下一家商店，你会拿金币买一张好牌，还是招一位同伴？最多三人与你并肩作战。等到蚀来临，决定他们命运的也是你。
 
-**[下载 v0.10.3 完整安装包](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/Griffith-v0.10.3.zip)**　·　**[订阅白鹰 · Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+*Lead the Band of the Hawk in Slay the Spire 2. Chain attacks with Guts, spend your gold on recruits and decide the fate of your companions when the Eclipse comes.*
 
-[v0.10.3 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.3)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+![鹰之团围坐在篝火旁 · The Band of the Hawk at a rest site](.github/showcase/campfire.jpg)
+
+*篝火旁坐着这一局上阵的同伴。图为 v0.10.0 工坊实机截图。 / The party you field joins you by the fire. Workshop screenshot from v0.10.0.*
+
+### 只打一场也能帮忙 · One fight is enough
+
+**中文**　订阅白鹰和 BaseLib，启用两者，新开格里菲斯单人局。等格斯就绪（◆），同一回合朝能扛住两击的敌人连打两张「鹰击」。**你看清格斯出手了，还是只看到了数字？** 想放慢动作，可在模组设置里选「动画速度 → 演出」。[在工坊留言](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)或[在这里回一句](https://github.com/Sukoshi471/Griffith-STS2/issues/1)就好。进入商店后，左上角的「招募 · 编队」可以调整队伍。
+
+**English**　Enable BaseLib and Griffith, then start a solo run. With Guts ready (◆), play two Hawk Strikes in a row in one turn against a sturdy enemy. **Did you catch his follow-up, or just see the damage numbers?** [Tell us what you saw](https://github.com/Sukoshi471/Griffith-STS2/issues/1). For slower animations, try 动画速度 → 演出 in Griffith’s mod settings. Look for Recruit · Squad in the top left of the shop.
+
+Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player · 90 张可构筑卡牌 / 90 buildable cards
+
+手动安装和订阅二选一。For a manual install, extract the release ZIP into `mods` so the three files sit directly under `mods/Griffith/`. Keep your music and saves backed up. Enable only one copy. The GitHub source archive does not include the compiled mod.
+
+非官方《剑风传奇》同人模组，含原作剧透与暴力内容。美术及开发使用 AI 辅助。
+
+Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
+
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.3 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.3)
+
+<details>
+<summary>历次更新 · 含路线剧透 / Changelog with story spoilers</summary>
 
 ## v0.10.3 · 伏击、先锋与日蚀
 
@@ -65,6 +86,8 @@
 - 剑风传奇首领仅在格里菲斯单人局参与地图生成。可以在 BaseLib 设置里分别关闭模组首领和神之手降临特写。想体验第四幕请保持首领开关开启。
 
 支持 17 种游戏语言，部分译文仍需实机校对。遇到问题请在 [Issues](https://github.com/Sukoshi471/Griffith-STS2/issues) 附上游戏版本、模组列表、种子和复现步骤。
+
+</details>
 
 ## 安装
 
