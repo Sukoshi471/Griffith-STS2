@@ -1,0 +1,320 @@
+{
+  "images": [
+    {
+      "name": "air.png",
+      "source": "art/oath/air.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "D933B31D05A3DABF78A3F89979878E6E20BAF21B643B4DFBEB61C1BC8F20F05C"
+    },
+    {
+      "name": "banner-grip.png",
+      "source": "art/oath/banner-grip.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "598DB7A8591E6B02C01DF63860FA9425A7EC856B36338DB779213A61B37B38EC"
+    },
+    {
+      "name": "burrow.png",
+      "source": "art/oath/burrow.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "ECFE7E0F76EC750406921D5477EEE246A8CEE4285D3CEBCB657B7F7347D6AC49"
+    },
+    {
+      "name": "captain.png",
+      "source": "art/oath/captain.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "8E749E260B42FF311891F24763B0946BC91E7E828BAA39EEF447F1C947DFC6A6"
+    },
+    {
+      "name": "decree.png",
+      "source": "art/oath/decree.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "DB1A572C50D66BF070819DC31396C601544BE44DDF3362C199E590237B118CE0"
+    },
+    {
+      "name": "eclipse-choice.png",
+      "source": "art/story/eclipse-choice.png",
+      "usage": "日蚀抉择，沿用本机版本，待美术验收",
+      "baseline": "0.10.3-local.1",
+      "sha256": "25C7175BC819ACF5FFDC9DAE0D96247BCF7500C20FED51A0505089F081F1885E"
+    },
+    {
+      "name": "femto.png",
+      "source": "art/rebirth/femto.png",
+      "usage": "格里菲斯路线形态",
+      "baseline": "0.10.2",
+      "sha256": "586182CAD91B6DCB6B44B581D3E6B42D500879D8B83BA67B9FC09DB88556D58C"
+    },
+    {
+      "name": "fifth-stone.png",
+      "source": "art/oath/fifth-stone.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "A6FB351BA623B07033FB82FAB7E45CE634CE90A1DA72C9589E35E70777B28562"
+    },
+    {
+      "name": "give-way-rear.png",
+      "source": "art/oath/give-way-rear.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "777BD6906124AE288BCE2F30DF68E597900798DE4499BDD979577698880013DC"
+    },
+    {
+      "name": "give-way.png",
+      "source": "art/oath/give-way.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "0D335C49DDF8E18438C4D3FFE1FE9482F1F74818B820B5237123FA83448BDAF2"
+    },
+    {
+      "name": "grips.png",
+      "source": "art/oath/grips.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "38912AAE2FBFACBD5F89EBB86948E02EBDBAE6E83029D3A2D9802C231C504E46"
+    },
+    {
+      "name": "hearth0.png",
+      "source": "art/hearth/hearth0.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "B0EBA6B2742BF8194F27C1A80CF154D58BB613FBBC9A463D8F4C3E702D045C56"
+    },
+    {
+      "name": "hearth1.png",
+      "source": "art/hearth/hearth1.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "564EBAEC011F8E8FFFA2CB64BB2370477CA8191B24BD3653230D06E2651C0938"
+    },
+    {
+      "name": "hearth2.png",
+      "source": "art/hearth/hearth2.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "A77F3A062CC430764B201B0777342510786F70BE07D160B4688F8B988A59BAFA"
+    },
+    {
+      "name": "hearth3.png",
+      "source": "art/hearth/hearth3.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "EEBA7FAFB29DBDFF0D59E312E3D28F9AC04723F5E5E2A9CA6A8949D7F1866838"
+    },
+    {
+      "name": "hearth4.png",
+      "source": "art/hearth/hearth4.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "FC98A4F90158698547E89697781EA5D49DAEC423DCF450F8281EF3355A1E4E56"
+    },
+    {
+      "name": "hearth5.png",
+      "source": "art/hearth/hearth5.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "409F6D9219D5CC0BBC6B2DFA8FDC3B11FD06D4B81B3B03DF3F9D86D8D2CA5576"
+    },
+    {
+      "name": "hearth6.png",
+      "source": "art/hearth/hearth6.png",
+      "usage": "篝火休息",
+      "baseline": "0.10.2",
+      "sha256": "8F03D7224ABCEBC67769147B32690611024DD7A0A017A19F52796E1AAA88BC96"
+    },
+    {
+      "name": "iron-call.png",
+      "source": "art/oath/iron-call.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "E5B0CA03F1A5A7696CF965E9A0AAD882164860D1C2E836F0F922D088BDA60A03"
+    },
+    {
+      "name": "iron-sweep.png",
+      "source": "art/oath/iron-sweep.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "7DB2C1AC204594F5DEFE8C337FE13566A3CA7609342004D37B89DF869FE64A64"
+    },
+    {
+      "name": "light.png",
+      "source": "art/rebirth/light.png",
+      "usage": "格里菲斯路线形态",
+      "baseline": "0.10.2",
+      "sha256": "0D1D1E79E562599ECEE0C27BE485B60B9821FF8AB97543CD02C01A5F12EAE732"
+    },
+    {
+      "name": "low-sweep.png",
+      "source": "art/oath/low-sweep.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "93B20BF87241CCCA032C147F406921CA3B8ABBAA29C8A6A38DEF2478477D0E85"
+    },
+    {
+      "name": "mounted.png",
+      "source": "art/rebirth/mounted.png",
+      "usage": "格里菲斯路线形态",
+      "baseline": "0.10.2",
+      "sha256": "009A009B495ED34F3DCC7C55BAB44CAA70787407228691A77D385D9D6A9E5F3B"
+    },
+    {
+      "name": "pas.png",
+      "source": "art/oath/pas.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "6D4DCB13032BC6D1912657CD001CFD6A336B89FECF797D5F898389C870E87F69"
+    },
+    {
+      "name": "portcullis.png",
+      "source": "art/oath/portcullis.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "2FFF4EB35DF39F5275F593BE85188FFA91B7DC89A76A4E7BC6BA9751639D0B11"
+    },
+    {
+      "name": "reply-a.png",
+      "source": "art/oath/reply-a.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "2A70E7D16838BEA654881F9FFAEFC11CBCEB96091F1B5AEE0D1E1D5326A7EDA5"
+    },
+    {
+      "name": "reply-b.png",
+      "source": "art/oath/reply-b.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "24A8D94CE1CFBBFB57585D29662B00FAE088B806727888F4740DC9E26F584C9A"
+    },
+    {
+      "name": "reply-c.png",
+      "source": "art/oath/reply-c.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "51E60E201EAE0D690E9BD791BC46B00C51962732E95E6EEEAB55DAE3F54123EA"
+    },
+    {
+      "name": "reply-d.png",
+      "source": "art/oath/reply-d.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "F0DC1D95929A50D82D4334F5D4B3083198F4A74B5F88A4F2EA554348A6B0867A"
+    },
+    {
+      "name": "reply-e.png",
+      "source": "art/oath/reply-e.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "E41DAACA49EBF5E9A003DD298BB029D60FD46AF8FA9C1FEC551750189FC6A4FB"
+    },
+    {
+      "name": "rider-motion.png",
+      "source": "art/oath/rider-motion.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "F7A1A50DC93FE66705B61045BA77E4467EB4DCBBB994B6F8BAEC205E02102910"
+    },
+    {
+      "name": "seated.png",
+      "source": "art/rebirth/seated.png",
+      "usage": "格里菲斯路线形态",
+      "baseline": "0.10.2",
+      "sha256": "B854E99F5D3E5BE2324D776E5DFA06D73598048E633B046BC16518EFB5E831F1"
+    },
+    {
+      "name": "skybrace.png",
+      "source": "art/oath/skybrace.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "4426C59F221D1EB8AE4FA69A702B201BD448F724BA8820AFEB6737902F783918"
+    },
+    {
+      "name": "standard.png",
+      "source": "art/oath/standard.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "FF4D09C2E67BA03D6363DD0223DBB42BD46736C7F678E39C87F5B0AF57A85E1D"
+    },
+    {
+      "name": "sweep-turn.png",
+      "source": "art/oath/sweep-turn.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "8A43835618714AA1BD0817606AAE31486236CB50711D7612FF43837F804DCAD3"
+    },
+    {
+      "name": "sweep.png",
+      "source": "art/oath/sweep.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "932754DA8D6A3F69CC2F026CE3F86D90C8BD26359AC8593E401B1401433F3D16"
+    },
+    {
+      "name": "sword-dawn.png",
+      "source": "art/oath/sword-dawn.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "7EF2D31B80A5E7A9EFB1177B4B8F5493C84FFC29490354D97EA175D9633A450E"
+    },
+    {
+      "name": "sword-ridge.png",
+      "source": "art/oath/sword-ridge.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "A01EEA34A8C6D06BAAA2B0919C45896DF693BB8CB6D2B5998156367A082BA5C0"
+    },
+    {
+      "name": "talon-eye.png",
+      "source": "Studio/cinema.png",
+      "usage": "鹰爪动作",
+      "baseline": "0.10.2",
+      "sha256": "B45A06F22C60D545EEF49E60E0C9D26E8A186A6C63AA64227F7D81B1C07BC0FC"
+    },
+    {
+      "name": "talon-guard.png",
+      "source": "Studio/guard.png",
+      "usage": "鹰爪动作",
+      "baseline": "0.10.2",
+      "sha256": "502E4348137326FD3987D5F8064F2914D239A7B5650AFF5ED6694391D2B4D58A"
+    },
+    {
+      "name": "talon.png",
+      "source": "art/motion/talon.png",
+      "usage": "鹰爪动作",
+      "baseline": "0.10.2",
+      "sha256": "2B1C0222407C00B55B6DE4541A31BC6546F236A1AAF35435B8CF7A8E1E0187F6"
+    },
+    {
+      "name": "three-hilts.png",
+      "source": "art/oath/three-hilts.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "04A1AEA1423D89549E454C575D9F08B94943D605E666716FFC9CFE910A05C52A"
+    },
+    {
+      "name": "toll.png",
+      "source": "art/oath/toll.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "D73486B4352791346EB09B1B9C86E560B484BC92F59935065692C12BAEA2E86E"
+    },
+    {
+      "name": "watch.png",
+      "source": "art/oath/watch.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "8A792F83A53B49D5CAA3B5CF670A9786BFA84AE5A6DE45548C14C6221E91A5E8"
+    },
+    {
+      "name": "witness.png",
+      "source": "art/oath/witness.png",
+      "usage": "战斗动作与演出",
+      "baseline": "0.10.2",
+      "sha256": "629FA505CD456F5D8C602EF7E4BA926CAC5DE424D7648A0D9FA5F9178D94BC71"
+    }
+  ],
+  "retired": []
+}

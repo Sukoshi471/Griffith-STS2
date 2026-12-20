@@ -6,7 +6,7 @@
  $langs=@('zhs')+@(Get-ChildItem "$PSScriptRoot/i18n/*.json"|ForEach-Object BaseName)
  $models=@($x)+@($x.CardPool.AllCards)+@($x.RelicPool.AllRelics)
  foreach($type in $all){
-  if($type.Name -in 'SwordHill','BlackSun','SnowHill','HillDawn','GodHand','Zodd','RoseKnight','AbyssGate','ZoddGate','RoseGate','HillGate','DistantKeep','MidlandRat'){$models+=$types.ModelDb.GetMethod('Get',56,$null,[type[]]@([type]),$null).Invoke($null,@($type))}
+  if($type.Name -in 'SwordHill','BlackSun','SnowHill','HillDawn','GodHand','Zodd','RoseKnight','AbyssGate','ZoddGate','RoseGate','HillGate','DistantKeep','MidlandRat','HawkWarpCounter'){$models+=$types.ModelDb.GetMethod('Get',56,$null,[type[]]@([type]),$null).Invoke($null,@($type))}
  }
  $baseline=@{};$count=0
  try{
@@ -50,6 +50,6 @@
  $lang.SetValue($null,'unknown')
  Assert-HawkTest ([WhiteHawk.HawkText]::T('格里菲斯') -eq 'Griffith') 'fallback'
  } finally {$lang.SetValue($null,$null)}
- Assert-HawkTest ($count -gt 5900 -and $models.Count -eq 111 -and $langs.Count -eq 17) 'incomplete locale test'
+ Assert-HawkTest ($count -gt 5900 -and $models.Count -eq 112 -and $langs.Count -eq 17) 'incomplete locale test'
  Write-Host "PASS $($langs.Length) locales / $($models.Count) models / $count nonempty entries, token parity, language switch and fallback"
 }

@@ -16,8 +16,10 @@ public sealed partial class Motion {
   if(IsMarch(key))return Gesture.March;
   return IsCrest(key)?Gesture.Crest:Gesture.None;
  }
+ public static bool ApostleStrike(int key,bool dark)=>dark&&key is 14 or 58;
+ public static Gesture RouteGesture(int key,bool dark)=>ApostleStrike(key,dark)?Gesture.Siege:dark&&key==76?Gesture.None:HandRoute(key);
  public static void HandGesture(Creature actor,int key,int stage,Creature target,FalconCard source=null){
-  var route=HandRoute(key);
+  var route=RouteGesture(key,(key is 14 or 58 or 76)&&actor?.Player?.Relics?.OfType<CrimsonEgg>().Any(e=>e.Dark)==true);
   if(stage==1&&route!=Gesture.Sword)Try(actor,m=>{if(m.intent==3)m.DropFoil();});
   if(route is Gesture.None or Gesture.Eclipse)return;
   if(stage!=4){

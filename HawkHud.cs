@@ -164,16 +164,14 @@ public partial class CrimsonEgg {
    if(!face.HasMeta("ally")||face.GetMeta("ally").AsInt32()!=i){
     face.SetMeta("ally",i);face.Texture=Bust(i);
     if(Sworn(i))badge.Texture=VowArt.Tile("vows",i);
-    if(i==7&&RickertSurvived)badge.Texture=VowArt.Tile("slap",3);
    }
    bool ready=!Used(i);
    face.Visible=marks[j].Visible=true;
    face.Modulate=ready?Colors.White:new Color("807a79");
-   face.TooltipText=AllyStatus(i)+"\n"+(i==4?Flight.Hint(i):AllyBase(i))+"\n"+AllyChange(i)+"\n"+HawkText.T("点击头像查看协同详情");
+   face.TooltipText=GodotObject.IsInstanceValid(guide)&&guide.Visible?"":AllyStatus(i)+"\n"+(i==4?Flight.Hint(i):AllyBase(i))+"\n"+AllyChange(i)+"\n"+HawkText.T("点击头像查看协同详情");
    Fit(marks[j],(ready?"◆":"◇")+(i>=7&&Light?(War.Changed(i)?"★":War.Counts[i-7]+"/"+Campaign.Limits[i-7]):Sworn(i)&&VowSpent(i)?" ✓":""),15);marks[j].Modulate=ready?new Color("ffda85"):new Color("aaa49a");
-   badge.Visible=Sworn(i)||i==7&&RickertSurvived;
-   if(i==7&&RickertSurvived){badge.TooltipText=HawkText.T("里基特大帝 · 每回合一巴掌");badge.Modulate=Colors.White;}
-   else if(badge.Visible){badge.TooltipText=VowArt.Help(i);badge.Modulate=VowSpent(i)?new Color("807878"):Colors.White;}
+   badge.Visible=Sworn(i);
+   if(badge.Visible){badge.TooltipText=VowArt.Help(i);badge.Modulate=VowSpent(i)?new Color("807878"):Colors.White;}
   }
   for(;slot<3;slot++)faces[slot].Visible=marks[slot].Visible=seals[slot].Visible=false;
   bool chase=Streak>0&&CanAct(0);
@@ -181,16 +179,16 @@ public partial class CrimsonEgg {
    Buff(76)>0&&AttackSignals==2&&VanguardOnField?HawkText.T("铠甲 · 下次攻击追击"):
    Dark?HawkText.F($"扭曲 ×{WarpCharges} → ").TrimEnd(' ','→'):Defiant?HawkText.T("接力 ")+Math.Min(manual,3)+"/3":HawkText.T("鹰之团");
   string stats=Sword(Previous)?HawkText.T("剑技")+"  "+chain.Count+(Buff(55)>0&&!Danced?"/3":"")+"  ·  "+Duel.Find(Previous).Name:
-    Dark?WarpStatus():Defiant&&Sworn(1)&&!VowSpent(1)?HawkText.T("指挥")+"  "+Math.Min(vowBlock,15)+"/15":HawkText.T("先锋")+"  "+(VanguardOnField?ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1)):"—");
+    Dark?WarpStatus():Defiant&&Sworn(1)&&!VowSpent(1)?HawkText.T("指挥")+"  "+Math.Min(vowBlock,15)+"/15":HawkText.T("先锋")+"  "+(VanguardOnField?ChaseReadout(NextChase()):"—");
   if(chase&&Defiant&&!Sword(Previous))stats=HawkText.T("接力 ")+Math.Min(manual,3)+"/3";
   if(Mirrors)stats=HawkText.T("首张手打攻击反弹");
-  if(Dark&&!Sword(Previous)&&!chase&&!Mirrors)stats=WarpCharges>0?"→ "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者")):HawkText.T("先锋")+"  "+(VanguardOnField?ChaseBase(Flight.Rank(Vanguard+1))+" × "+ChaseHits(Flight.Rank(Vanguard+1)):"—");
+  if(Dark&&!Sword(Previous)&&!chase&&!Mirrors)stats=WarpCharges>0?"→ "+(aimedWarps.TryPeek(out var dest)&&dest.IsAlive?dest.Name:HawkText.T("攻击者")):HawkText.T("先锋")+"  "+(VanguardOnField?ChaseReadout(NextChase()):"—");
   if(Sword(Previous)&&!Mirrors&&track.GetThemeFont("font").GetStringSize(stats,fontSize:13).X>212)stats=stats[(stats.IndexOf("  ",StringComparison.Ordinal)+2)..];
   if(!Mirrors&&restored!=null&&Time.GetTicksMsec()<restoredUntil)stats=restored;
   if(!Mirrors&&renewKey!=0)stats=ResetPreview(renewKey==22);
   Fit(focus,lead,18);Fit(track,stats,16);
   focus.Modulate=Mirrors?new Color("ff8474"):new Color("f3d397");
-  panel.TooltipText=lead+"\n"+stats+"\n"+BandReadout()+(Mirrors?"\n"+HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"):"");
+  panel.TooltipText=GodotObject.IsInstanceValid(guide)&&guide.Visible?"":lead+"\n"+stats+"\n"+BandReadout()+(Mirrors?"\n"+HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"):"");
   modeButton.Text=(Automatic?HawkText.T("伏击 · 自动"):HawkText.T("伏击 · 手动"))+"   ×"+Pending+(firedCount>0?"   ✓"+firedCount:"");
   if(modeButton.GetThemeFont("font").GetStringSize(modeButton.Text,fontSize:12).X>116)
    modeButton.Text="×"+Pending+" · "+(Automatic?HawkText.T("伏击 · 自动"):HawkText.T("伏击 · 手动"));

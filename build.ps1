@@ -7,7 +7,12 @@ Add-Type -Path "$PSHOME/Microsoft.CodeAnalysis.dll"
 Add-Type -Path "$PSHOME/Microsoft.CodeAnalysis.CSharp.dll"
 $paths=@(Get-ChildItem "$b/*.dll" |Where-Object { $_.Name -notlike "*Native.dll" -and $_.Name -match '^(System\.|netstandard|mscorlib|sts2\.|GodotSharp\.|0Harmony|SmartFormat|MegaCrit)' } |ForEach-Object FullName)+@($lib)
 $refs=[Microsoft.CodeAnalysis.MetadataReference[]]($paths|ForEach-Object {[Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($_)})
-$src=[Microsoft.CodeAnalysis.SyntaxTree[]](Get-ChildItem *.cs|ForEach-Object {[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName),$null,$_.Name)})
+# Allow only the runtime sources. Never search exports, tests or other worktrees.
+$runtime=@(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter '*.cs')+@(Get-Item -LiteralPath "$PSScriptRoot/Core/ChasePlan.cs")
+$src=[Microsoft.CodeAnalysis.SyntaxTree[]]($runtime|Sort-Object FullName|ForEach-Object {
+ $name=[IO.Path]::GetRelativePath($PSScriptRoot,$_.FullName).Replace('\','/')
+ [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName),$null,$name)
+})
 $tables=Get-ChildItem "$PSScriptRoot/i18n/*.json" | Sort-Object Name | ForEach-Object {
  $raw=[IO.File]::ReadAllBytes($_.FullName)
  $buf=[IO.MemoryStream]::new()
@@ -22,9 +27,10 @@ $src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace Wh
 $opt=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary)
 $c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',[Microsoft.CodeAnalysis.SyntaxTree[]]$src,$refs,$opt)
 $stream=[IO.MemoryStream]::new()
-$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'femto.png','light.png','seated.png','mounted.png','rider-motion.png','sword-ridge.png','grips.png','fifth-stone.png','sword-dawn.png','captain.png','banner-grip.png','iron-call.png','sweep.png','iron-sweep.png','low-sweep.png','sweep-turn.png','decree.png','three-hilts.png','burrow.png','watch.png','witness.png','skybrace.png','toll.png','air.png','standard.png','portcullis.png','pas.png','reply-a.png','reply-b.png','reply-c.png','reply-d.png','reply-e.png','give-way.png','give-way-rear.png','talon.png','talon-guard.png','talon-eye.png','hearth0.png','hearth1.png','hearth2.png','hearth3.png','hearth4.png','hearth5.png','hearth6.png'){
+$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'eclipse-choice.png','femto.png','light.png','seated.png','mounted.png','rider-motion.png','sword-ridge.png','grips.png','fifth-stone.png','sword-dawn.png','captain.png','banner-grip.png','iron-call.png','sweep.png','iron-sweep.png','low-sweep.png','sweep-turn.png','decree.png','three-hilts.png','burrow.png','watch.png','witness.png','skybrace.png','toll.png','air.png','standard.png','portcullis.png','pas.png','reply-a.png','reply-b.png','reply-c.png','reply-d.png','reply-e.png','give-way.png','give-way-rear.png','talon.png','talon-guard.png','talon-eye.png','hearth0.png','hearth1.png','hearth2.png','hearth3.png','hearth4.png','hearth5.png','hearth6.png'){
  $relative=switch($file){
   {$_ -in "femto.png","light.png","seated.png","mounted.png"} {"art/rebirth/$file"}
+  'eclipse-choice.png' {'art/story/eclipse-choice.png'}
   'talon.png' {'art/motion/talon.png'}
   'talon-guard.png' {'Studio/guard.png'}
   'talon-eye.png' {'Studio/cinema.png'}
@@ -32,8 +38,7 @@ $resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'fem
   default {"art/oath/$file"}
  }
  $path=Join-Path $PSScriptRoot $relative
- if(!(Test-Path -LiteralPath $path)){$path=Join-Path $PSScriptRoot "../../$relative"}
- if(!(Test-Path -LiteralPath $path)){throw "Missing $file"}
+ if(!(Test-Path -LiteralPath $path -PathType Leaf)){throw "Missing required asset in source tree: $relative"}
  $provider=[Func[IO.Stream]]({[IO.File]::OpenRead($path)}.GetNewClosure())
  [Microsoft.CodeAnalysis.ResourceDescription]::new($file,$provider,$false)
 })

@@ -126,8 +126,8 @@ public sealed partial class Motion {
   if(ArmorLatch){
    float fade=1-Ease((latch-.36f)/.16f);
    float flex=Mathf.Lerp(latchFrom,1,Ease(latch/.15f))*fade;
-   var foot=GripHome(0,flex)+V((24+12*latchFrom*(1-Ease(latch/.15f)))*flex,0);
-   Draw(latch<.07f?(latchFrom>.57f?110:109):latch<.16f?108:latch<.32f?110:latch<.41f?109:108,foot,248+75*flex,FieldSlot(fieldMask,0)<0?flex:.91f+.09f*flex);
+   var foot=form is 1 or 2?Vector2.Zero:GripHome(0,flex)+V((24+12*latchFrom*(1-Ease(latch/.15f)))*flex,0);
+   if(form==0)Draw(latch<.07f?(latchFrom>.57f?110:109):latch<.16f?108:latch<.32f?110:latch<.41f?109:108,foot,248+75*flex,FieldSlot(fieldMask,0)<0?flex:.91f+.09f*flex);
    for(int i=0;i<5;i++){
     float t=(latch-i*.032f)/.21f;
     if(t<0||t>=1)continue;

@@ -82,7 +82,7 @@ public static partial class FateInk {
   _=>0
  };
 
- sealed class PageLayer {
+ sealed partial class PageLayer {
   internal readonly Node Frame=new(){Name="HawkSunFrame"};
   readonly Texture2D Art;
   readonly NEventLayout layout;
@@ -120,6 +120,7 @@ public static partial class FateInk {
   void Stop(){
    if(closed)return;
    closed=true;
+   ReleaseMark(ref redMark);ReleaseMark(ref blueMark);
    if(GodotObject.IsInstanceValid(tree))tree.ProcessFrame-=Step;
    tree=null;
    if(state.Active==this)state.Active=null;
@@ -138,12 +139,7 @@ public static partial class FateInk {
   void Fail(Exception e){GD.PushWarning("[Griffith] eclipse layer: "+e.Message);Close();}
   int Focus(){
    if(choices?.Length!=2)return 0;
-   if(!GodotObject.IsInstanceValid(yes)||!GodotObject.IsInstanceValid(no)){
-    foreach(var button in layout.OptionButtons){
-     if(button.Option==choices[0])yes=button;
-     if(button.Option==choices[1])no=button;
-    }
-   }
+   BindChoices();
    var view=Frame.GetViewport();
    var nav=NControllerManager.Instance;
    // The focus owner often remains the last hovered button after a mouse exit.
@@ -154,7 +150,7 @@ public static partial class FateInk {
   }
   void UpdateLight(){
    if(material==null)return;
-   var t=Math.Min(age,Duration(page));
+   var t=page==3?age:Math.Min(age,Duration(page));
    material.SetShaderParameter("exposure_data",new Vector4(t,Exposure(page,t),bias,pass=="shade"?0:1));
   }
   void Step(){
@@ -181,8 +177,13 @@ public static partial class FateInk {
      int now=Focus();
      if(now!=goal&&trace)Log(page,$"focus={now} at {age:F3}");
      goal=now;
-     if(before>=Duration(page)&&bias==goal)return; // Rest on a still, even after a long hover.
+     if(before>=Duration(page)&&bias==goal&&(goal==0||(int)(before*30)==(int)(age*30)))return;
+     float prior=bias;
      bias=Fork(bias,goal,dt);
+     if(prior!=bias){
+      if(GodotObject.IsInstanceValid(redMark))redMark.QueueRedraw();
+      if(GodotObject.IsInstanceValid(blueMark))blueMark.QueueRedraw();
+     }
     }else if(age>=Duration(page)+.05f){Close();return;}
     UpdateLight();
    }catch(Exception e){Fail(e);}

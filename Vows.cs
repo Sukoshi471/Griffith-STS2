@@ -14,6 +14,18 @@ public partial class CrimsonEgg {
  [SavedProperty] public int HillSeen{get;set;}
  [SavedProperty] public int HillWon{get;set;}
  public bool RickertSurvived=>Dark;
+ // Only a newly chosen sacrifice can invite a visit. A zero in an
+ // older save must never replay the scene, even on the first Light turn.
+ [SavedProperty] public int RickertVisit{get;set;}
+ public void InviteRickert(ulong seed){
+  // Separate salt from encounter choices, no gameplay RNG draws.
+  RickertVisit=Dark&&HawkBossRoll.Pick(seed,73,4)?1:0;
+ }
+ internal bool TakeRickertVisit(){
+  bool play=RickertVisit==1&&RickertSurvived;
+  RickertVisit=0;
+  return play;
+ }
  public bool OfferHill(int act,int floor)=>Defiant&&HillSeen==0&&act==3&&floor==3;
  public bool Defiant=>Route==Road.Defiance;
  public bool Sworn(int id)=>Defiant&&id>=0&&id<7&&Has(id);

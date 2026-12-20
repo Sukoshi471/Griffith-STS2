@@ -4,9 +4,16 @@
 
 《杀戮尖塔 2》单人角色模组。与格斯并肩作战，率领鹰之团攻下多尔多雷。等到蚀降临，你还会选择那座城堡吗？
 
-**[下载 v0.10.2 完整安装包](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.2/Griffith-v0.10.2.zip)**　·　**[订阅白鹰 · Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
+**[下载 v0.10.3 完整安装包](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/Griffith-v0.10.3.zip)**　·　**[订阅白鹰 · Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　[全卡表](全部卡牌.md)　·　[使徒化条件（含剧透）](使徒化.md)
 
-[v0.10.2 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.2)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+[v0.10.3 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.3)　·　[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)
+
+## v0.10.3 · 伏击、先锋与日蚀
+
+- 「锋利」同时提高攻击牌的直接伤害和伤害型伏击。升级和读档后保留加成，移除附魔时恢复原值。
+- 「斩龙剑」的追击预览拆分基础伤害、每段加成和段数。普通版每段 +2，升级版每段 +4，实际扣血还受力量和格挡等影响。
+- 日蚀抉择改用两人相互搀扶的回忆画面，红色指向献祭，蓝色指向拒绝。献祭后「佐德借刀」改为「佐德破阵」，扭曲层数显示在状态栏。
+- 里基特的掌掴仅在献祭后首战有机会出现一次。展开协同详情时隐藏索尼娅的预知面板。
 
 ## v0.10.2 · 战斗音效修正
 
@@ -63,6 +70,6 @@
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.2.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.3.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
 
-本版已通过离线规则和音效资源检查。第四幕与连续出牌曾在隔离环境实测，0.10.2 的实机混音尚未复核。暂不支持联机和录像回放。
+本版已通过离线规则和音效资源检查。保留 0.10.2 的 64 段战斗录音。0.10.3 的实机画面和混音尚未复核。暂不支持联机和录像回放。

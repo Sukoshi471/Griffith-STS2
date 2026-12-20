@@ -40,7 +40,7 @@ public partial class CrimsonEgg:CustomRelicModel {
  protected override string BigIconPath=>PackedIconPath;
  public override RelicRarity Rarity=>RelicRarity.Starter;
  public override RelicModel GetUpgradeReplacement()=>ModelDb.Relic<AwakenedEgg>();
- public int ChaseHits(int rank)=>Flight.Hits(rank,Dark,Buff(76))+(this is AwakenedEgg?1:0);
+ public int ChaseHits(int rank)=>ChasePlan.CountHits(rank,Dark,Buff(76),this is AwakenedEgg);
  [SavedProperty] public int DawnShield{get;set;}
  [SavedProperty] public int Fate {get;set;}
  [SavedProperty] public int Vanguard {get;set;}
@@ -64,9 +64,9 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(Practice.Selected is 14 or 15&&!Dark){
    SacrificeBand();Apostles=Practice.Selected==14?(1<<8)|(1<<10):(1<<9)|(1<<11);
   }
-  Light=Dark&&(Owner.RunState.CurrentActIndex>=2||Practice.Selected is 14 or 15);ShowBody();Motion.Team(Owner.Creature,Team);if(Defiant)Motion.OnTheHill(Owner.Creature);return Task.CompletedTask;}
+  Light=Dark&&(Owner.RunState.CurrentActIndex>=2||Practice.Selected is 14 or 15);ShowBody();SyncWarpCounter();Motion.Team(Owner.Creature,Team);if(Defiant)Motion.OnTheHill(Owner.Creature);return Task.CompletedTask;}
  public override Task AfterCombatEnd(CombatRoom room){
-  CloseTray();
+  CloseTray();SyncWarpCounter(ending:true);
   ResetBattle();return Task.CompletedTask;
  }
  void ShowBody(){
@@ -75,16 +75,14 @@ public partial class CrimsonEgg:CustomRelicModel {
    if(Defiant)Motion.Wounded(sprite,Owner.RunState.CurrentActIndex>=2);else Art.Set(sprite,Dark?(Light?2:1):0);
  }
  public string BandReadout(){
-  int rank=Flight.Rank(Vanguard+1);
   var lines=new List<string>();
   if(lastMill!=null&&Pending==0)lines.Add(lastMill);
   if(Pending>0)lines.Add(HawkText.T("伏击 ×")+Pending+(Automatic?HawkText.T(" · 自动发动"):HawkText.T(" · 点击发动")));
   for(int i=0;i<12;i++)if(Has(i)){
-   string effect=i==0||i==7?Flight.Traits[0]+" · "+HawkText.T("基础 ")+ChaseBase(rank)+"×"+ChaseHits(rank):Flight.Traits[i];
+   string effect=i==0||i==7?Flight.Traits[0]+" · "+HawkText.T("基础 ")+ChaseReadout(NextChase()):Flight.Traits[i];
    if(i>=7)effect=(i==7?" "+effect:"")+(Light?Progress(i):HawkText.T(" · 第三幕 · ")+Flight.Requirement(i));
    lines.Add((Used(i)?"○ ":"● ")+Flight.Names[i]+(i<7?" ":"")+effect);
   }
-  if(RickertSurvived)lines.Add(HawkText.T("里基特大帝 · 每回合一巴掌"));
   if(!VanguardOnField)lines.Add(ReserveNotice);
   if(VanguardOnField&&Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?HawkText.T("铠甲 · 下次攻击追击"):HawkText.T("铠甲 · 第三次攻击追击"));if(Dark)lines.Add(HawkText.T("每回合 +1 能量 · ")+WarpStatus());
   if(Dark&&warpNote!=null)lines.Add(warpNote);
@@ -113,7 +111,9 @@ public partial class CrimsonEgg:CustomRelicModel {
   NewTurn();
   var me=Owner.Creature;
   bool firstRound=!started;
+  bool visit=firstRound&&TakeRickertVisit();
   if(firstRound)ShowBody();
+  SyncWarpCounter();
   Motion.Team(me,Team,War.Forms,Buff(76)>0);
   if(firstRound&&DawnShield>0&&Route==Road.Defiance){
    var received=await CreatureCmd.GainBlock(me,DawnShield,ValueProp.Move,null,false);
@@ -134,7 +134,7 @@ public partial class CrimsonEgg:CustomRelicModel {
    if(Owner.Relics.Any(x=>x is HawkFlag))await CardPileCmd.Draw(ctx,1,Owner,false);
   }
 
-  if(RickertSurvived){if(!firstRound)Motion.Rebuke(me,Light);await Mill(1,ctx);}
+  if(Dark)await Mill(1,ctx);
   await BeginCouncil(ctx);
   if(!Live)return;
   await OnOrders(ctx);
@@ -150,7 +150,7 @@ public partial class CrimsonEgg:CustomRelicModel {
     finally{if(top.Length>1)Motion.FanClose(me);}
    }
    // First-turn selection closes before Rickert steps in. No wait on the player.
-   if(RickertSurvived&&Live)Motion.Rebuke(me,Light);
+   if(visit&&Live)Motion.Rebuke(me,Light);
    if(key!=null&&Space){
     await CardPileCmd.Add(key,PileType.Hand);
     bool waived=CanWaive(key);
@@ -169,6 +169,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(!Dark)return;
   warpCharges++;
   if(target!=null)aimedWarps.Enqueue(target);
+  SyncWarpCounter();
   Motion.ArmWarp(Owner?.Creature,target);
   Refresh();
  }
@@ -195,6 +196,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   AccessTools.Property(typeof(AttackCommand),"SingleTarget").SetValue(command,dest);
   AccessTools.Property(typeof(AttackCommand),"TargetSide").SetValue(command,dest.Side);
   warpCharges--;aimedWarps.TryDequeue(out _);warped=command;
+  SyncWarpCounter();
   return true;
  }
  public override Task BeforeAttack(AttackCommand command){

@@ -19,7 +19,7 @@ public sealed partial class Motion {
  bool SignVisible=>signKey!=0&&(signStage switch{0=>clock-signAt<.175,3=>clock-signAt<.58,_=>true});
  bool SiegeMoving=>SiegeVisible||SignVisible||siegeOutcome>0&&OutcomeAge<.43f;
  public static float SiegeGap(int key,int before)=>before<0?SiegeLeadMs(key)*.001f:
-  key==57?before switch{0=>.22f,1=>.18f,_=>.24f}:key==83?Math.Max(.06f,.12f-.011f*before):0;
+  key==58?Math.Max(.105f,.192f-.015f*before):key==57?before switch{0=>.22f,1=>.18f,_=>.24f}:key==83?Math.Max(.06f,.12f-.011f*before):0;
  void SiegeHand(Creature actor,int key,int stage,Creature target){
   if(form>=3||dead>=0)return;
   if(stage==4){
@@ -55,11 +55,11 @@ public sealed partial class Motion {
   if(siegeTargets.Count==0)return false;
   point/=siegeTargets.Count;return true;
  }
- static async Task SiegeCommand(PlayerChoiceContext ctx,Creature actor,int key,AttackCommand cmd,int count){
+ internal static async Task SiegeCommand(PlayerChoiceContext ctx,Creature actor,int key,AttackCommand cmd,int count){
   Motion fx=null;int serial=0;
   Try(actor,m=>{
    if(m.dead>=0||m.form>=3||!m.SiegeMark(actor,cmd,key,out var at))return;
-   if(key==57)Warm(7);
+   if(key is 14 or 57 or 58)Warm(7);
    if(key!=91)m.siegeTargets.Clear();
    m.paidLift=key==83&&m.acceptedKey==83?m.duskLift:0;
    m.duskLift=0;
@@ -126,7 +126,7 @@ public sealed partial class Motion {
   return true;
  }
  public static int SignCount(int key,int burned,bool low)=>key switch{
-  57=>low?4:2,83=>Math.Clamp(burned,0,8),46=>3,48=>1,_=>2
+  14=>1,57=>low?4:2,83=>Math.Clamp(burned,0,8),46=>3,48=>1,_=>2
  };
  void SiegePaint(){
   if(dead>=0||form>=3)return;
@@ -137,7 +137,13 @@ public sealed partial class Motion {
   if(!SignVisible||SignStrength<.01f||signKey==19&&form==1)return;
   float a=SignStrength;
   if(signKey==83){DrawDusk(a);return;}
-  var color=new Color(signKey switch{19=>"ad83e8",46=>"9ae7ff",48=>"ff694b",57=>"e2ab75",_=>"ffe5a5"});
+  if(signKey==58){
+   if(signStage==2&&Point(signTarget,out var spot)){
+    hundredX.Refresh();GripSight(58,spot,(float)(clock-signAt),a,hundredX.Total);
+   }
+   return;
+  }
+  var color=new Color(signKey switch{19=>"ad83e8",46=>"9ae7ff",48=>"ff694b",14 or 57=>"e2ab75",_=>"ffe5a5"});
   int count=SignCount(signKey,signEgg?.Burned??0,signActor.CurrentHp*2<=signActor.MaxHp);
   void Seal(Vector2 p){
    var center=V(77,-217).Lerp(p,a);

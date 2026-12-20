@@ -6,7 +6,7 @@ namespace WhiteHawk;
 public sealed partial class Motion {
  bool siegeAudioFailed;
  public static int SiegeLeadMs(int key)=>key switch{
-  46=>265,48=>310,57=>355,19=>345,83=>275,91=>395,_=>0
+  46=>265,48=>310,14 or 57=>355,58=>295,19=>345,83=>275,91=>395,_=>0
  };
  // Normalize BEFORE hashing, indexing the four impact players, or generating
  // samples. X can be arbitrarily large; the complete set is always 36 waves.
@@ -16,6 +16,7 @@ public sealed partial class Motion {
   return key switch{83=>beat%4,57 when beat<=3=>beat,_=>-3};
  }
  internal void SiegeSound(int key,int beat,bool metal){
+  if(key is 14 or 58){key=57;if(beat>=0)beat%=4;}
   int variant=SiegeVariant(key,beat);
   if(variant< -2||muted||siegeAudioFailed||TestMode.IsOn)return;
   try{

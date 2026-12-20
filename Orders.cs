@@ -54,7 +54,11 @@ public partial class CrimsonEgg {
   chargeUsed=false;StartVows();firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
  }
  void NewBattle(){ResetVows();active=new int[92];Burned=0;BeginStrategy();NewTurn();}
- int ChaseBase(int rank)=>Flight.ChaseDamage(rank,Dark,Buff(52),ChaseHits(rank),Owner?.Creature?.Powers.OfType<StrengthPower>().FirstOrDefault()?.Amount??0);
+ internal ChasePlan NextChase(){
+  int leader=Lead(0);
+  int strength=Owner?.Creature?.Powers.OfType<StrengthPower>().FirstOrDefault()?.Amount??0;
+  return ChasePlan.Next(leader,Vanguard,Buff(52),Buff(76),this is AwakenedEgg,strength,War.Changed(leader));
+ }
  int Buff(int id)=>active?[id]??0;
  public void Learn(int id,int n){active[id]+=n;Refresh();}
  async Task Armor(int n,CardPlay play=null,int crest=0){
@@ -178,24 +182,26 @@ public partial class CrimsonEgg {
   }
   switch(id){
    case 0:case 7:{
-    if(id==0)Vanguard++;
-    int rank=Flight.Rank(Vanguard);
+    var chase=NextChase();
+    if(chase.LeaderId==0)Vanguard=chase.OrdersAfter;
     var enemies=Owner.Creature.CombatState.HittableEnemies;
     var dest=play?.Target!=null&&enemies.Contains(play.Target)?play.Target:enemies.First();
-    int amount=ChaseBase(rank);
-    int hits=ChaseHits(rank);
-    int appearance=id==0&&Buff(76)>0?12:id;
-    Motion.Ally(Owner.Creature,appearance,dest,hits,War.Changed(id),sworn:Sworn(id));
+    int amount=chase.DamagePerHit;
+    int hits=chase.Hits;
+    bool dragon=play?.Card is FalconCard {Key:52};
+    if(dragon)NotifyBand(HawkText.T("基础 ")+ChaseReadout(chase),3200);
+    int appearance=chase.Armored?12:chase.LeaderId;
+    Motion.Ally(Owner.Creature,appearance,dest,hits,chase.Transformed,sworn:Sworn(id));
     using var beats=Motion.VanguardBeats(Owner.Creature,appearance,dest);
     if(tomb){
      if(beats!=null)beats.tombStrike=true;
      else Motion.TombReceipt(Owner.Creature,Motion.TombBranch(true,false,true));
     }
-    if(Buff(52)>0){
+    if(chase.SwordBonus>0){
      if(beats!=null)beats.dragonSword=true;
      else Motion.CrestProc(Owner.Creature,52);
     }
-    bool area=id==7&&War.Changed(7);
+    bool area=chase.AllEnemies;
     var targets=area?enemies.ToArray():new[]{dest};
     if(play!=null){
      var cmd=DamageCmd.Attack(amount).FromCard(play.Card,play);
@@ -203,6 +209,11 @@ public partial class CrimsonEgg {
      if(beats!=null)cmd.BeforeDamage(beats.Hit);
      allyAttack=true;
      try{await cmd.WithHitCount(hits).WithNoAttackerAnim().Execute(ctx);}finally{allyAttack=false;}
+     if(dragon&&!MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn){
+      // Results reflect live strength, enemy mitigation and other mod hooks.
+      var dealt=string.Join(" / ",cmd.Results.Select(hit=>string.Join(",",hit.Select(r=>$"{r.UnblockedDamage}hp+{r.BlockedDamage}block"))));
+      GD.Print($"[Griffith] DragonSlayer lead={chase.LeaderId} rank={chase.Rank} bonus={chase.SwordBonus} base={amount} hits={hits} actual={dealt}");
+     }
     }else for(int h=0;h<hits&&Live;h++){
      if(beats!=null)await beats.Hit();
      await CreatureCmd.Damage(ctx,targets.Where(t=>t.IsAlive).ToArray(),amount,ValueProp.Move,Owner.Creature);

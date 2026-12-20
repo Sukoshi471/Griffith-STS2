@@ -34,9 +34,10 @@ foreach($extra in 0..2){foreach($sword in 0,2,3,4){foreach($strength in 0..5){
 Assert-Duel ($loss -eq 0) "rank regression"
 foreach($extra in 0..2){foreach($sword in 0,2,3,4){foreach($strength in 0..20){
  $hits=2+$extra
- $base=[WhiteHawk.Flight]::Strike(2,$false,$sword)
+ $base=[WhiteHawk.Flight]::Strike(2,$false,0)
  $now=[WhiteHawk.Flight]::ChaseDamage(2,$false,$sword,$hits,$strength)
- if(($base+$strength)*$hits -ge (5+$sword+$strength)*($hits-1)){Assert-Duel ($now -eq $base) 'unneeded boost'}
+ if(($base+$strength)*$hits -ge (5+$strength)*($hits-1)){Assert-Duel ($now -eq $base+$sword) 'unneeded boost'}
+ Assert-Duel ($now -eq [WhiteHawk.Flight]::ChaseDamage(2,$false,0,$hits,$strength)+$sword) 'full Dragon Slayer stack after rounding'
  Assert-Duel ([WhiteHawk.Flight]::ChaseDamage(2,$true,$sword,$hits,$strength) -eq (4+$sword)) 'Zodd'
 }}}
 'PASS 252 bonus and Zodd comparisons'

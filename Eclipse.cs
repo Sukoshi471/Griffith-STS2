@@ -5,7 +5,7 @@ namespace WhiteHawk;
 
 [Pool(typeof(FalconRelics))]
 public class FifthHand:CustomRelicModel {
- const string HelpRules="每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。里基特大帝每回合赏你一巴掌（不扣血）。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。";
+ const string HelpRules="每回合开始额外获得1点能量。格斯曾追击至少3次时，每战首回合再获得1点。每回合调兵1，每战获得1次扭曲，反弹下一次只以你为目标的攻击（含全部连击）。次数可叠加，本战有效。第三幕使徒达标自动变身，每战首次从牌顶选牌，本回合免费。";
  protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips=>base.ExtraHoverTips.Concat(RuleHelp.Tips("relics",Id.Entry,HelpRules));
  public override L Localization=>RuleHelp.AddTo(new RelicLoc(HawkText.T("神之手 · 费蒙特"),CardKeywords.Highlight(HawkText.T(HelpRules)),HawkText.T("第五根手指，终于有了主人。")),HelpRules);
  public override string PackedIconPath=>Art.Path("hand");
@@ -88,7 +88,7 @@ public sealed class BlackSun:CustomEventModel {
  void Portrait(int i,EventOption[] options=null){
   var room=NEventRoom.Instance;
   if(room==null)return;
-  var art=Art.Tex("eclipse"+i);
+  var art=i==3?FateInk.ChoiceArt():Art.Tex("eclipse"+i);
   room.SetPortrait(art);
   FateInk.Show(room,i,art,options);
  }
@@ -102,7 +102,7 @@ public sealed class BlackSun:CustomEventModel {
   var egg=Egg;
   if(egg.Route!=Road.Hawk)return;
   if(!Owner.Relics.Any(x=>x is FifthHand))await RelicCmd.Obtain<FifthHand>(Owner);
-  egg.SacrificeBand();egg.UpdateTeam();
+  egg.SacrificeBand();egg.InviteRickert(Owner.RunState.Rng.Seed);egg.UpdateTeam();
   SetEventFinished(PageDescription("BIRTH"));Portrait(4);
  }
  Task Refuse(){

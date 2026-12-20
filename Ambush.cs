@@ -155,7 +155,8 @@ public partial class CrimsonEgg {
    }
    Gild(b);row.AddChild(b);UpdateTrap();
    card.Upgraded+=UpdateTrap;
-   b.TreeExiting+=()=>{card.Upgraded-=UpdateTrap;PreviewTrap(card,0);};
+   card.EnchantmentChanged+=UpdateTrap;
+   b.TreeExiting+=()=>{card.Upgraded-=UpdateTrap;card.EnchantmentChanged-=UpdateTrap;PreviewTrap(card,0);};
    b.MouseExited+=()=>PreviewTrap(card,0);
    b.FocusExited+=()=>{if(!b.IsHovered())PreviewTrap(card,0);};
    b.FocusEntered+=Preview;
@@ -245,20 +246,19 @@ public partial class CrimsonEgg {
   var enemy=me.CombatState.HittableEnemies.FirstOrDefault();if(enemy==null)return;
   RecordTrap(card);bool first=firstTrap;firstTrap=false;Grow(10);
   // Each real pass gets its own local effect without replacing the card still resolving.
-  int amount=card.TrapAmount;
   int copies=first&&ClaimVow(2)?2:1;
   for(int pass=0;pass<copies&&Live;pass++){
    if(pass!=0)enemy=me.CombatState.HittableEnemies.First();
    Motion.FireTrap(me,enemy,card.Key,pass!=0);
    switch(card.Key){
-   case 1:case 36:case 73:await Armor(amount);break;
-   case 3:case 66:await CreatureCmd.Damage(ctx,enemy,amount,ValueProp.Move,me);break;
-   case 46:await CreatureCmd.Damage(ctx,me.CombatState.HittableEnemies.ToArray(),amount,ValueProp.Move,me);break;
-   case 6:await PowerCmd.Apply<VulnerablePower>(ctx,enemy,amount,me,card);break;
-   case 29:await PowerCmd.Apply<WeakPower>(ctx,enemy,amount,me,card);break;
-   case 71:await CardPileCmd.Draw(ctx,amount,Owner,false);break;
+   // Armor has no CardPlay here, so pass the enchanted block amount.
+   case 1:case 36:case 73:await Armor(card.TrapAmount);break;
+   case 3:case 66:case 46:await card.DealAmbushDamage(ctx,enemy);break;
+   case 6:await PowerCmd.Apply<VulnerablePower>(ctx,enemy,card.TrapAmount,me,card);break;
+   case 29:await PowerCmd.Apply<WeakPower>(ctx,enemy,card.TrapAmount,me,card);break;
+   case 71:await CardPileCmd.Draw(ctx,card.TrapAmount,Owner,false);break;
    case 13:
-    foreach(int i in RallyTargets(amount)){if(!Live)break;await Rally(ctx,null,i,false);}
+    foreach(int i in RallyTargets(card.TrapAmount)){if(!Live)break;await Rally(ctx,null,i,false);}
     break;
   }
   }

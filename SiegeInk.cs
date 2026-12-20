@@ -1,7 +1,7 @@
 namespace WhiteHawk;
 public sealed partial class Motion {
  static readonly Color SiegeStone=new("cca571"),SiegeShadow=new("2b1b23"),SiegeRed=new("bb392b"),SiegeLight=new("ffe4af");
- bool SiegeZoddActive=>siegeKey==57&&SiegeVisible&&SiegeAge<.43f&&
+ bool SiegeZoddActive=>siegeKey is 14 or 57 or 58&&SiegeVisible&&SiegeAge<.43f&&
      !(chase.Id==7&&chase.Clip!=null)&&!ZoddPerforming&&!SkirmishPartnerActive(7)&&reveals[0].Clip==null;
  public static int SiegeZoddFrame(bool beast,int beat,int count,float wind,float age){
   if(beat<0)return beast?wind<.25f?66:wind<.55f?67:63:wind<.26f?45:wind<.6f?60:61;
@@ -49,12 +49,12 @@ public sealed partial class Motion {
   switch(key){
    case 46:BreachWall(aim,wind,age);break;
    case 48:FallenStandard(aim,wind,age);break;
-   case 57:SiegeRush(aim,beat,count,wind,age);break;
+   case 14:case 57:case 58:SiegeRush(aim,beat,count,wind,age);break;
   }
  }
  void SiegeRush(Vector2 aim,int beat,int count,float wind,float age){
   bool joined=(fieldMask&128)!=0;
-  bool beast=!joined||(knownForms&128)!=0;
+  bool beast=form==0&&!joined||(knownForms&128)!=0;
   bool last=beat+1>=count;
   var hue=count==4?new Color("ff4832"):new Color("ff9f60");
   if(SiegeZoddActive){

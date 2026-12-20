@@ -139,7 +139,7 @@ public abstract partial class FalconCard {
     break;
    }
    case 32: {if(e.Skills>0)await Draw(Bonus);break;}
-   case 33: {await Block(8);break;}
+   case 33: {await Block(DynamicVars[SecondaryKey].IntValue);break;}
    case 34: {await Drop();await e.Mill(3,ctx);break;}
    case 35: {if(e.Link(Key))await Vuln(Bonus);break;}
    case 36: {if(e.Attacks>0)await Draw(Bonus);break;}
@@ -192,7 +192,7 @@ public abstract partial class FalconCard {
    case 61: {await Drop();await ResolveEscape(EscapeOpen(Key,null,e.VanguardActed,0));break;}
    case 62: {await Strength(n);if(e.Sorties>0)await Draw(Bonus);break;}
    case 63: {for(int i=0;i<n;i++)if(!await Fetch(CardType.Attack,true,optional:true))break;break;}
-   case 64: {await Hit(4,e.TeamCount);break;}
+   case 64: {await Hit(DynamicVars[SecondaryKey].IntValue,e.TeamCount);break;}
    case 65: {await MarchPower<BlurPower>(1,1);break;}
    case 66: {await e.Mill(2,ctx);break;}
    case 67: {await NextDraw(n);await e.BannerRally(ctx,play);break;}

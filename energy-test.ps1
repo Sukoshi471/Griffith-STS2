@@ -2,9 +2,14 @@ if(!('WhiteHawk.XHooksTest' -as [type])){
  Add-Type -TypeDefinition @"
 namespace WhiteHawk {
  public class XHooksTest:System.Reflection.DispatchProxy {
-  public object listeners;
+  public object listeners, testTargets;
   protected override object Invoke(System.Reflection.MethodInfo method,object[] args){
    if(method.Name=="IterateHookListeners")return listeners;
+   if(method.Name=="IsLiveCombat")return false;
+   if(method.Name=="get_HittableEnemies"||method.Name=="GetOpponentsOf")return testTargets;
+   if(method.Name=="get_RoundNumber")return 1;
+   if(method.Name=="get_CurrentSide")return System.Activator.CreateInstance(method.ReturnType);
+   if(method.Name=="get_Players")return System.Array.CreateInstance(method.ReturnType.GetGenericArguments()[0],0);
    throw new System.NotSupportedException(method.Name);
   }
  }

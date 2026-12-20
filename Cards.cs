@@ -24,7 +24,8 @@ public class MoonSeal:CustomRelicModel{
 public abstract partial class FalconCard:CustomCardModel {
  public readonly int Key;
  readonly int low,delta,bonus;
- public string ValueKey=>Key switch{0=>"Damage",1=>"Block",_=>"HawkValue"};
+ public string ValueKey=>Type==CardType.Attack?"Damage":effect=='B'?"Block":"HawkValue";
+ // Commands take the base number. Native damage/block hooks apply enchantments once.
  public int Amount=>DynamicVars[ValueKey].IntValue;
  public bool VariableCost=>Key is 10 or 58 or 83;
  protected override bool HasEnergyCostX=>VariableCost;
@@ -32,10 +33,30 @@ public abstract partial class FalconCard:CustomCardModel {
   10=>x,58=>2*x+(sorties>0?1:0),83=>x+Math.Clamp(burned,0,8),_=>0
  };
  public int Bonus=>bonus==0?0:DynamicVars["HawkBonus"].IntValue;
- public int TrapAmount=>CrimsonEgg.TrapBase(Key)>0?DynamicVars["HawkTrap"].IntValue:Key is 6 or 13 or 29 or 71?Bonus:0;
- public string ResolvedText=>Text.Replace("{HawkValue}",Amount.ToString()).Replace("{HawkBonus}",Bonus.ToString()).Replace("{HawkTrap}",TrapAmount.ToString());
+ // The ambush tray also renders cards outside the hand. Use an isolated native
+ // preview so stale targeting, combat buffs and the order of UI refreshes can't
+ // change the printed numbers or overwrite the hand's current preview.
+ int Printed(string key){
+  var value=DynamicVars[key];
+  if(Enchantment==null||value is not (DamageVar or BlockVar))return value.IntValue;
+  var copy=value.Clone();
+  copy.UpdateCardPreview(this,CardPreviewMode.Normal,null,false);
+  return (int)copy.PreviewValue;
+ }
+ // DamageVar supplies its base value. The source is this card, never the one
+ // that milled it. A free ambush has no CardPlay and doesn't count as a play.
+ internal Task DealAmbushDamage(PlayerChoiceContext ctx,Creature enemy){
+  var hit=(DamageVar)DynamicVars["HawkTrap"];
+  var me=Owner.Creature;
+  return Key==46
+   ?CreatureCmd.Damage(ctx,me.CombatState.HittableEnemies.ToArray(),hit,me,this,null)
+   :CreatureCmd.Damage(ctx,enemy,hit,me,this,null);
+ }
+ public int TrapAmount=>CrimsonEgg.TrapBase(Key)>0?Printed("HawkTrap"):Key is 6 or 13 or 29 or 71?Bonus:0;
+ public string ResolvedText=>WithSecondary(Text,Key is 33 or 64?Printed(SecondaryKey).ToString():"")
+  .Replace("{HawkValue}",Printed(ValueKey).ToString()).Replace("{HawkBonus}",Bonus.ToString()).Replace("{HawkTrap}",TrapAmount.ToString());
  readonly char effect;
- readonly string sourceLabel; public string Label=>HawkText.T(sourceLabel);
+ readonly string sourceLabel; public virtual string Label=>HawkText.T(sourceLabel);
  readonly string rules;
  readonly bool exhaust,cheaper;
  bool Muster=>rules.Contains("调兵");
@@ -50,7 +71,11 @@ public abstract partial class FalconCard:CustomCardModel {
  public override bool GainsBlock=>effect=='B'||Key is 2 or 33;
  public override IEnumerable<CardKeyword> CanonicalKeywords=>exhaust?[CardKeyword.Exhaust]:[];
  internal static string MusterHelp=>HawkText.T("将抽牌堆顶指定数量的牌移入弃牌堆，不足时不洗牌。伏击默认按顺序免费发动，可触发同伴协同。点击伏击区切换手动，可单选或全部发动，回合结束失效。");
- string BodyText=>HawkText.T(rules).Replace("{HawkValue}","{"+ValueKey+"}");
+ // Keep the original localization keys for the two fixed secondary amounts.
+ string SecondaryKey=>Key==33?"Block":"HawkCharge";
+ int SecondaryBase=>Key==33?8:4;
+ string WithSecondary(string text,string value)=>Key is 33 or 64?text.Replace(SecondaryBase.ToString(),value):text;
+ string BodyText=>WithSecondary(HawkText.T(rules),"{"+SecondaryKey+"}").Replace("{HawkValue}","{"+ValueKey+"}");
  public override L Localization{
   get{
    L extra=new();
@@ -86,10 +111,16 @@ public abstract partial class FalconCard:CustomCardModel {
  }
  protected override IEnumerable<MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVar> CanonicalVars{
   get{
-   if(Key==0)yield return new DamageVar(low,ValueProp.Move);
-   else if(Key==1)yield return new BlockVar(low,ValueProp.Move);
+   if(Type==CardType.Attack)yield return new DamageVar(low,effect=='M'?ValueProp.Move|ValueProp.IsAoe:ValueProp.Move);
+   else if(effect=='B')yield return new BlockVar(low,ValueProp.Move);
    else yield return new("HawkValue",low);
-   if(CrimsonEgg.TrapBase(Key)>0)yield return new("HawkTrap",CrimsonEgg.TrapBase(Key));
+   if(Key==33)yield return new BlockVar(SecondaryBase,ValueProp.Move);
+   if(Key==64)yield return new DamageVar(SecondaryKey,SecondaryBase,ValueProp.Move);
+   int trap=CrimsonEgg.TrapBase(Key);
+   if(trap>0){
+    if(Key is 3 or 46 or 66)yield return new DamageVar("HawkTrap",trap,Key==46?ValueProp.Move|ValueProp.IsAoe:ValueProp.Move);
+    else yield return new BlockVar("HawkTrap",trap,ValueProp.Move);
+   }
    if(bonus>0)yield return new("HawkBonus",bonus);
   }
  }
@@ -108,7 +139,8 @@ public abstract partial class FalconCard:CustomCardModel {
   int repeats=VariableCost?Repetitions(ResolveEnergyXValue(),egg?.Sorties??0,egg?.Burned??0):0;
   await Motion.FinishActor(Owner.Creature);
   Motion.OrderAccepted(Owner.Creature,Key,this,play);
-  if(Key==76||Key==58&&repeats==0)Motion.HeavyOrder(Owner.Creature,Key);
+  bool apostleStrike=Motion.ApostleStrike(Key,egg?.Dark==true);
+  if(Key==76||Key==58&&!apostleStrike&&repeats==0)Motion.HeavyOrder(Owner.Creature,Key);
   if(VariableCost&&Motion.EmptyOrder(Key,repeats,egg?.Active??0))Motion.EmptyRelease(Owner.Creature,Key);
   else if(Key!=31)
    Motion.Hero(Owner.Creature,Motion.CommandPose(Key)?2:Type==CardType.Attack?0:GainsBlock?1:2,play.Target??(Type==CardType.Attack?Owner.Creature.CombatState?.HittableEnemies.FirstOrDefault():null),Key,Motion.CommandPose(Key)?1:VariableCost&&Type==CardType.Attack?repeats:AttackBeats(Key,egg?.VanguardActed==true,egg?.Sorties??0,egg?.TeamCount??0,Owner.Creature.CurrentHp*2<=Owner.Creature.MaxHp));
@@ -121,7 +153,8 @@ public abstract partial class FalconCard:CustomCardModel {
     if(egg?.Active>0)await Motion.GuardBlock(Owner.Creature,play,Key,3*egg.Active,repeats,true);
    }else if(repeats>0&&play.Target?.IsAlive==true){
     var multi=DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(repeats).WithNoAttackerAnim();
-    if(Key==58)await Motion.HeavyStrike(ctx,Owner.Creature,play.Target,Key,multi);
+    if(apostleStrike)await Motion.SiegeCommand(ctx,Owner.Creature,Key,multi,repeats);
+    else if(Key==58)await Motion.HeavyStrike(ctx,Owner.Creature,play.Target,Key,multi);
     else if(Key==83)await Motion.BladeCommand(ctx,Owner.Creature,Key,multi,segments:repeats);
     else await multi.Execute(ctx);
    }
@@ -132,7 +165,11 @@ public abstract partial class FalconCard:CustomCardModel {
    else if(Key==37)await Motion.ReadBladeGuard(Owner.Creature,play,n);
    else await CreatureCmd.GainBlock(Owner.Creature,n,ValueProp.Move,play,false);
   }
-  if(Key==14&&play.Target!=null)await Motion.HeavyStrike(ctx,Owner.Creature,play.Target,Key,DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim());
+  if(Key==14&&play.Target!=null){
+   var hit=DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim();
+   if(apostleStrike)await Motion.SiegeCommand(ctx,Owner.Creature,Key,hit,1);
+   else await Motion.HeavyStrike(ctx,Owner.Creature,play.Target,Key,hit);
+  }
   else if(effect=='A'&&play.Target!=null)await Motion.BladeCommand(ctx,Owner.Creature,Key,DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithNoAttackerAnim());
   if(effect=='M')await Motion.BladeCommand(ctx,Owner.Creature,Key,DamageCmd.Attack(n).FromCard(this,play).TargetingAllOpponents(Owner.Creature.CombatState).WithNoAttackerAnim());
   if(Owner.Creature.CombatState?.HittableEnemies.Any()!=true)return;
@@ -215,6 +252,22 @@ public sealed class MiuraRally:FalconCard {
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraSunBlade:FalconCard {
+ // Keep the same card ID, cost, enchantment and upgrade across the Eclipse.
+ bool Joined=>IsMutable&&Owner?.Relics?.OfType<CrimsonEgg>().Any(e=>e.Dark)==true;
+ public override string Label=>Joined?HawkText.T("佐德破阵"):base.Label;
+ public override string Title=>Joined?Label+(IsUpgraded?"+":""):base.Title;
+ static AtlasTexture charge;
+ public override Texture2D CustomPortrait{
+  get{
+   if(!Joined)return null;
+   if(GodotObject.IsInstanceValid(charge))return charge;
+   var art=Art.Tex("card57");
+   if(art==null)return null;
+   // The upper 4:3 inset isolates Zodd's face above the old duel.
+   float h=art.GetHeight()*.61f,w=h*4/3;
+   return charge=new AtlasTexture{Atlas=art,Region=new Rect2((art.GetWidth()-w)*.5f,0,w,h),FilterClip=true};
+  }
+ }
  public override string Theme=>HawkText.T("协同");
  public MiuraSunBlade():base(14,"佐德借刀",1,CardRarity.Uncommon,6,0,'A',"造成{HawkValue}点伤害。获得2点力量。",exhaust:true,cheaper:true){}
 }

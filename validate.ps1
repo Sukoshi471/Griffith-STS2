@@ -226,6 +226,7 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./auto-ambush-test.ps1
 . ./report-test.ps1
 . ./energy-test.ps1
+& ./enchant-test.ps1
 . ./feedback-test.ps1
 . ./warp-test.ps1
 

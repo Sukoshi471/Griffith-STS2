@@ -142,7 +142,7 @@ foreach($slotTest in 0..2){
 }
 $palmBand=Get-Content -LiteralPath "$PSScriptRoot/Band.cs" -Raw
 $palmClose=$palmBand.IndexOf('Motion.FanClose(me)')
-Assert-HawkTest ($palmClose -gt 0 -and $palmBand.IndexOf('if(RickertSurvived&&Live)Motion.Rebuke') -gt $palmClose -and $palmBand.Contains('if(!firstRound)Motion.Rebuke')) 'rebuke after grid, repeat on later turns'
+Assert-HawkTest ($palmClose -gt 0 -and $palmBand.IndexOf('if(visit&&Live)Motion.Rebuke') -gt $palmClose -and $palmBand.Contains('firstRound&&TakeRickertVisit()') -and ([regex]::Matches($palmBand,'Motion\.Rebuke\(').Count -eq 1) -and $palmBand.Contains('if(Dark)await Mill(1,ctx)')) 'one secret visit after grid, muster independent of visit'
 $palmInk=Get-Content -LiteralPath "$PSScriptRoot/VowArt.cs" -Raw
 Assert-HawkTest ([regex]::Matches($palmInk,'PlayWave\("Palm"').Count -eq 1 -and $palmInk -notmatch 'DamageCmd|CreatureCmd|CardPileCmd|Task.Delay') 'single palm cue and no command in paint'
 "PASS opening 258 palm and sleeve positions, 10 action samples, 5 grips, 3 guard arcs, rebuke sequencing"

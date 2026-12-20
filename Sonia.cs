@@ -48,24 +48,20 @@ public partial class CrimsonEgg {
   var strip=new Panel{Name="SoniaSight",Position=new(0,120),Size=new(424,44),MouseFilter=Control.MouseFilterEnum.Pass};
   strip.AddThemeStyleboxOverride("panel",Ink("111723fa","807456"));
   box.AddChild(strip);
-  // Ignore the source's intrinsic minimum before assigning the portrait.
-  // Otherwise Godot retains a 256 px child inside the 44 px forecast.
+  // Text only. A portrait's native minimum must never expand the forecast.
   strip.ClipContents=true;
-  strip.AddChild(new TextureRect{Name="Sonia",ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
-   StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,Texture=Art.Tex("sonia"),Position=new(7,6),Size=new(32,32),
-   MouseFilter=Control.MouseFilterEnum.Ignore});
   var names=new Label[SoniaSight.Depth];
   for(int i=0;i<names.Length;i++){
-   int x=45+i*125;
+   int x=10+i*137;
    var number=Line(strip,new(x,5),new(15,34),15);
    number.Text=(i+1).ToString();number.Modulate=new Color("bcad8a");
-   names[i]=Line(strip,new(x+15,5),new(106,34),16);
+   names[i]=Line(strip,new(x+15,5),new(117,34),16);
   }
   var sight=new SoniaSight();
   void UpdateSight(){
    if(!strip.IsInsideTree()||strip.IsQueuedForDeletion())return;
    var pile=Owner.PlayerCombatState?.DrawPile;
-   strip.Visible=Light&&pile!=null;
+   strip.Visible=Light&&pile!=null&&!(GodotObject.IsInstanceValid(guide)&&guide.Visible);
    if(!strip.Visible||!sight.Read(pile.Cards))return;
    string hint=sight.Heading;
    for(int i=0;i<names.Length;i++){

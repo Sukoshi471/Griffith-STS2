@@ -98,7 +98,7 @@ public sealed partial class Motion {
  public static void Team(Creature owner,int mask,int forms=0,bool armor=false){
   Try(owner,m=>{
    if(m.fieldMask!=mask||m.knownForms!=forms){m.ReadyReplies(mask,forms);m.LoadLane(mask);}
-   m.knownForms=forms;m.fieldArmor=armor;if(armor)m.ReadyIron();m.next=0;
+   m.knownForms=forms;m.fieldArmor=armor&&m.form==0;if(m.fieldArmor)m.ReadyIron();m.next=0;
    if(m.fieldMask==mask)return;
    m.fieldMask=mask;
    if((mask&1)!=0){m.LoadSweep(armor);Warm(2,12,20);Prepare("Greatsword");Prepare("Berserker");}
@@ -141,7 +141,7 @@ public sealed partial class Motion {
   }catch(Exception ex){Warn(ex);}
  }
  public static void Hero(Creature actor,int kind,Creature to,int key=-1,int hits=1)=>Try(actor,m=>{
-  if(key==76){m.fieldArmor=true;m.ReadyIron();}
+  if(key==76&&m.form==0){m.fieldArmor=true;m.ReadyIron();}
   m.StoreStep(key);m.main.CardKey=key;
   if(m.form<3)m.Play(m.main,Clips.Heroes[3*m.form+kind],kind,to,hits,Duel.Find(key));
   if(key==32&&m.form<3&&actor.CombatState!=null){

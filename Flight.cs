@@ -6,11 +6,15 @@ public static class Flight {
  public static int Rank(int orders)=>orders>=7?2:orders>=3?1:0;
  public static int Strike(int rank,bool apostle,int sword)=>sword+(apostle?4:rank==0?4:rank==1?5:3);
  public static int ChaseDamage(int rank,bool apostle,int sword,int hits,int strength){
-  int normal=Strike(rank,apostle,sword);
-  if(apostle||rank!=2)return normal;
-  // Preserve the previous rank's total including positive strength at whole damage per hit.
-  int previous=Strike(1,false,sword)*(hits-1)-Math.Max(0,strength);
-  return Math.Max(normal,(previous+hits-1)/hits);
+  // Rank protection is part of the vanguard's innate damage. Apply the
+  // entire Dragon Slayer stack per hit AFTER rounding that base, including
+  // hits granted by armor and the awakened relic.
+  int normal=Strike(rank,apostle,0);
+  if(!apostle&&rank==2&&hits>1){
+   int previous=Strike(1,false,0)*(hits-1)-Math.Max(0,strength);
+   normal=Math.Max(normal,(previous+hits-1)/hits);
+  }
+  return normal+sword;
  }
  public static int Hits(int rank,bool apostle,int armor)=>(apostle?2:rank==2?2:1)+(armor>0?1:0);
  public static string[] Names=>HawkText.List("Flight.Names",static()=>[HawkText.T("格斯"),HawkText.T("卡思嘉"),HawkText.T("捷度"),HawkText.T("比宾"),HawkText.T("柯尔卡斯"),HawkText.T("里基特"),HawkText.T("加斯顿"),HawkText.T("佐德"),HawkText.T("古伦贝尔德"),HawkText.T("洛克斯"),HawkText.T("欧文"),HawkText.T("罗刹")]);

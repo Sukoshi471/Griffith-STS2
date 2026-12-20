@@ -3,3 +3,4 @@ Griffith/*.dll
 Griffith/*.pck
 *.log
 __pycache__/
+/dist/

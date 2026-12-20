@@ -81,3 +81,19 @@ foreach($modeId in 0..6){
  Assert-HawkTest ([MegaCrit.Sts2.Core.Nodes.Events.NEventLayout].GetMethod('SetPortrait').IsPublic) 'event plate hook'
 }
 'PASS fate 6 page envelopes, 12 shield cues, 5 PCM, 4802 branch fades, 7 layout modes, 30/60/120 Hz choice focus'
+& {
+ $ink=[WhiteHawk.FateInk]
+ Assert-HawkTest ($ink::ChoiceSide('S','S','R') -eq 1 -and $ink::ChoiceSide('R','S','R') -eq -1 -and $ink::ChoiceSide('x','S','R') -eq 0 -and $ink::ChoiceSide('S','S','S') -eq 0) 'option keys and neutral focus'
+ $art=$ink.Assembly.GetManifestResourceStream('eclipse-choice.png')
+ try{
+  $png=[byte[]]::new(24)
+  $art.ReadExactly($png,0,24)
+  $w=[Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($png,16))
+  $h=[Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($png,20))
+  Assert-HawkTest ($w -eq 2*$h -and $w -ge 1500) 'wide full plate'
+  $art.Position=0
+  $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($art))
+  Assert-HawkTest ($hash -eq (Get-FileHash -LiteralPath "$PSScriptRoot/art/story/eclipse-choice.png").Hash) 'memory plate matches embedded copy'
+ }finally{$art.Dispose()}
+ "PASS Eclipse branch keys and full embedded memory plate ${w}x$h"
+}

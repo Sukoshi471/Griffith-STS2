@@ -14,12 +14,16 @@ public partial class CrimsonEgg {
   if(!used&&(acted&(1<<id))!=0)text+="  ·  "+HawkText.T("本回合已行动");
   return text;
  }
+ static string ChaseReadout(ChasePlan chase){
+  string amount=chase.SwordBonus>0?$"({chase.BaseDamage}+{chase.SwordBonus})":chase.DamagePerHit.ToString();
+  return amount+" × "+chase.Hits;
+ }
  public string AllyBase(int id){
   string text=Flight.Traits[id];
   if(id is 0 or 7){
-   int rank=Flight.Rank(Vanguard+1);
-   text+="   "+HawkText.T("基础 ")+ChaseBase(rank)+" × "+ChaseHits(rank);
-   if(this is AwakenedEgg)text+="\n"+HawkText.T("觉醒的霸王之卵")+"  ·  ×"+(ChaseHits(rank)-1)+" → ×"+ChaseHits(rank);
+   var chase=NextChase();
+   text+="   "+HawkText.T("基础 ")+ChaseReadout(chase);
+   if(this is AwakenedEgg)text+="\n"+HawkText.T("觉醒的霸王之卵")+"  ·  ×"+(chase.Hits-1)+" → ×"+chase.Hits;
   }
   if(id==1)text+="  →  "+(5+Flight.Rank(Captain+1));
   if(id==2)text+="  →  "+SupportDamage(id,Scout+1);
@@ -76,7 +80,10 @@ public partial class CrimsonEgg {
   void Toggle(){
    guide.Visible=!guide.Visible;
    guideButton.Text=HawkText.T("协同")+(guide.Visible?"  ◂":"  ▸");
-   if(guide.Visible){scroll.ScrollVertical=0;PaintGuide();guide.MoveToFront();}
+   guideButton.TooltipText=guide.Visible?"":HawkText.T("点击头像查看协同详情");
+   if(box.GetNodeOrNull<Panel>("SoniaSight") is {} sight)sight.Visible=!guide.Visible;
+   if(guide.Visible){scroll.ScrollVertical=0;guide.MoveToFront();}
+   PaintHud();
   }
   close.Pressed+=Toggle;guideButton.Pressed+=Toggle;
   foreach(var face in faces)face.GuiInput+=ev=>{

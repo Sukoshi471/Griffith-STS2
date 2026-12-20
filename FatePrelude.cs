@@ -4,7 +4,7 @@ public static partial class FateInk {
  // inspection tool's 960 x 540 coordinates, converted to UV in FateFrame.
  public static Vector2 SunCenter(int page)=>page switch{
   0=>new(842,321),1=>new(157,58),2=>new(649,51),
-  3=>new(726,59),4=>new(482,153),_=>new(597,58)
+  3=>new(620,40),4=>new(482,153),_=>new(597,58)
  };
  public static float PreludeBeat(int page)=>page switch{0=>.58f,1=>.24f,2=>.51f,3=>.32f,4=>.38f,_=>ShieldBeat(0)};
 
@@ -72,55 +72,30 @@ vec3 vacancy(vec2 uv,vec3 c,float t,float relief,float detail) {
  return wash(base,vec3(1.0,0.50,0.28),hot*detail*peak(t-sun_cue.z,0.24));
 }
 
-// CHOICE. The open hand in eclipse3 reaches towards the camera. Its five
-// fingers and face form two islands of light. Bias is zero until focus exists.
-float outstretched(vec2 p) {
- float hand=soft(p,vec2(276.0,365.0),vec2(159.0,155.0));
- hand=max(hand,stroke(p,vec2(181.0,134.0),vec2(277.0,315.0),58.0));
- hand=max(hand,stroke(p,vec2(77.0,288.0),vec2(276.0,336.0),53.0));
- hand=max(hand,stroke(p,vec2(89.0,443.0),vec2(253.0,374.0),46.0));
- hand=max(hand,stroke(p,vec2(193.0,508.0),vec2(238.0,438.0),36.0));
- hand=max(hand,stroke(p,vec2(466.0,362.0),vec2(318.0,401.0),61.0));
- return hand;
-}
+// CHOICE. The remembered battlefield (078-12). Cue is now the face
+// above the interlocked shoulders. Preserve untouched ink at rest.
 vec3 turn_back(vec2 uv,vec3 c,float t,float bias,float relief,float detail) {
- vec2 dim=vec2(1024.0,508.0);
- vec2 p=uv*dim;
- float hand=outstretched(p);
- float face=soft(p,vec2(549.0,156.0),vec2(147.0,153.0));
- float eye=stroke(p,vec2(483.0,135.0),vec2(599.0,105.0),36.0);
- float armour=soft(p,vec2(376.0,263.0),vec2(144.0,126.0));
- float red=smoothstep(0.0,1.0,bias);
- float hold=smoothstep(0.0,1.0,-bias);
- float west=1.0-smoothstep(0.25,0.82,uv.x);
- float black_sun=soft(p,sun_cue.xy*dim,vec2(194.0,180.0));
- float reaching=max(hand,face);
- float cut=peak(t-sun_cue.z+0.24*(0.30-uv.x),0.31);
- float quiet=(1.0-0.87*reaching)*(0.39+0.27*black_sun);
- float eclipse_shade=red*smoothstep(0.0,0.94,red+0.30*west);
- float extinguish=(1.0-0.87*face)*(0.43+0.72*hand)*eclipse_shade;
- float shade=quiet*(1.0-black_sun*red)+extinguish+hold*black_sun*0.32;
- vec3 base=shade_ink(c,shade);
- float paper=skin_or_steel(c);
- float key=(0.10+0.24*cut)*max(hand,face+eye*0.32)*paper*(1.0-red);
- base=wash(base,vec3(0.98,0.63,0.43),key);
- // Warm return along fingers, then cheek. Input also drives the return
- // to neutral, so leaving a button cannot cause a second flash.
- float reach=smoothstep(0.04+0.32*uv.x,0.70+0.32*uv.x,-bias);
- float gaze=smoothstep(0.30,0.98,-bias);
- float tips=max(soft(p,vec2(178.0,126.0),vec2(50.0,58.0)),soft(p,vec2(75.0,288.0),vec2(56.0,44.0)));
- tips=max(tips,soft(p,vec2(472.0,350.0),vec2(48.0,40.0)));
- float midtones=1.0-0.64*smoothstep(0.58,0.88,grey(c));
- float palm_fill=reach*hand*paper*(0.17+0.095*tips)*midtones;
- float cheek_fill=gaze*face*paper*(0.065+0.055*eye)*midtones;
- base=wash(base,vec3(1.0,0.70,0.38),palm_fill+cheek_fill);
- // Cool glints only catch the steel, never the palm or face.
- float silver=1.0-smoothstep(0.055,0.21,c.r-c.b);
- float glint=0.48*hold*armour*(1.0-hand)*silver*relief;
- base=wash(base,vec3(0.68,0.83,1.0),glint);
- // On sacrifice the same silver is withheld, drawing the gaze back to the sky.
- float rim=edge_of_sun(p,sun_cue.xy*dim,78.0,c,vec2(-0.56,0.83));
- return wash(base,vec3(1.0,0.35,0.14),detail*rim*(0.26*cut+0.77*red));
+ vec2 p=uv*vec2(1024.0,512.0);
+ float faces=soft(p,sun_cue.xy*vec2(1024.0,512.0),vec2(69.0,65.0));
+ faces=max(faces,soft(p,vec2(759.0,74.0),vec2(64.0,64.0)));
+ float shoulder=stroke(p,vec2(607.0,80.0),vec2(717.0,84.0),40.0);
+ float cloak=stroke(p,vec2(579.0,165.0),vec2(259.0,204.0),102.0);
+ float silver=skin_or_steel(c)*(0.48+0.52*relief*detail);
+ float keep=smoothstep(0.0,1.0,-bias);
+ float lose=smoothstep(0.0,1.0,bias);
+ float breath=0.92+0.08*sin(t*2.2);
+ // On sacrifice the shadow rises from the fallen soldiers into the sky.
+ // The white cloak and faces are the last details to lose their warmth.
+ float line=uv.y+0.07*sin(uv.x*5.7)-0.21*max(faces,shoulder);
+ float front=smoothstep(0.92,1.42,line+1.46*lose);
+ vec3 burnt=mix(c,vec3(0.85,0.20,0.11)*grey(c),0.78*front);
+ vec3 out_c=mix(c,burnt*(1.0-0.48*front),lose);
+ out_c=wash(out_c,vec3(1.0,0.53,0.26),lose*silver*faces*0.31*breath);
+ // On refusal trace the mantle back to the arm supporting both men.
+ float join=peak(t-sun_cue.z-0.33*uv.x,0.25);
+ float path=keep*(0.37*cloak+0.60*shoulder+0.32*faces);
+ out_c=mix(out_c,out_c*vec3(0.76,0.89,1.0),keep*(1.0-0.9*faces));
+ return wash(out_c,vec3(0.62,0.90,1.0),silver*(path*breath+0.14*join*shoulder));
 }
 """;
 }
