@@ -36,16 +36,30 @@ public partial class CrimsonEgg {
  public int RiftDraw(int amount)=>!ReadyToLink(11)?0:chain.Count>=2&&chain[^2]!=11?amount:1;
  public bool ReadyToDance(int key)=>Buff(55)>0&&!Danced&&chain.Count==2&&ReadyToLink(key)&&!chain.Contains(key);
  public bool HandHints=>started&&Owner.PlayerCombatState?.Phase==PlayerTurnPhase.Play&&Live;
+ // Keep the native title. The hint separates the card's own hits from a sortie.
+ internal int ClawHits=>FalconCard.AttackBeats(31,VanguardActed,0,0,false);
+ string ClawCondition()=>VanguardActed
+  ?HawkText.F($"先锋已出手，攻击{ClawHits}次。")
+  :HawkText.F($"先锋尚未出手，攻击{ClawHits}次。");
+ public string ClawReadout(FalconCard card){
+  var text=SwordHint(31,0,false)??ClawCondition();
+  int leader=Lead(0);
+  var plan=SortiePlan(card,false);
+  if(((plan.regular|plan.extra)&(1<<leader))!=0)
+   text+="\n"+HawkText.F($"若目标存活，{Flight.Names[leader]}追击。");
+  return text;
+ }
  public string SwordHint(int key,int amount,bool canRetrieve){
   if(!ReadyToLink(key))return null;
   string effect=key switch{
    3=>HawkText.T("获得1能量"),11=>HawkText.F($"抽{RiftDraw(amount)}张牌"),28=>HawkText.F($"抽{amount}张牌"),35=>HawkText.F($"施加{amount}层易伤"),
    68=>canRetrieve?HawkText.T("拿回最近弃入弃牌堆的另一种剑技"):HawkText.T("弃牌堆中没有可拿回的剑技"),
-   31 when VanguardActed=>HawkText.T("攻击3次"),32 when Skills>0=>HawkText.F($"抽{amount}张牌"),
+   32 when Skills>0=>HawkText.F($"抽{amount}张牌"),
    89 when Sorties==0=>HawkText.T("攻击3次"),_=>HawkText.T("延续剑技连段")
   };
   if(ReadyToDance(key))effect+=HawkText.F($"。剑尖上的舞蹈额外抽{Buff(55)}张牌并获得1能量");
-  return HawkText.F($"接「{Duel.Find(Previous).Name}」后，{effect}。");
+  var link=HawkText.F($"接「{Duel.Find(Previous).Name}」后，{effect}。");
+  return key==31?ClawCondition()+"\n"+link:link;
  }
 }
 public abstract partial class FalconCard {
@@ -61,10 +75,11 @@ public abstract partial class FalconCard {
  protected override bool ShouldGlowGoldInternal=>HintCard&&HandEgg is CrimsonEgg egg&&Lit(egg);
  string HandHint(){
   var egg=HandEgg;
-  if(egg==null||!Lit(egg))return null;
-  if(Key==31&&egg.ReadyToLink(Key))return egg.SwordHint(Key,Bonus,false);
+  if(egg==null)return null;
+  if(Key==31)return egg.ClawReadout(this);
+  if(!Lit(egg))return null;
   if(CrimsonEgg.Conditional(Key))return Key switch{
-   31=>HawkText.T("先锋已出手，攻击3次。"),39=>HawkText.T("先锋尚未出手，获得1层荆棘。"),
+   39=>HawkText.T("先锋尚未出手，获得1层荆棘。"),
    9 or 62 or 69=>egg.TeamHint(Key,Bonus),
    6=>HawkText.F($"已打出技能，施加{Bonus}层易伤。"),13=>HawkText.F($"同伴已行动，抽{Bonus}张牌。"),
    25=>HawkText.T("先锋已出手，额外追击一次。"),36=>HawkText.F($"已打出攻击牌，抽{Bonus}张牌。"),

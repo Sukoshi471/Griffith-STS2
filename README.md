@@ -1,6 +1,6 @@
 # 白鹰 · 格里菲斯 | Griffith — BERSERK
 
-**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.3 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/Griffith-v0.10.3.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
+**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.4 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.4/Griffith-v0.10.4.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
 
 [▶ 26 秒开发实录 · Gameplay preview (MP4)](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/WhiteHawk-Gameplay-Preview-26s.mp4)　·　[首战指南 · First fight · 17 locales](.github/PLAYTEST.md)　·　[日本語](.github/PLAYTEST.md#jpn)　·　[한국어](.github/PLAYTEST.md#kor)　·　[繁體中文](.github/PLAYTEST.md#zht)
 
@@ -26,10 +26,19 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.3 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.3)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.4 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.4)
 
 <details>
 <summary>历次更新 · 含路线剧透 / Changelog with story spoilers</summary>
+
+## v0.10.4 · 格斯收剑与地图遮挡修复
+
+- 打开地图或牌组时，战场人物退回界面下方，伏击栏暂时收起。关掉界面后恢复。
+- 格斯追击加入上步、过顶和收剑动作。遇到格挡时大剑会回弹，高处目标与上挑使用不同的收力衔接。
+- 调整三骑士战斗中的队伍间距和快速档弃牌轨迹。清理了过时的骷髅骑士动作。
+- 《鹰爪》的第三段取决于先锋本回合是否出过手。《归队》恢复行动机会，保留本回合的出手记录。牌名不标段数。
+
+The map and deck now draw above the party. Guts plants his feet, recovers his sword and recoils on a block. This update also adjusts crowded fights, clears the fast discard trail from the follow-up and retires old Skull Knight frames.
 
 ## v0.10.3 · 伏击、先锋与日蚀
 
@@ -95,6 +104,11 @@ Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted ar
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.3.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.4.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
 
-本版已通过离线规则和音效资源检查。保留 0.10.2 的 64 段战斗录音。0.10.3 的实机画面和混音尚未复核。暂不支持联机和录像回放。
+保留 64 段战斗录音。暂不支持联机和录像回放。
+
+## 特效署名 · VFX credits
+
+- [CodeManu · Free VFX Pack](https://codemanu.itch.io/vfx-free-pack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Impact 1, frames 3–8, rotated and tinted blue in game for blocked greatsword hits.
+- [Cethiel · Weapon Slash Effect](https://opengameart.org/content/weapon-slash-effect) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Selected frames for rapier strikes.

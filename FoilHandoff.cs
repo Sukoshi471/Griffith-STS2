@@ -50,7 +50,19 @@ public sealed partial class Motion {
   return from.Lerp(to,drive)-V(linked?0:16*Pulse(u/.43f),11*Pulse(u));
  }
  public static bool FoilCrossing(float x,float front)=>front>0&&x<front-12;
- float FoilFront=>fieldMask==0?0:StationFoot(System.Numerics.BitOperations.PopCount((uint)fieldMask)>2?2:0).X;
+ // Never play the low walking guard between two high parries on long
+ // returns. The forward shoulder clears the front rank at the old mark.
+ public static int WingLift(int pose,float age,float x,float front)=>
+  x<=42||age<.091f?pose:FoilCrossing(x,front)?13:10;
+ // On the way back raise the cup after the point has cleared the opponent.
+ // Pivot the original full-length blade, not a second stroke or a flash.
+ public static Vector2 WingReturnPoint(int pose,float height,float age){
+  var cup=RapierRoot(pose);
+  var ready=ClawReadyPoint(pose,height,1)-cup;
+  var slope=Mathf.Lerp(-.34f,ready.Angle(),Ease((age-.084f)/.062f));
+  return cup+Vector2.Right.Rotated(slope)*ready.Length();
+ }
+ float FoilFront=>fieldMask==0?0:Flight.Count(fieldMask)>2?Math.Max(StationFoot(0).X,StationFoot(2).X):StationFoot(0).X;
  void JoinRecovery(){
   joinedSteel=Silver&&SteelBound&&main.Style!=null&&main.Clip!=null&&steelRecorded>0?steelSerial:-1;
   if(Silver&&!talonPlaying&&talonBeat>0&&clock>=talonEnd&&clock-talonEnd<ReturnLength&&nextOrderAt<talonEnd)

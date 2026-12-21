@@ -130,6 +130,7 @@ public partial class CrimsonEgg {
   if(layer==null){
    var node=Owner.Creature.GetCreatureNode();if(node==null)return;
    layer=new CanvasLayer{Name="AmbushTray",Layer=2};node.AddChild(layer);
+   RoomCover.BindTray(layer);
    var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};layer.AddChild(root);
    root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
    MakeHud(root);

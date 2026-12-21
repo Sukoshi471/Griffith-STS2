@@ -149,7 +149,7 @@ public sealed partial class Motion {
   foreach(var foe in owner.CombatState.HittableEnemies){
    if(foe.GetCreatureNode() is not NCreature node||!node.IsInsideTree())continue;
    var p=ShowHit(node);
-   if(p.IsFinite()&&p.Length()<2600)chase.Targets.Add(p);
+   if(OnStage(p))chase.Targets.Add(p);
   }
  }
  // Measure each swing from actual contact. Each pose below belongs to the
@@ -250,8 +250,7 @@ public sealed partial class Motion {
    IronSparks(aim,t,ink,opacity,tr.Metal?13:8);
   }
  }
- // The front boot stops before the shoulders turn. A 29 ms transition carries
- // the weapon through the high diagonal into the real damage callback.
+ // The borrowed blade and Hundred-Man Slayer keep their own two-step run.
  public static float GutsAdvance(float entry)=>.82f*Ease(entry/.49f)+.18f*Ease((entry-.86f)/.14f);
  // The atlas changes weapons between frame 22 (down) and 25 (raised).
  // Both directions pass through 22 on ordinary targets. Frame 25 is now
@@ -270,22 +269,33 @@ public sealed partial class Motion {
  static float GreatPitch(float y,int index)=>GutsContactPose(y)==21?
   Math.Clamp((y+305)/175,-.08f,.12f):GreatswordLean(1,0,index,false,false);
  static float GreatFraction(float y)=>GutsContactPose(y)==21?.74f:.89f;
- static float GreatTurn(float y,int index){
+ static float GreatTurn(float y,int index)=>BladeTurn(y,index,false);
+ public static float PursuitTurn(float y,int index)=>BladeTurn(y,index,true);
+ static float BladeTurn(float y,int index,bool chaseOnly){
   if(GutsContactPose(y)!=22)return 0;
   float tilt=GreatPitch(y,index);
-  float sole=Math.Min(-130*MathF.Sin(Math.Max(0,tilt)),Math.Clamp(y+190,-93,0));
+  float level=-130*MathF.Sin(Math.Max(0,tilt));
+  // The full-height knight has a raised hit centre. On the pursuit rig
+  // keep the lower boot on the floor and meet that centre from the grip.
+  // Support measured from cel 22 at +/-.038 radians and scale 339/370.
+  float sole=chaseOnly
+   ?Mathf.Lerp(level,(index&1)==0?-1.3f:2.45f,Ease((-216-y)/22))
+   :Math.Min(level,Math.Clamp(y+216,-76,0));
   var wrist=GreatAnchor(22,false);
   var reach=(GreatAnchor(22,true)-wrist)*GreatFraction(y);
   float dy=y-sole-wrist.Rotated(tilt).Y;
   return MathF.Asin(Math.Clamp(dy/reach.Length(),-.98f,.98f))-reach.Angle()-tilt;
  }
- public static Vector2 GutsContactEdge(float y,int index,float along){
+ public static Vector2 GutsContactEdge(float y,int index,float along)=>BladeEdge(y,index,along,GreatTurn(y,index));
+ public static Vector2 PursuitEdge(float y,int index,float along)=>BladeEdge(y,index,along,PursuitTurn(y,index));
+ static Vector2 BladeEdge(float y,int index,float along,float turn){
   int pose=GutsContactPose(y);
   var wrist=GreatAnchor(pose,false);
   var blade=GreatAnchor(pose,true)-wrist;
-  return (wrist+blade.Rotated(GreatTurn(y,index))*along).Rotated(GreatPitch(y,index));
+  return (wrist+blade.Rotated(turn)*along).Rotated(GreatPitch(y,index));
  }
  public static Vector2 GutsPlant(Vector2 aim,int index)=>aim-GutsContactEdge(aim.Y,index,GreatFraction(aim.Y));
+ public static Vector2 PursuitPlant(Vector2 aim,int index)=>aim-PursuitEdge(aim.Y,index,GreatFraction(aim.Y));
  // Draw a single original sword, using the gauntlet on 22 as the hinge.
  // The three seams are in empty space between the blade and leading knee.
  void GutsGrip(Vector2 foot,float tilt,float turn){
@@ -318,8 +328,9 @@ public sealed partial class Motion {
   if(age<0||age>.152f||impact==null||impact.surface==ClawSurface.Miss)return;
   var axis=(greatTip-greatWrist).Normalized();
   bool split=impact.surface==ClawSurface.Break;
-  if(split||impact.surface==ClawSurface.Guard)ClawParry(at,axis,age,split);
-  if(clawBare||clawBrush==null)return;
+  if(clawBare)return;
+  if(split||impact.surface==ClawSurface.Guard&&!DrawDeflection(at,axis,age))ClawParry(at,axis,age,split);
+  if(clawBrush==null)return;
   float weight=1-Ease(age/(impact.wound?.144f:.075f));
   if(weight<.01f)return;
   var steel=impact.wound?gilt:ArmorSteel;
@@ -351,35 +362,50 @@ public sealed partial class Motion {
   bool touching=age>=0&&t<.046f&&back<.1f;
   int contact=GutsContactPose(aim.Y);
   bool up=(index&1)!=0;
-  var plant=GutsPlant(aim,index);
+  var plant=PursuitPlant(aim,index);
   var foot=VanguardFoot(0,false,StartOfChase(home),home,plant,entry,back);
   float h=VanguardStepHeight(0,false,entry,back);
   float lean=GreatswordLean(entry,age,index,metal,last)*(1-back);
   int frame=VanguardStepPose(0,false,index,t,entry,back,last);
-  if(touching){
-   frame=contact;foot=plant;lean=GreatPitch(aim.Y,index);
-   if(impact!=null&&!live)foot.X-=40;
+  bool stopped=impact?.surface==ClawSurface.Guard||impact==null&&metal;
+  bool hinge=contact==22&&age>=0&&t<.097f&&back<.1f;
+  float turn=PursuitTurn(aim.Y,index);
+  if(hinge||touching){
+   frame=contact;foot=plant;
+   if(touching)lean=GreatPitch(aim.Y,index);
+   if(hinge){
+    // The first displayed edge is exact even if reception came mid-frame.
+    float sweep=PursuitRelease(t,stopped,up);
+    turn+=sweep*(up?.52f:Math.Clamp(.14f-turn,.24f,1.05f));
+    foot.Y=Mathf.Lerp(foot.Y,home.Y,Ease((t-.032f)/.096f));
+   }
   }else if(age>=0){
-   // A downward blow finishes low. A return cut starts from there, then lifts.
-   if(back<.26f&&(!last||t<.14f))frame=up?(t<.102f?21:25):23;
-   foot.X+=(up?-1:1)*VanguardCarry(0,age,metal)*(1-back);
-   foot.Y=Mathf.Lerp(foot.Y,home.Y,Ease((t-.05f)/.09f));
+   if(stopped&&back<.19f)frame=19;
+   foot.Y=Mathf.Lerp(foot.Y,home.Y,Ease((t-.032f)/.096f));
   }
+  if(age>=0&&impact!=null&&!live)foot.X-=40*(1-back);
+  int recovery=PursuitReturn(aim.Y,live,last,up,stopped,t,back);
+  int load=LoadedStep(entry,age,index);
+  var loadFoot=foot;
+  if(contact==22&&live&&last&&!up)lean=LowFinishTilt(frame,lean);
+  if(!touching&&(recovery<0||recoveryStrip==null||recoveryGuard==null))foot.X+=PursuitBrace(frame,entry,back);
   RememberGuts(foot);
   if(index==0&&!clawBare)HeelInk(foot,0,false,entry,age,back,metal);
-  if(frame==22&&touching)GutsGrip(foot,lean,GreatTurn(aim.Y,index));
-  else VanguardBody(0,false,frame,foot,h,entry,back,1,false,lean);
+  if(hinge)GutsGrip(foot,lean,turn);
+  else if(!DrawLoad(load,loadFoot,h)&&!DrawRecovery(recovery,foot,h,back))VanguardBody(0,false,frame,foot,h,entry,back,1,false,lean);
   if(first){
-   greatWrist=foot+GutsContactEdge(aim.Y,index,0);
-   greatTip=foot+GutsContactEdge(aim.Y,index,1);
+   useDeflection=live&&impact.surface==ClawSurface.Guard&&deflectSheet!=null;
+   greatWrist=foot+PursuitEdge(aim.Y,index,0);
+   greatTip=foot+PursuitEdge(aim.Y,index,1);
    bool recent=greatSample>=chase.Start&&clock-greatSample<.095;
    greatFrom=recent?greatLastTip:greatTip;
    greatFromWrist=recent?greatLastWrist:greatWrist;
    impact.Painted(greatWrist.Lerp(greatTip,GreatFraction(aim.Y)).DistanceTo(aim),frame);
   }
   if(frame is 21 or 22 or 23 or 25){
-   greatLastTip=touching?foot+GutsContactEdge(aim.Y,index,1):foot+GreatAnchor(frame,true).Rotated(lean);
-   greatLastWrist=touching?foot+GutsContactEdge(aim.Y,index,0):foot+GreatAnchor(frame,false).Rotated(lean);
+   var wrist=GreatAnchor(frame,false);
+   greatLastWrist=foot+wrist.Rotated(lean);
+   greatLastTip=greatLastWrist+(GreatAnchor(frame,true)-wrist).Rotated(lean+(hinge?turn:0));
    greatSample=clock;
   }
   if(live)GreatPressure(impact,aim,index,age);

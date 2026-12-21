@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "Öncü harekete geçti. {0} vuruş.",
+ "先锋尚未出手，攻击{0}次。": "Öncü henüz harekete geçmedi. {0} vuruş.",
+ "若目标存活，{0}追击。": "Hedef hayatta kalırsa {0} saldırır.",
+ "常规可用": "Normal eylem hazır",
+ "常规已用": "Normal eylem harcandı",
  "鹰击": "Şahin Vuruşu",
  "剑技。造成{HawkValue}点伤害。": "Kılıç sanatı. Hasar {HawkValue}.",
  "列阵": "Diziliş",

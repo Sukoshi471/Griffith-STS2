@@ -1,3 +1,4 @@
+param([string]$LegacyHawkSheet="$PSScriptRoot/../SteadyGap/art/motion/hawk.png")
 if(!("WhiteHawk.Duel" -as [type])){. ./host.ps1}
 function Assert-Duel($ok,$msg){if(!$ok){throw $msg}}
 $cards=Get-Content deck.json -Raw|ConvertFrom-Json
@@ -90,12 +91,12 @@ foreach($hits in 1..5){
  }
 }
 'PASS 3055 recoil samples'
-# Measure both live atlas points, then sample the first rendered frame on or after each hit.
+# SwordStep also tests the original form-0 registration. Keep this fixture outside the live atlases.
 $checked=0
 foreach($form in 0,2){
  $idx=if($form){13}else{1}
- $file=if($form){'forms'}else{'hawk'}
- $atlas=[Drawing.Bitmap]::new("$pwd/art/motion/$file.png")
+ $file=if($form){"$pwd/art/motion/forms.png"}else{$LegacyHawkSheet}
+ $atlas=[Drawing.Bitmap]::new($file)
  $anchor=[WhiteHawk.Motion]::SwordAnchor($form)
  try{
   $r=[WhiteHawk.Frames]::Regions[$idx]

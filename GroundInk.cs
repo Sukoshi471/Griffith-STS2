@@ -6,6 +6,7 @@ public sealed partial class Motion {
   if(opacity<=0)return;
   // Painted sole centres, expressed in field units at each pose's park height.
   (float l,float r,float pad,float nominal)=pose switch{
+   -4=>(-122,99,31,339),
    26=>(3,99,31,339),27=>(-18,86,24,278),30=>(-33,76,22,275),
    162=>(-25,37,30,362),36=>(-46,37,21,296),39=>(-64,55,32,201),42=>(-48,38,23,292),
    45=>(-102,130,41,407),48=>(-128,49,42,412),51=>(-3,69,25,345),

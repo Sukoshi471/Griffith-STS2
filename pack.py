@@ -8,11 +8,11 @@ def save(name,b):
  buf=io.BytesIO();b.save(buf,format="WEBP",lossless=not name.startswith(('card','anim_')),quality=94,method=3)
  data=buf.getvalue()
  files["Griffith/"+name+".ctex"]=struct.pack("<4s9IHHIII",b"GST2",1,*b.size,0,0xffffffff,0,0,0,2,*b.size,0,5,len(data))+data
+# Match the released PCK on both LF and CRLF checkouts. Never normalise audio.
+def text_asset(path):return path.read_bytes().replace(b'\r\n',b'\n')
 def tile(b,r):return b.crop(r)
-a=Image.open(base/'art/actors.png');b=Image.open(base/'art/bosses.png');c=Image.open(base/'art/cards.png')
-bodies=[tile(a,r) for r in [(0,0,600,580),(627,0,1254,593),(0,580,610,1254),(630,594,1254,1254)]]+[tile(b,(0,0,880,887)),tile(b,(880,0,1774,887))]
-knight=Image.open(base/"art/knight.png")
-bodies[4]=knight
+a=Image.open(base/'art/actors.png');c=Image.open(base/'art/cards.png')
+bodies=[tile(a,r) for r in [(0,0,600,580),(627,0,1254,593),(0,580,610,1254),(630,594,1254,1254)]]+[Image.open(base/'art/knight.png'),Image.open(base/'art/council/body5.png')]
 for i,body in enumerate(bodies):
  if i==0:continue # embedded talon.png
  body=body.crop(body.getbbox());save('body'+str(i),body)
@@ -29,7 +29,7 @@ for i in range(3,6):
 with Image.open(base/'art/sonia.png') as portrait:save('sonia',portrait.resize((256,256),Image.Resampling.LANCZOS))
 for i in range(3):save('icon' if i==0 else 'icon'+str(i),Image.open(base/f'art/chibi{i}.png'))
 for i in range(3,9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
-files['Griffith/merchant.tscn']=(base/'merchant.tscn').read_bytes()
+files['Griffith/merchant.tscn']=text_asset(base/'merchant.tscn')
 cells=[c.crop((418*(i%4)+3,235*(i//4)+3,418*(i%4)+415,235*(i//4)+232)) for i in range(16)]
 for name,i,x in [('flag',2,35),('moon',7,180)]:
  save(name,cells[i].crop((x,0,x+225,225)).resize((128,128)))
@@ -38,9 +38,6 @@ for relic in ('egg','awakened'):
  with Image.open(base/'art'/(relic+'.png')) as icon:
   assert icon.mode=='RGBA' and icon.width==icon.height
   save(relic,icon.resize((256,256),Image.Resampling.LANCZOS))
-last=Image.open(base/'art/final.png')
-new=[last.crop((x+4,y+4,x+832,y+466)) for y in (0,470) for x in (0,836)]
-portraits=cells[:15]+new[:2]+[cells[15]]+new[2:]
 for i in range(92):
  with Image.open(base/f"art/portraits/{i:02d}.png") as img:
   assert img.width>=1000 and img.height>=760 and 1.25<img.width/img.height<1.55, (i,img.size)
@@ -82,31 +79,36 @@ save('hawk_helm',Image.open(base/'art/selection/parade-helm.png'))
 save('return_rider',Image.open(base/'art/selection/caparison.png'))
 save('select_face',Image.open(base/'art/selection/portrait.png'))
 save('duel',Image.open(base/'art/selection/duel.png'))
-files['Griffith/duel.gdshader']=(base/'duel.gdshader').read_bytes()
-files['Griffith/dream.gdshader']=(base/'dream.gdshader').read_bytes()
+files['Griffith/duel.gdshader']=text_asset(base/'duel.gdshader')
+files['Griffith/dream.gdshader']=text_asset(base/'dream.gdshader')
 # The packaged playlist is an allowlist. Never scan user Music directories.
 music=base/'music'
 for key in ['playlist.txt','CREDITS.txt','deck.tscn','vinyl.gdshader','sleeve.gdshader']:
- files['Griffith/music/'+key]=(music/key).read_bytes()
+ files['Griffith/music/'+key]=text_asset(music/key)
 for row in (music/'playlist.txt').read_text('utf-8-sig').splitlines():
  if not row.strip():continue
  name,title,artist,tint,scenes,slug=row.split('|')
  assert Path(name).name==name and name.endswith('.mp3') and len(tint)==6 and int(tint,16)
  files['Griffith/music/'+name]=(music/name).read_bytes()
 for f in (base/"art/FoleyMix").glob("*.wav"):files["Griffith/"+f.name]=f.read_bytes()
-for sheet in sorted((base/'art/motion').glob('*.png')):
- if sheet.stem in ('hawk','talon'):continue # retired and embedded respectively
- with Image.open(sheet) as im:
-  assert im.mode=='RGBA' and im.size==((1536,1024) if sheet.stem in ('pippin','leap','rebuke','palm_follow') else (1254,1254))
-  save('anim_'+sheet.stem,im)
+# Only live sheets ship. Slot 0 is embedded, slot 13 is retired. Never glob old artwork.
+sheets = ('forms','guts','bandA','bandB','bandC','bandD','boss','hand','abyss','breath',
+          'fall','armor','beasts','shroud','thorn','omen','pippin','rebuke','leap','palm_follow')
+sizes = {name:(1536,1024) for name in ('pippin','leap','rebuke','palm_follow')}
+sizes.update(boss=(1254,804), abyss=(1254,826))
+for name in sorted(sheets):
+ with Image.open(base/'art/motion'/(name+'.png')) as im:
+  if im.mode!='RGBA' or im.size!=sizes.get(name,(1254,1254)):
+   raise ValueError(f'Unexpected motion sheet {name}: {im.size}, {im.mode}')
+  save('anim_'+name,im)
 for key in ['hand']+['camp'+str(i) for i in range(15)]+['eclipse'+str(i) for i in range(6)]:
  with Image.open(base/'art'/'story'/(key+'.png')) as im:
   save(key,im)
 for i in range(3,6):
  for suffix in ['','_outline']:
   files[f'Griffith/boss{i}{suffix}.png.import']=f'[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="res://Griffith/boss{i}{suffix}.ctex"\n'.encode()
-files['Griffith/selection.tscn']=(base/'selection.tscn').read_bytes()
-files['Griffith/head.tscn']=(base/'head.tscn').read_bytes()
+files['Griffith/selection.tscn']=text_asset(base/'selection.tscn')
+files['Griffith/head.tscn']=text_asset(base/'head.tscn')
 for key in ('gate','tomorrow','rider','slap','vows'):
  with Image.open(base/'art'/'oath'/(key+'.png')) as im:
   save(key,im)

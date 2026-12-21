@@ -14,6 +14,7 @@ public sealed partial class Motion {
   if(!CourtProof&&shearSheet==null&&shearRequest==null)shearRequest=new("air.png");
  }
  void ClearSweep(){
+  DropRecovery();
   PlateLoad.Discard(ref turnRequest);turnSheet=null;
   PlateLoad.Discard(ref sweepRequest);PlateLoad.Discard(ref wolfRequest);
   PlateLoad.Discard(ref lowerRequest);PlateLoad.Discard(ref shearRequest);
@@ -192,7 +193,10 @@ public sealed partial class Motion {
   if(form>=3)return;
   if(!PlateLoad.Commit(ref sweepRequest,ref sweepSheet)&&!PlateLoad.Commit(ref wolfRequest,ref wolfSheet)
      &&!PlateLoad.Commit(ref turnRequest,ref turnSheet)
-     &&!PlateLoad.Commit(ref lowerRequest,ref lowerSheet)&&!PlateLoad.Commit(ref shearRequest,ref shearSheet))StepLane();
+     &&!PlateLoad.Commit(ref lowerRequest,ref lowerSheet)&&!PlateLoad.Commit(ref shearRequest,ref shearSheet)
+     &&!PlateLoad.Commit(ref recoveryStripJob,ref recoveryStrip)&&!PlateLoad.Commit(ref recoveryGuardJob,ref recoveryGuard)
+     &&!PlateLoad.Commit(ref deflectJob,ref deflectSheet)
+     &&!PlateLoad.Commit(ref carryJob,ref carrySheet)&&!PlateLoad.Commit(ref apexJob,ref apexSheet))StepLane();
   if(stroke<0)return;
   if(!StrokeCurrent||ending){stroke=-1;return;}
   if((fieldMask&1)==0)cutWithGuts=false;
@@ -249,7 +253,10 @@ public sealed partial class Motion {
    if(t>=.313f){
     float back=Ease((t-.248f)/.264f);
     int pose=cutArmor?(back<.52f?114:113):(back<.48f?23:back<.86f?19:26);
-    Draw(pose,cutFoot,cutArmor?550:339);
+    bool valid=false;
+    if(!cutArmor&&SteelBound)foreach(var hit in steelSamples)if(hit.Visible){valid=true;break;}
+    int cel=SweepReturnCel(t,cutArmor,valid);
+    if(!DrawRecovery(cel,cutFoot,339,back))Draw(pose,cutFoot,cutArmor?550:339);
    }else{
     CastSoles(frame,low,lift);
     if(frame>=6)DrawTurnCel(frame);

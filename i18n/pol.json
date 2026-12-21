@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "Straż przednia już działała. Liczba ciosów: {0}.",
+ "先锋尚未出手，攻击{0}次。": "Straż przednia jeszcze nie działała. Liczba ciosów: {0}.",
+ "若目标存活，{0}追击。": "Jeśli cel przeżyje, zaatakuje go {0}.",
+ "常规可用": "Zwykła akcja gotowa",
+ "常规已用": "Zwykła akcja zużyta",
  "鹰击": "Cios Sokoła",
  "剑技。造成{HawkValue}点伤害。": "Szermierka. Obrażenia {HawkValue}.",
  "列阵": "Do szyku",

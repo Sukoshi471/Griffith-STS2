@@ -80,18 +80,23 @@ public sealed partial class Motion {
  // stays above the squad, leaving the actual shield to the game.
  static readonly RelicPiece moonHill=new(75,V(361,54),
   V(327,14),V(385,4),V(461,37),V(439,98),V(466,82),V(407,202),V(418,163),V(336,181),V(323,124),V(317,80));
+ static float MountedScale(int frame)=>frame switch{156=>.695f,157=>.879f,158=>.758f,_=>throw new ArgumentOutOfRangeException(nameof(frame))};
+ void MountedPrint(int frame,Vector2 foot,Color ink,bool right){
+  var rect=Frames.Regions[frame];
+  var size=rect.Size*MountedScale(frame);
+  if(right)canvas.DrawSetTransform(V(foot.X*2,0),0,V(-1,1));
+  try{canvas.DrawTextureRectRegion(Sheet(frame/9),new Rect2(foot-V(size.X/2,size.Y),size),rect,ink);}
+  finally{if(right)canvas.DrawSetTransform(Vector2.Zero);}
+ }
  void CrownRider(float w,float age,float a){
   float t=Math.Max(0,age);
   var moon=V(18,-515);
   Relief(moonHill,moon,1.21f,a);
   int frame=CrownKnightFrame(w,age);
-  var rect=Frames.Regions[frame];
-  float rate=frame switch{156=>.695f,157=>.879f,_=>.758f};
-  var size=rect.Size*rate;
   float rush=Ease((w-.54f)/.46f);
   var foot=V(-138+63*rush+24*Ease(t/.104f),-347-14*Pulse(rush)-10*Pulse(t/.108f));
   if(frame==156)foot.X-=26;
-  canvas.DrawTextureRectRegion(Sheet(17),new Rect2(foot-V(size.X/2,size.Y),size),rect,Alpha(crownSnow,a*.955f));
+  MountedPrint(frame,foot,Alpha(crownSnow,a*.955f),false);
  }
  static readonly RelicPiece retreat=new(82,V(236,181),
   V(11,43),V(53,8),V(190,1),V(251,20),V(337,5),V(323,49),V(411,7),V(402,48),V(468,17),

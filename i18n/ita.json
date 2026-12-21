@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "L’avanguardia ha agito. {0} colpi.",
+ "先锋尚未出手，攻击{0}次。": "L’avanguardia non ha ancora agito. {0} colpi.",
+ "若目标存活，{0}追击。": "Se il bersaglio sopravvive, {0} lo attacca.",
+ "常规可用": "Azione normale pronta",
+ "常规已用": "Azione normale usata",
  "鹰击": "Colpo del Falco",
  "剑技。造成{HawkValue}点伤害。": "Scherma. Danni {HawkValue}.",
  "列阵": "In formazione",

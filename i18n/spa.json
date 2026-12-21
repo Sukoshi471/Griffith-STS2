@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "La vanguardia ya actuó. {0} golpes.",
+ "先锋尚未出手，攻击{0}次。": "La vanguardia aún no actuó. {0} golpes.",
+ "若目标存活，{0}追击。": "Si el objetivo sobrevive, {0} ataca.",
+ "常规可用": "Acción normal lista",
+ "常规已用": "Acción normal usada",
  "鹰击": "Golpe del Halcón",
  "剑技。造成{HawkValue}点伤害。": "Esgrima. Daño {HawkValue}.",
  "列阵": "En formación",

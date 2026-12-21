@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "Avant-garde déjà en action. {0} frappes.",
+ "先锋尚未出手，攻击{0}次。": "Avant-garde sans action. {0} frappes.",
+ "若目标存活，{0}追击。": "Si la cible survit, {0} enchaîne.",
+ "常规可用": "Action normale prête",
+ "常规已用": "Action normale utilisée",
  "鹰击": "Frappe du Faucon",
  "剑技。造成{HawkValue}点伤害。": "Escrime. Dégâts {HawkValue}.",
  "列阵": "En formation",

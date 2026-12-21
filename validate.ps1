@@ -183,6 +183,11 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./keyword-test.ps1
 . ./upgrade-test.ps1
 . ./hints-test.ps1
+. ./pursuit-view-test.ps1
+. ./steel-return-test.ps1
+. ./ground-test.ps1
+. ./brace-test.ps1
+. ./screen-test.ps1
 . ./wounded-test.ps1
 . ./talon-test.ps1
 . ./sword-flow-test.ps1
@@ -191,6 +196,8 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./apostle-test.ps1
 . ./rift-test.ps1
 . ./field-band-test.ps1
+. ./spacing-test.ps1
+. ./gap-test.ps1
 . ./charge-flow-test.ps1
 . ./skirmish-flow-test.ps1
 . ./siege-flow-test.ps1

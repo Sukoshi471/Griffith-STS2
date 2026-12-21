@@ -122,9 +122,17 @@ public sealed partial class Motion {
    if(foot.X>42&&FoilCrossing(foot.X,FoilFront))pose=13;
    StoreSteelFoot(foot);
   }
+  bool release=key==0&&phase>=5&&s!=null&&(fieldMask&1)!=0&&!fieldArmor&&beat==main.Hits-1;
+  if(release)pose=WingLift(pose,t,foot.X,FoilFront);
   bool raised=!direct&&fieldMask!=0&&pose is 10 or 13;
+  // After the last receipt, retract the point along the thrust for one
+  // drawing. Carry no burnish, extra sample or collision into this pose.
+  bool withdraw=release&&t<.091f&&foot.X>42&&!FoilCrossing(foot.X,FoilFront);
+  if(withdraw){pose=FoilPose(key,markAt.Y,beat);raised=false;}
   var root=foot+RapierRoot(pose);
   var tip=direct&&low?targetPoint:foot+(raised?ClawReadyPoint(pose,aim.Y,1):RapierTip(pose));
+  if(withdraw&&low)tip=root+FoilAxis(key,markAt,beat)*RapierRoot(pose).DistanceTo(RapierTip(pose));
+  else if(release&&raised)tip=foot+WingReturnPoint(pose,markAt.Y,t);
   GroundInk(V(foot.X,0),90,310,1,false,Math.Max(0,-foot.Y));
   if(!clawBare){
    if(raised||phase>=5)clawSamples=0;
@@ -133,7 +141,7 @@ public sealed partial class Motion {
     ClawSweep(root,tip,lane,fresh,direct);
    }
   }
-  TalonFigure(pose,foot,1,direct&&low||raised?tip:null);
+  TalonFigure(pose,foot,1,(direct||withdraw)&&low||raised?tip:null);
   if(direct)ClawBurnish(root,tip,FoilLane(key,beat),t);
   if(!contact||t<0||t>.17f)return;
   var axis=FoilAxis(key,markAt,beat);

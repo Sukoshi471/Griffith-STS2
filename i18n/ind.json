@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "Barisan depan sudah bertindak. {0} serangan.",
+ "先锋尚未出手，攻击{0}次。": "Barisan depan belum bertindak. {0} serangan.",
+ "若目标存活，{0}追击。": "Jika target bertahan, {0} menyerang susulan.",
+ "常规可用": "Aksi biasa siap",
+ "常规已用": "Aksi biasa terpakai",
  "鹰击": "Serangan Elang",
  "剑技。造成{HawkValue}点伤害。": "Ilmu pedang. Kerusakan {HawkValue}.",
  "列阵": "Formasi",

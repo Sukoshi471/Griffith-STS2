@@ -22,7 +22,19 @@ public sealed partial class Motion {
  }
  public static float LegendOpacity(float wind,float age)=>age<0?
   Ease(wind/.6f)*(.68f+.32f*Ease((wind-.6f)/.4f)):1-Ease((age-.34f)/.24f);
- public static int LegendRider(float age)=>age<.02f?120:age<.155f?121:age<.235f?122:age<.33f?121:122;
+ // Hold the rear while aiming. The first steel cue releases the horse once.
+ public static int LegendRider(float age)=>age<.062f?156:age<.285f?157:158;
+ public static Vector2 EscapeFoot(float wind,float age){
+  float t=Math.Max(age,0),rush=Ease((t-.01f)/.36f);
+  // Track the helmet across the change of crop, not the bounding box centre.
+  var offset=LegendRider(age) switch{156=>V(0,18),157=>V(-45,0),_=>V(-48,-1)};
+  return V(-51+45*(wind-1)+242*rush,-290-46*Pulse(rush))+offset;
+ }
+ // Frame 157, tip at (46,33) in the source cell. Mirror with the horse.
+ public static Vector2 EscapePoint(Vector2 foot){
+  var size=Frames.Regions[157].Size;
+  return foot+V(size.X*.5f-46,33-size.Y)*MountedScale(157);
+ }
  void LegendScene(int key,float wind,float age){
   float a=LegendOpacity(wind,age);
   if(a<.005f)return;
@@ -84,10 +96,11 @@ public sealed partial class Motion {
     float rush=Ease((t-.01f)/.36f);
     float gap=117-75*w+65*rush;
     for(int s=-1;s<=1;s+=2)LegendLayer(s<0?2:3,p+V(s*(68+gap),-32*w+22*rush),1,s*(.13f*w-.35f*rush),a*.86f);
-    var foot=p+V(-119+45*w+242*rush,119-46*Pulse(rush));
-    Draw(LegendRider(age),foot,199+26*w+36*rush,a,false,true);
-    if(t>.015f){
-     var point=foot+V(107,-92);
+    var foot=EscapeFoot(w,age);
+    int frame=LegendRider(age);
+    MountedPrint(frame,foot,Alpha(Colors.White,a),true);
+    if(frame==157&&flash>.001f){
+     var point=EscapePoint(foot);
      canvas.DrawLine(point-V(136*rush,-18),point,Alpha(dawnPearl,a*flash),4,true);
      DawnGlint(point,a*flash,52);
     }

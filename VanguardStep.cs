@@ -11,18 +11,35 @@ public sealed partial class Motion {
  public static Vector2 VanguardFoot(int id,bool beast,Vector2 start,Vector2 home,Vector2 plant,float entry,float back){
   if(back>=1)return home;
   if(entry<=0)return start;
-  float run=id==0?GutsAdvance(entry):Ease((entry-.095f)/.905f);
-  float lift=id==0?15*Pulse(entry/.49f):(beast?59:43)*Pulse((entry-.095f)/.905f);
-  float crouch=id==0?4*Pulse((entry-.48f)/.375f):6*Pulse(entry/.28f);
+  if(id==0){
+   // As the foil withdraws, load on the rear leg. End horizontal travel
+   // before the high guard. Never ease forward again on the wound frame.
+   float reach=Math.Min(1,Math.Abs(plant.X-start.X)/240);
+   float step=Math.Clamp((entry-.11f)/.52f,0,1);
+   var boot=start.Lerp(plant,Ease(step));
+   boot.X-=MathF.Sign(plant.X-start.X)*reach*9*Pulse(entry/.23f);
+   boot.Y+=3*Pulse(entry/.22f)-reach*9*Pulse(step);
+   return boot.Lerp(home,back)-V(0,9*Pulse(back));
+  }
+  float run=Ease((entry-.095f)/.905f);
+  float lift=(beast?59:43)*Pulse((entry-.095f)/.905f);
+  float crouch=6*Pulse(entry/.28f);
   var p=start.Lerp(plant,run)+V(0,crouch-lift);
   if(entry>=1)p=plant;
-  return p.Lerp(home,back)-V(0,(id==0?13:24)*Math.Max(0,Pulse(back)));
+  return p.Lerp(home,back)-V(0,24*Math.Max(0,Pulse(back)));
  }
  public static int VanguardStepPose(int id,bool beast,int index,float age,float entry,float back,bool last){
+  if(id==0){
+   if(back>.73f)return WaitingPose(0,false,false);
+   if(back>.19f)return 19;
+   if(age<0)return entry switch{<.09f=>26,<.395f=>18,<.592f=>19,<.849f=>20,_=>21};
+   if(age<.046f)return 22;
+   if((index&1)!=0)return age<.097f?21:25;
+   return 23;
+  }
   if(back>=.67f||entry<.12f&&age<0)return WaitingPose(id,beast,false);
-  if(back>.26f)return id==0?26:beast?67:60;
+  if(back>.26f)return beast?67:60;
   if(age<0){
-   if(id==0)return entry switch{<.345f=>18,<.632f=>19,<.908f=>20,_=>21};
    if(beast)return entry switch{<.32f=>66,<.69f=>65,_=>63};
    return entry switch{<.43f=>60,<.84f=>61,_=>45};
   }

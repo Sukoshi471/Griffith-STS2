@@ -127,7 +127,11 @@ try{
     if($entry.Length -lt 112 -or $entry.Length -gt 1GB){throw 'PCK: invalid size'}
     $s=$entry.Open()
     try{$hashes[$part]=Get-HawkDigest $s}finally{$s.Dispose()}
-    if(!$seal -and $hashes[$part] -ne $lock.candidatePck.sha256){throw 'PCK: changed assets or music. Review the source changes and candidate inventory.'}
+    $expectedPck=$lock.candidatePck.sha256
+    if($Candidate -and $lock.Contains('reviewedCandidatePcks') -and $lock.reviewedCandidatePcks.Contains($Version)){
+     $expectedPck=$lock.reviewedCandidatePcks[$Version].sha256
+    }
+    if(!$seal -and $hashes[$part] -ne $expectedPck){throw 'PCK: changed assets or music. Review the source changes and candidate inventory.'}
     $s=$entry.Open()
     try{
      $reader=[IO.BinaryReader]::new($s)

@@ -58,6 +58,7 @@ public sealed partial class Motion {
   if(age<0||age>=.184f||sample is {Visible:false})return;
   if(sample is {Metal:true})ClawParry(mark,axis,age,sample.surface==ClawSurface.Break);
   if(sample!=null&&sample.lost<=0)return;
+  if(sample is {Visible:true,Metal:false,lost:>0})SilverPuncture(mark,axis,age,false);
   float left=1-Ease(age/.116f);
   if(left<.01f)return;
   var d=stroke.Normalized();

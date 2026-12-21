@@ -2,14 +2,18 @@
 <style>
 body{margin:3vh auto;width:min(96%,1160px);background:#101217;color:#e6d6ba;font:15px/1.6 system-ui}header,nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap}small{letter-spacing:3px;color:#b89867}h1{margin:0 auto 0 0;font:normal 29px serif}canvas{width:100%;margin:12px 0;background:linear-gradient(transparent 85%,#101219bd 85.3%),radial-gradient(ellipse at 50% 104%,#a46749,#41383a 40%,#181f2a 72%,#0d1016);border-radius:8px}button,select{border:1px solid #524839;border-radius:5px;background:#1c1f26;color:inherit;padding:8px 12px;cursor:pointer;font:inherit;margin:3px}button:hover,button[aria-pressed=true]{background:#d9b782;color:#19151a}section{display:grid;grid-template-columns:84px 1fr;align-items:center;margin:10px 0;border-top:1px solid #36322f;padding-top:8px}p{color:#b7b2ab}
 </style>
-<header><h1 id=title>白鹰</h1><small>GRIFFITH　/　0.7.4-preview.2</small></header>
+<header><h1 id=title>白鹰</h1><small>GRIFFITH　/　<span id="ver"></span></small></header>
 <canvas width=1260 height=624 id=field></canvas>
 <nav><label>骷髅骑士音效 <select id=sfx><option value="">静音</option><option value="1">命中</option><option value="2">完全格挡</option></select></label><button id=again>重播</button><button id=next>自动轮播</button><label>追击段数 <select id=hits><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label>速度 <select id=speed><option>0.25</option><option>0.5</option><option selected>1</option></select> ×</label></nav>
 <div id=list></div><p>从测试包读取的动作帧。网页模拟站位和命中光效，实际伤害与时序以游戏为准。段数可自由试播，佐德在游戏中从两段起步。</p>
 <script>
-const d=__DATA__,files=__FILES__, $=id=>document.getElementById(id),g=$('field').getContext('2d'),buttons=[],images=d.sheets.map(s=>{let i=new Image;i.src=files['anim_'+s];return i});
-let id=25,start=0,auto=false;
+const d=__DATA__,files=__FILES__, $=id=>document.getElementById(id),g=$('field').getContext('2d'),buttons=[],images=d.sheets.map((s,k)=>s&&k?load('anim_'+s):null);
+function load(key){if(!files[key])throw Error(key);const img=new Image;img.src=files[key];return img}
+const talon=load('talon'),guard=load('guard');
+$('ver').textContent=d.version;
+let id=47,start=0,auto=false;
 const names=d.clips.map(c=>c.Name).concat(['白鹰','费蒙特','光之鹰'].flatMap(x=>['待机','受击','倒下'].map(y=>x+' · '+y))).concat(d.ascended.map(c=>c.Name));
+names.push('冲出魔窟 · 骑士动作层');
 let lastBeat=-1,voices=[];
 function stopVoices(){for(const a of voices)a.pause();voices=[];lastBeat=-1}
 function cue(m,k,elapsed){
@@ -19,15 +23,20 @@ function cue(m,k,elapsed){
  a.currentTime=Math.max(elapsed,0);a.play().catch(()=>{})
 }
 function select(i){stopVoices();id=i;start=performance.now();$('title').textContent=names[i];buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
-for(let [a,b,t] of [[25,29,'骷髅骑士'],[42,47,'使徒真身'],[0,9,'格里菲斯'],[9,16,'鹰之团'],[16,21,'新生鹰团'],[21,22,'铠甲'],[22,25,'佐德'],[29,33,'神之手'],[33,42,'状态']]){
+for(let [a,b,t] of [[47,48,'卡牌动作'],[25,29,'骷髅骑士'],[42,47,'使徒真身'],[0,9,'格里菲斯'],[9,16,'鹰之团'],[16,21,'新生鹰团'],[21,22,'铠甲'],[22,25,'佐德'],[29,33,'神之手'],[33,42,'状态']]){
  let row=document.createElement('section'),box=document.createElement('div');row.textContent=t;row.append(box);$('list').append(row);
  for(let j=a;j<b;j++){let btn=document.createElement('button');buttons[j]=btn;btn.textContent=names[j];btn.onclick=()=>select(j);box.append(btn)}
 }
 $('sfx').onchange=$('again').onclick=$('speed').onchange=$('hits').onchange=()=>select(id);
 $('next').onclick=()=>{auto=!auto;$('next').textContent=auto?'停止轮播':'自动轮播';select(id)};
 function draw(k,x,h,alpha=1,y=409){
- let [sx,sy,w,b]=d.areas[k],r=h/((k>=18&&k<=26||k>=108&&k<=116)?370:k>=99&&k<=107?385:k==1||k==13?355:k>=63&&k<=68?365:k>=117&&k<=119?310:k>=123?380:k>=45&&k<=50?352:b);
- if(k>=144)r=d.knight.scale[k-144];
+ if(d.hawk[k]){
+  const [pose,a,b,w,z,ax,ay,cx,cy,tx,ty]=d.hawk[k], r=.795;
+  g.save();g.globalAlpha=alpha;g.drawImage(pose>=9?guard:talon,a,b,w,z,x+(a-ax)*r,y+(b-ay)*r,w*r,z*r);
+  g.strokeStyle='#ebe5d9';g.lineWidth=2;g.beginPath();g.moveTo(x+cx,y+cy);g.lineTo(x+tx,y+ty);g.stroke();g.restore();return
+ }
+ let [sx,sy,w,b]=d.areas[k],r=h/((k>=18&&k<=26||k>=108&&k<=116)?370:k>=99&&k<=107?385:k==1||k==13?355:k>=63&&k<=68?365:k>=45&&k<=50?352:b);
+ if(k>=144&&k<162)r=d.knight.scale[k-144];
  g.globalAlpha=alpha;g.fillStyle='#100d1166';g.beginPath();g.ellipse(x,y,Math.min(100,w*r*.36),14,0,0,7);g.fill();
  const part=(a,z,m,n)=>g.drawImage(images[Math.floor(k/9)],a,z,m,n,x+(a-sx-w/2)*r,y+(z-sy-b)*r,m*r,n*r);
  if(k===150){part(39,818,342,196);part(39,1014,263,26);part(39,1040,342,177)}
@@ -37,7 +46,15 @@ function draw(k,x,h,alpha=1,y=409){
 function tick(now){
  const c=d.clips[id], chase=[9,16,21].includes(id),h=chase?+$('hits').value:1,sec=(now-start)*.001*+$('speed').value,dur=(c?.Seconds||1.6)+(h-1)*.115,u=(sec%(dur+.88))/dur,f=id>=33?Math.floor((id-33)/3):id<9?Math.floor(id/3):id>=16&&id<21?1:0,idle=d.idle[f][Math.floor(sec*2.5)%4],live=u<1;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1260,624);g.translate(0,130);
- if(id>=42){
+ if(id===47){
+  const ms=Math.floor((sec%1.8)*1000)-400, sample=d.escape[ms];
+  if(sample){
+   const [frame,fx,fy,rate,opacity]=sample,[a,b,w,h]=d.areas[frame];
+   g.save();g.translate(580+fx,590+fy);g.scale(-rate,rate);g.globalAlpha=opacity;
+   g.drawImage(images[Math.floor(frame/9)],a,b,w,h,-w*.5,-h,w,h);g.restore()
+  }
+  g.fillStyle='#e7d6b3';g.font='18px system-ui';g.fillText('仅展示骑士动作层，未叠加卡图、闪光和声音',22,448)
+ }else if(id>=42){
  let a=d.ascended[id-42],r=(sec%(a.Seconds+1.3)),v=clamp7((r-.6)/a.Seconds);
  function clamp7(z){return Math.max(0,Math.min(1,z))}
  draw(d.idle[2][Math.floor(sec*2.5)%4],246,310);
@@ -82,6 +99,6 @@ function tick(now){
  }
  if(auto&&sec>=dur+.86)select((id+1)%names.length);requestAnimationFrame(tick)
 }
-Promise.all(images.map(i=>i.decode())).then(()=>{select(id);requestAnimationFrame(tick)})
+Promise.all([...images.filter(Boolean),talon,guard].map(i=>i.decode())).then(()=>{select(id);requestAnimationFrame(tick)})
 </script></html>
 

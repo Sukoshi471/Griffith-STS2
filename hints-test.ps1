@@ -1,3 +1,5 @@
+. ./claw-read-test.ps1
+. ./silver-path-test.ps1
 $hintEgg=$x.StartingRelics[0].ToMutable()
 $hintEgg.ResetBattle()
 $ids=@([WhiteHawk.Duel]::All.Key)

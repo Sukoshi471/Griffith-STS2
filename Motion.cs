@@ -42,6 +42,7 @@ public sealed partial class Motion {
   try{actors.Add(b,new Motion(b,id));}catch(Exception ex){Warn(ex);}
  }
  public static void Form(Sprite2D b,int id){
+  if(actors.TryGetValue(b,out var prior)){prior.spacing=default;prior.checkRoomAt=-1;}
   if(actors.TryGetValue(b,out var m)){m.ClearLine(false);m.ResetStroke();m.ClearStudy();m.form=id;m.slapStart=-20;m.guardDawnAt=-90;m.foilSerial++;m.steelSerial++;m.steelRecorded=0;m.steelSync=false;m.talonBeat=0;m.DropFoil();m.ClearWarp();m.clawSeen=false;m.clawEchoAt=m.clawReleaseAt=-40;m.intent=0;m.intentAt=m.lastBeat=m.talonEnd=m.bladeEnd=-30;m.talonPlaying=false;m.wounded=null;m.ending=false;m.canvas.Position=new(0,b.Texture.GetHeight()*.5f);m.canvas.Scale=Vector2.One/b.Scale.X;m.main.Clip=null;m.dead=-10;}
  }
  // SkinChanger constructs a real NCreatureVisuals inside its selection preview.
@@ -77,6 +78,7 @@ public sealed partial class Motion {
    // The parent retains the original bounds, hit testing and the game's transforms.
    canvas.Position=new(0,body.Texture.GetHeight()*.5f);
    canvas.Scale=Vector2.One/body.Scale.X;
+   spacing=default;
    // The death layer reparents this very canvas. Its plates are already
    // present. Starting new decodes for cards that cannot be played would
    // also force uploads just after the last hit.
@@ -97,8 +99,10 @@ public sealed partial class Motion {
  static void Warm(params int[] ids){foreach(int i in ids)if(Sheet(i)==null)throw new Exception(Frames.Sheets[i]);}
  public static void Team(Creature owner,int mask,int forms=0,bool armor=false){
   Try(owner,m=>{
-   if(m.fieldMask!=mask||m.knownForms!=forms){m.ReadyReplies(mask,forms);m.LoadLane(mask);}
+   m.fieldOwner=owner;
+   if(m.fieldMask!=mask||m.knownForms!=forms){m.ReadyReplies(mask,forms);m.LoadLane(mask);m.PrimeRecovery(mask);}
    m.knownForms=forms;m.fieldArmor=armor&&m.form==0;if(m.fieldArmor)m.ReadyIron();m.next=0;
+   m.checkRoomAt=-1;
    if(m.fieldMask==mask)return;
    m.fieldMask=mask;
    if((mask&1)!=0){m.LoadSweep(armor);Warm(2,12,20);Prepare("Greatsword");Prepare("Berserker");}
@@ -113,6 +117,7 @@ public sealed partial class Motion {
   });
  }
  void Stop(){
+  RestoreEnemy();
   ClearLine(true);ClearStudy();
   if(GodotObject.IsInstanceValid(tree))tree.ProcessFrame-=Step;
   // Both parties can be reparented by the native death layer. Preserve
@@ -151,7 +156,7 @@ public sealed partial class Motion {
    foreach(var enemy in actor.CombatState.Enemies){
     if(enemy.IsAlive&&enemy.GetCreatureNode() is NCreature target&&target.IsInsideTree()){
      var at=m.ShowHit(target);
-     if(at.IsFinite()&&at.Length()<2600)m.main.Targets.Add(at);
+     if(m.OnStage(at))m.main.Targets.Add(at);
     }
    }
    m.StageStroke(actor);
@@ -228,7 +233,7 @@ public sealed partial class Motion {
    tr==main&&form<3&&id==0?form==0?"Rapier":form==1?"Rift":"Falcon":null;
   if(to!=null&&to.GetCreatureNode() is NCreature node&&node.IsInsideTree()){
    tr.Aim=ShowHit(node);
-   tr.HasAim=tr.Aim.IsFinite()&&tr.Aim.Length()<2600;
+   tr.HasAim=OnStage(tr.Aim);
   }
   canvas.QueueRedraw();
  }
@@ -237,6 +242,7 @@ public sealed partial class Motion {
  double next;
  void Step(){
   try{
+   RespectScreens();
    if(!canvas.CanProcess())return;
    // A combat pause can leave the tree and UI running. Both witnesses
    // of the hill use its clock, including the sword array and the tethers.
@@ -248,6 +254,9 @@ public sealed partial class Motion {
    Sound(main);Sound(chase);Sound(left);Sound(right);Sound(rear);Expire(main);Expire(chase);Expire(left);Expire(right);Expire(rear);
    if(revealing){revealing=false;foreach(var t in reveals){RevealTick(t);revealing|=t.Clip!=null;}}
    bool moving=ReceivingAid||PowerMoving||StrokePlaying||EdgeReady||lineBusy||clock-threadChange<1.08||enemyMarks.Count>0||clock-lastSortie<.38||ReadBladeMoving||ClawMoving||OmenMoving||CrestMoving||MarchMoving||BondMoving||ChoiceMoving||EmberMoving||GuardMoving||SiegeMoving||RaidMoving||ChargeMoving||EchoMoving||OathMoving||WoundMoving||HeavyMoving||TalonMoving||Leaving||form==5||(AtCouncil&&pressure.OpeningTime<3)||UnderStone||PalmOnStage||WarpMoving||revealing||main.Clip!=null||chase.Clip!=null||left.Clip!=null||right.Clip!=null||rear.Clip!=null||clock-hurt<.43||dead>=0;
+   if(!moving||!spacing.Fitted){
+    try{CheckFieldRoom();}catch(Exception ex){checkRoomAt=clock+1;Warn(ex);}
+   }
    next=clock+(moving?0:.09);
    canvas.QueueRedraw();
   }catch(Exception ex){Fail(ex);}
@@ -256,6 +265,7 @@ public sealed partial class Motion {
  static Vector2 V(float x,float y)=>new(x,y);
  static Color Alpha(Color c,float a)=>new(c,Math.Clamp(a,0,1));
  void Draw(int idx,Vector2 foot,float height,float alpha=1,bool shade=true,bool mirror=false){
+  if(Frames.Retired(idx)){GD.PushWarning($"[WhiteHawk] Retired motion frame {idx}");return;}
   int hawk=HawkPose(idx);
   if(hawk>=0){DrawHawk(hawk,foot,height,alpha,shade,mirror);return;}
   if((idx is >=9 and <=17 or >=93 and <=98 or >=102 and <=107)&&DrawReborn(idx,foot,height,alpha,shade,mirror))return;
@@ -263,14 +273,7 @@ public sealed partial class Motion {
   idx=ArmorCel(idx);
   if(idx is >=144 and <162){DrawKnight(idx,foot,alpha,shade);return;}
   var rect=Frames.Regions[idx];
-  float ratio=height/rect.Size.Y;
-  if(idx is >=18 and <=26 or >=108 and <=116)ratio=height/370;
-  else if(idx is >=99 and <=107)ratio=height/385;
-  else if(idx is 1 or 13)ratio=height/355;
-  else if(idx is >=63 and <=68)ratio=height/365;
-  else if(idx is >=117 and <=119)ratio=height/310;
-  else if(idx is >=123 and <=125)ratio=height/380;
-  else if(idx is >=45 and <=50)ratio=height/352;
+  float ratio=FigureScale(idx,height);
   var size=rect.Size*ratio;
   if(shade){
    if(stepping&&StepFrame(stepId,idx)){
@@ -330,7 +333,7 @@ public sealed partial class Motion {
   if(form==4){KnightAction(p);return;}
   if(main.Style!=null){SwordPose(p,main.Style);return;}var c=main.Clip;float u=U(main);float k=Pulse(u);
   float dir=form<3?1:-1;
-  float distance=main.HasAim?Math.Clamp(Math.Abs(main.Aim.X)-137,0,1900):100;
+  float distance=main.HasAim?Math.Clamp(Math.Abs(main.Aim.X)-137,0,1900/StageZoom):100;
   bool dash=form<3?main.Id==0&&form!=1:c.Fx is Clips.Cut or Clips.Thrust;
   float shift=dash?distance*(1-MathF.Pow(1-Math.Clamp((u-.13f)/.33f,0,1),3))*Math.Clamp((1-u)/.25f,0,1):k*16;
   var foot=p+V(dir*shift,0);
@@ -359,7 +362,7 @@ public sealed partial class Motion {
  void Follow(){if(chase.Id==12){BerserkStrike();return;}
   if(chase.Id is 0 or 7){VanguardSignature();return;}
   var c=chase.Clip;float u=U(chase);
-  float reach=chase.HasAim?Math.Clamp(chase.Aim.X-120,50,1900):220;
+  float reach=chase.HasAim?Math.Clamp(chase.Aim.X-120,50,1900/StageZoom):220;
   float x=Mathf.Lerp(55,reach,1-MathF.Pow(1-Math.Min(1,u/.34f),3));
   var foot=V(x,12);
   float a=Math.Min(1,Math.Min(u*14,(1-u)*9));

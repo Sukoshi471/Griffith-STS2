@@ -10,7 +10,7 @@ public partial class CrimsonEgg {
  static string NamesFor(int mask)=>string.Join(" · ",Enumerable.Range(0,12).Where(i=>(mask&(1<<i))!=0).Select(i=>Flight.Names[i]));
  public string AllyStatus(int id){
   bool used=Used(id);
-  string text=Flight.Names[id]+"   "+(used?"◇ ":"◆ ")+HawkText.T(used?"已行动":"可行动");
+  string text=Flight.Names[id]+"   "+(used?"◇ ":"◆ ")+HawkText.T(used?"常规已用":"常规可用");
   if(!used&&(acted&(1<<id))!=0)text+="  ·  "+HawkText.T("本回合已行动");
   return text;
  }

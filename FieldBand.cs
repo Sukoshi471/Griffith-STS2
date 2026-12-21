@@ -22,10 +22,10 @@ public sealed partial class Motion {
    _=>giant?V(106,0):V(42,0)
   };
  }
- Vector2 RankShift(int slot){
+ static Vector2 BaselineShift(int slot,int fieldMask,int knownForms,bool fieldArmor,bool mounted){
   // In the fourth act the white horse occupies a much wider saddle than
   // the original infantry stance. Keep it clear of the leader's sword.
-  if(AtCouncil&&woundHeight>250&&(fieldMask&0xf80)==0)
+  if(mounted&&(fieldMask&0xf80)==0)
    return V(slot switch{0=>96,1=>-63,_=>73},0);
   if(fieldArmor&&(fieldMask&1)!=0){
    if(slot==0)return V(55,0);
@@ -35,7 +35,9 @@ public sealed partial class Motion {
    return V(slot==0?37:slot==2?51:0,0);
   return RankOffset(slot,fieldMask,knownForms);
  }
- Vector2 StationFoot(int slot)=>FieldPosition(slot)+RankShift(slot);
+ Vector2 RankShift(int slot)=>StationFoot(slot)-FieldPosition(slot);
+ Vector2 StationFoot(int slot)=>spacing.Fitted&&slot is >=0 and <=2?spacing.Foot(slot):
+  FieldPosition(slot)+BaselineShift(slot,fieldMask,knownForms,fieldArmor,AtCouncil&&woundHeight>250);
  Vector2 BandHome(int id)=>StationFoot(FieldSlot(fieldMask,id));
  Vector2 BondRise(int slot){
   for(int id=0;id<12;id++){
@@ -122,6 +124,13 @@ public sealed partial class Motion {
    if(WatchRidge(id,slot,ref pose,ref shift,ref tilt,opacity))continue;
    if(fall==0)InsideStep(slot,ref shift,ref tilt);
    h=ParkHeight(id,pose,slot);
+   // Give the returning foil a little room. No step or swing is inferred
+   // from card order. Only a confirmed pursuit can leave the station.
+   if(id==0&&pose==26&&!fieldArmor&&fall==0&&main.Clip!=null&&main.Style?.Key==0&&SteelBound&&steelRecorded>0){
+    float give=Pulse((float)(clock-steelAt[0])/.184f);
+    tilt-=.058f*give;
+    shift.X-=9*give;
+   }
    foot+=shift;
    GroundInk(V(foot.X,StationFoot(slot).Y),pose,h,opacity,id==7&&beast,Math.Max(0,-shift.Y));
    canvas.DrawSetTransform(foot,tilt);

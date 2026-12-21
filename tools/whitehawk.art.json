@@ -1,6 +1,59 @@
 {
   "images": [
     {
+      "name": "load-step.png",
+      "source": "art/oath/load-step.png",
+      "usage": "普通格斯追击时扛剑蹬地",
+      "baseline": "0.10.4-local.11",
+      "author": "白鹰项目，项目原图集衍生动作",
+      "original": "art/motion/guts.png",
+      "sha256": "45A06377CB4421D78969846AD1927AE16DDF4D93D41C0C3D18351745ABA5F74F",
+      "release": "0.10.4"
+    },
+    {
+      "name": "load-apex.png",
+      "source": "art/oath/load-apex.png",
+      "usage": "普通格斯追击时翻剑过顶",
+      "baseline": "0.10.4-local.11",
+      "author": "白鹰项目，项目原图集衍生动作",
+      "original": "art/motion/guts.png",
+      "sha256": "491C47F7EB05302CF794D1BE81C243550B88D9B548458B7ECE72D13DEBFC57D5",
+      "release": "0.10.4"
+    },
+    {
+      "name": "steel-deflect.png",
+      "source": "art/oath/steel-deflect.png",
+      "usage": "普通格斯大剑全挡。仅取原表第 3–8 格，在引擎中朝受力方向旋转、冷色调制",
+      "baseline": "0.10.4-local.9",
+      "author": "CodeManu",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://codemanu.itch.io/vfx-free-pack",
+      "original": "Effect_Impact_1_291x301.png",
+      "sha256": "E9C617918526F839E1382E4DA6B01ABF62DC6BA0262ECB08F0ABFEFA1290D839",
+      "release": "0.10.4"
+    },
+    {
+      "name": "recovery-strip.png",
+      "source": "art/oath/recovery-strip.png",
+      "usage": "格斯最后下斩后的低架、提柄和转肩",
+      "baseline": "0.10.4-local.9",
+      "author": "白鹰项目，项目原图集衍生动作",
+      "original": "art/motion/guts.png",
+      "sha256": "46CF1FBD97FD0685FC7358BAF1F8AC5DD51A6C5B75FA13B065997F5A0C372EB1",
+      "release": "0.10.4"
+    },
+    {
+      "name": "recovery-guard.png",
+      "source": "art/oath/recovery-guard.png",
+      "usage": "格斯回收中的竖剑过渡",
+      "baseline": "0.10.4-local.9",
+      "author": "白鹰项目，项目原图集衍生动作",
+      "original": "art/motion/guts.png + art/oath/recovery-strip.png",
+      "sha256": "CA5E05A8ABBF70D3915A47251118F15DBB4475B725A642593D76C02750346076",
+      "release": "0.10.4"
+    },
+    {
       "name": "air.png",
       "source": "art/oath/air.png",
       "usage": "战斗动作与演出",
@@ -314,7 +367,166 @@
       "usage": "战斗动作与演出",
       "baseline": "0.10.2",
       "sha256": "629FA505CD456F5D8C602EF7E4BA926CAC5DE424D7648A0D9FA5F9178D94BC71"
+    },
+    {
+      "name": "puncture-0.png",
+      "source": "art/silver/puncture-0.png",
+      "usage": "银甲细剑命中第 1 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Alternative 2/4/Alternative_2_19.png",
+      "sha256": "6A7B92854F26A63F908005D37CB7D8C925136799DAA2D595788066898E2C9609",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-1.png",
+      "source": "art/silver/puncture-1.png",
+      "usage": "银甲细剑命中第 2 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Alternative 2/4/Alternative_2_20.png",
+      "sha256": "E80535EAF7F5DAFCCDA8ECA93CB382E4196A0D4AC8C6BB34BFC768F3C2518675",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-2.png",
+      "source": "art/silver/puncture-2.png",
+      "usage": "银甲细剑命中第 3 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Alternative 2/4/Alternative_2_21.png",
+      "sha256": "663FC060AFDD1F5321E2DD8F248F1B3D8C308360AF5B80461D26BC3601BDD8E4",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-3.png",
+      "source": "art/silver/puncture-3.png",
+      "usage": "银甲细剑命中第 4 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Alternative 2/4/Alternative_2_22.png",
+      "sha256": "3890EDFE72B78C2BA346E6D5D04A68F89E6BECFE8AFC1562455A822FD8A0011B",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-4.png",
+      "source": "art/silver/puncture-4.png",
+      "usage": "银甲细剑命中第 5 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Alternative 2/4/Alternative_2_23.png",
+      "sha256": "C66A184B8334048269925F9F71475F38C62E5434BB8BB1CDB30EC9CDB833FD04",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-5.png",
+      "source": "art/silver/puncture-5.png",
+      "usage": "银甲细剑命中第 6 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Alternative 2/4/Alternative_2_24.png",
+      "sha256": "9F37166BBE4771968885188935570199168DCCC581A77C075A2E3298D3C89851",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-gold-0.png",
+      "source": "art/silver/puncture-gold-0.png",
+      "usage": "银甲鹰爪第三段命中第 1 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Classic/4/Classic_19.png",
+      "sha256": "FB7229167AF0C34B092A5B7E6870502F65654AD11BDF86C24614190EAA72F357",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-gold-1.png",
+      "source": "art/silver/puncture-gold-1.png",
+      "usage": "银甲鹰爪第三段命中第 2 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Classic/4/Classic_20.png",
+      "sha256": "B5383B2D15D38AADE2924C4718435339232B6B697415174C28C3C330F746DD50",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-gold-2.png",
+      "source": "art/silver/puncture-gold-2.png",
+      "usage": "银甲鹰爪第三段命中第 3 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Classic/4/Classic_21.png",
+      "sha256": "37F392D3FCA92165F7655F8429F1CA0D1F4C20731468110D15A858955D8EBFA9",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-gold-3.png",
+      "source": "art/silver/puncture-gold-3.png",
+      "usage": "银甲鹰爪第三段命中第 4 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Classic/4/Classic_22.png",
+      "sha256": "87E6355348045802EA3734D729A15A947904F6222C970EB8BEA063CECF4F9185",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-gold-4.png",
+      "source": "art/silver/puncture-gold-4.png",
+      "usage": "银甲鹰爪第三段命中第 5 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Classic/4/Classic_23.png",
+      "sha256": "D49C9BDB9937B7C9A747FDE99EB6B4EE67D4E8C566445D9A9DA39E3FF9FCA87D",
+      "release": "0.10.4"
+    },
+    {
+      "name": "puncture-gold-5.png",
+      "source": "art/silver/puncture-gold-5.png",
+      "usage": "银甲鹰爪第三段命中第 6 帧",
+      "baseline": "0.10.4-local.3",
+      "author": "Cethiel",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/weapon-slash-effect",
+      "original": "Cethiel/Classic/4/Classic_24.png",
+      "sha256": "CB00E9CD20ED969878DEA87666A58E8F2A84CA8CEAA7E267F9B858E446B15939",
+      "release": "0.10.4"
     }
   ],
-  "retired": []
+  "retired": [
+    {
+      "source": "art/bosses.png",
+      "sha256": "347B291FDDEBD10775A5F558928DFD51383CE7CCFA77604E75B49FAB67109FDF",
+      "retiredIn": "0.10.4",
+      "previous": "v0.10.3",
+      "reason": "旧骷髅骑士动作退役，神之手半幅保留于 art/council/body5.png，保留动作编号。"
+    },
+    {
+      "source": "art/motion/ride.png",
+      "sha256": "91572367463D52F4B350DDD31123321AB8ACC80BDEBDD10CEBBE1F4741E7C0E8",
+      "retiredIn": "0.10.4",
+      "previous": "v0.10.3",
+      "reason": "旧骷髅骑士动作退役，神之手半幅保留于 art/council/body5.png，保留动作编号。"
+    }
+  ]
 }

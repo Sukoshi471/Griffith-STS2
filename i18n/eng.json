@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "Vanguard acted. Hit {0} times.",
+ "先锋尚未出手，攻击{0}次。": "Vanguard hasn't acted. Hit {0} times.",
+ "若目标存活，{0}追击。": "If the target survives, {0} follows up.",
+ "常规可用": "Regular ready",
+ "常规已用": "Regular spent",
  "鹰击": "Hawk Strike",
  "剑技。造成{HawkValue}点伤害。": "Sword Art. Deal {HawkValue} damage.",
  "列阵": "Form Ranks",

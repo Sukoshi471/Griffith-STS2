@@ -29,7 +29,7 @@ public sealed partial class Motion {
   return image==null?null:ImageTexture.CreateFromImage(image);
  }
  static void WarmTalon(){
-  try{talonArt??=ReadTalon("talon.png");guardArt??=ReadTalon("talon-guard.png");talonEye??=ReadTalon("talon-eye.png");WarmClawBrush();}
+  try{talonArt??=ReadTalon("talon.png");guardArt??=ReadTalon("talon-guard.png");talonEye??=ReadTalon("talon-eye.png");WarmClawBrush();WarmPuncture();}
   catch(Exception ex){Warn(ex);}
  }
  // Body, shop and combat use the same registered white-mantle drawings.
@@ -49,7 +49,7 @@ public sealed partial class Motion {
   pos=default;
   if(target?.GetCreatureNode() is not NCreature node||!node.IsInsideTree())return false;
   pos=ShowHit(node);
-  return pos.IsFinite()&&pos.Length()<2600;
+  return OnStage(pos);
  }
  public static void TalonAim(Creature actor,int stage,Creature target,int key=31)=>Try(actor,m=>{
   if(m.form>=3||m.dead>=0||!TalonLoaded)return;
@@ -159,6 +159,8 @@ public sealed partial class Motion {
    // The third drawing's jaw projects above the swept-back steel.
    case 10 when activeTip.HasValue:Band(413,0,691,123);Band(413,123,806,406);break;
    case 13 when activeTip.HasValue:Band(833,0,1119,83);Band(833,83,1254,406);break;
+   case 14 when activeTip.HasValue:Band(0,410,251,470);Band(0,470,398,812);break;
+   case 15 when activeTip.HasValue:Band(410,422,671,499);Band(410,499,805,810);break;
    case 2 when activeTip.HasValue:Band(800,60,1141,395);break;
    case 3 when activeTip.HasValue:
     Band(0,405,393,540);Band(0,540,311,554);Band(0,554,287,558);
@@ -191,14 +193,14 @@ public sealed partial class Motion {
    if(selectedBlade!=31)ready=intent==0?(age<.08f?BladeFrame(selectedBlade,6):12):BladeFrame(selectedBlade,intent==1&&age<.13f?0:1);
    bool stacked=fieldMask!=0;
    if(stacked)ready=intent switch{
-    0=>age<.072f?10:0,1=>age<.052f?0:10,_=>age<.041f?10:13
+    0=>age<.072f?10:0,1=>age<.052f?0:10,_=>age<.041f?10:RankGuard(selectedBlade)
    };
    float brace=intent==0?1-Ease(age/.17f):stacked&&intent==2?1:Ease(age/.12f);
    var guard=origin+V((stacked?-22:-8)*brace,0);
    GroundInk(guard,90,310,1,false);
    Vector2 aim=default;
    bool aimed=intent==2&&lockTarget?.IsAlive==true&&Point(lockTarget,out aim);
-   bool high=stacked&&ready is 10 or 13;
+   bool high=stacked&&ready is 10 or 13 or 14 or 15;
    var edge=guard+(high?ClawReadyPoint(ready,aimed?aim.Y:-148,brace):RapierTip(ready));
    TalonFigure(ready,guard,1,high?edge:null);
    if(clawBare)return true;

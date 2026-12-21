@@ -7,11 +7,11 @@ public sealed partial class Motion {
  static int SceneLead(int key)=>IsCrest(key)?CrestLeadMs(key):IsMarch(key)?MarchLeadMs(key):IsBond(key)?BondLeadMs(key):IsChoice(key)?ChoiceLeadMs(key):EmberLeadMs(key);
  void SceneSound(int key,int cue){
   if(key is 50 or 54 or 55 or 81)return;
+  if(key is 75 or 79)Warm(17);
   if(IsCrest(key)){CrestSound(key,cue);return;}
   if(IsMarch(key)){MarchSound(key,cue);return;}
   if(IsBond(key)){BondSound(key,cue);return;}
   if(!IsChoice(key)){EmberSound(key,cue);return;}
-  if(key==75)Warm(17);
   if(key==84)crownEgg??=Art.Tex("egg");
   ChoiceSound(key,cue);
  }

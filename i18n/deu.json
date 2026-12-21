@@ -1,4 +1,9 @@
 {
+ "先锋已出手，攻击{0}次。": "Vorhut hat gehandelt. {0} Treffer.",
+ "先锋尚未出手，攻击{0}次。": "Vorhut hat noch nicht gehandelt. {0} Treffer.",
+ "若目标存活，{0}追击。": "Überlebt das Ziel, setzt {0} nach.",
+ "常规可用": "Regulär bereit",
+ "常规已用": "Regulär verbraucht",
  "鹰击": "Falkenschlag",
  "剑技。造成{HawkValue}点伤害。": "Schwertkunst. Schaden {HawkValue}.",
  "列阵": "Formation",

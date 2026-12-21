@@ -48,6 +48,7 @@ public sealed partial class Motion {
    ClawParry(at,steel,age,kind==ClawSurface.Break);
   }
   if(clawDamage[i].lost<=0)return;
+  if(Silver&&!plate)SilverPuncture(at,ClawReachAxis(clawHits[i],i),age,i==2);
   float f=1-Ease(age/(i==2?.176f:.128f));
   float core=1-Ease(age/(i==2?.066f:.048f));
   if(f<.002f)return;

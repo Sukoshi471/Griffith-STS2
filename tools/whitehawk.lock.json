@@ -7,6 +7,62 @@
     "baseline": "0.10.2",
     "sha256": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
   },
+  "reviewedCandidatePcks": {
+    "0.10.4-local.14": {
+      "source": "0.10.4-local.13",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Identical PCK. Respect native map, deck and shop screens, independent of attack rules.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.13": {
+      "source": "0.10.4-local.12",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Identical PCK. Height-aware terminal return in candidate DLL only.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.12": {
+      "source": "0.10.4-local.11",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Identical PCK. Normal pursuit grip and boot contact only in the candidate DLL.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.11": {
+      "source": "0.10.4-local.10",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Byte-identical PCK. Two new DLL drawings for the shoulder step and apex. No asset replacements.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.10": {
+      "source": "0.10.4-local.9",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Byte-identical PCK. Adjust recovery exposure inside the existing actor clock. No resource replacements.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.9": {
+      "source": "0.10.4-local.8",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Verified local.8 PCK, byte-identical. New recovery art is registered separately in the candidate DLL.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.8": {
+      "source": "0.10.4-local.7",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Same reviewed local.7 PCK, checked by hash. Only presentation code changes.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4-local.7": {
+      "source": "0.10.4-local.6",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Retire anim_ride, trim unused knight rows from anim_boss and anim_abyss. All other 291 entries byte-identical.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.4": {
+      "source": "0.10.4-local.14",
+      "review": "tools/Check-KnightMigration.py",
+      "change": "Release uses the audited .14 PCK. Retired ride and the unused boss and abyss regions. All 291 other entries unchanged.",
+      "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    }
+  },
   "packages": {
     "0.10.2": {
       "channel": "release",
