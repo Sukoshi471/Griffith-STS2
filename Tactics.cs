@@ -542,7 +542,7 @@ public sealed class MiuraOrder82:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder83:FalconCard {
  public override string Theme=>HawkText.T("消耗");
- public MiuraOrder83():base(83,"深渊之手",0,CardRarity.Rare,5,2,'X',"造成{HawkValue}点伤害X次。本场战斗每消耗1张牌，额外攻击1次，最多额外8次。"){}
+ public MiuraOrder83():base(83,"深渊之手",0,CardRarity.Rare,5,2,'X',"攻击X次，每次造成{HawkValue}点伤害。本场战斗每消耗1张牌，攻击次数+1。"){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraOrder84:FalconCard {

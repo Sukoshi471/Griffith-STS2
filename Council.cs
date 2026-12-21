@@ -188,7 +188,7 @@ public partial class CrimsonEgg {
     offered=Enumerable.Range(0,7).Where(Has).DefaultIfEmpty(-1).Last();
     Motion.MarkWitness(council.Creature,offered);
     if(offered>=0&&Space){
-     Notice(name+HawkText.T("城堡的代价　·　")+Flight.Names[offered]+HawkText.T("本战离队"));
+     Notice(name+HawkText.T("城堡的代价　·　")+Flight.Names[offered]+(HawkText.Locale=="zhs"?"将离队至战斗结束":HawkText.T("本战离队")));
      await CardPileCmd.AddGeneratedCardToCombat(me.CombatState.CreateCard<DistantKeep>(Owner),PileType.Hand,Owner,CardPilePosition.Bottom);
      if(p.Hand.Cards.Any(card=>card is DistantKeep))Motion.OfferedView(council.Creature,offered);
     }else Notice(name+HawkText.T("城堡已远去"));

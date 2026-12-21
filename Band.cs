@@ -41,6 +41,7 @@ public partial class CrimsonEgg:CustomRelicModel {
  public override RelicRarity Rarity=>RelicRarity.Starter;
  public override RelicModel GetUpgradeReplacement()=>ModelDb.Relic<AwakenedEgg>();
  public int ChaseHits(int rank)=>ChasePlan.CountHits(rank,Dark,Buff(76),this is AwakenedEgg);
+ // Legacy save field. The one-off shield has been retired.
  [SavedProperty] public int DawnShield{get;set;}
  [SavedProperty] public int Fate {get;set;}
  [SavedProperty] public int Vanguard {get;set;}
@@ -86,7 +87,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(!VanguardOnField)lines.Add(ReserveNotice);
   if(VanguardOnField&&Buff(76)>0&&AttackSignals<3)lines.Add(AttackSignals==2?HawkText.T("铠甲 · 下次攻击追击"):HawkText.T("铠甲 · 第三次攻击追击"));if(Dark)lines.Add(HawkText.T("每回合 +1 能量 · ")+WarpStatus());
   if(Dark&&warpNote!=null)lines.Add(warpNote);
-  if(Defiant)lines.Add(HawkText.T("接力 ")+Math.Min(manual,3)+"/3"+(Sworn(1)&&!VowSpent(1)?HawkText.T(" · 指挥 ")+Math.Min(vowBlock,15)+"/15":""));
+  if(Defiant)lines.Add(GuardReadout+" · "+HawkText.T("接力 ")+Math.Min(manual,3)+"/3"+(Sworn(1)&&!VowSpent(1)?HawkText.T(" · 指挥 ")+Math.Min(vowBlock,15)+"/15":""));
   if(Streak>=1&&CanAct(0))lines.Add(HawkText.T("再打攻击 → 先锋追击"));
   if(Sword(Previous))lines.Add(HawkText.F($"剑技 {chain.Count} 连 · {Duel.Find(Previous).Name}")+(Buff(55)>0&&!Danced&&chain.Count==2?HawkText.T(" · 舞蹈 2/3"):""));
   return string.Join("\n",lines);
@@ -115,11 +116,7 @@ public partial class CrimsonEgg:CustomRelicModel {
   if(firstRound)ShowBody();
   SyncWarpCounter();
   Motion.Team(me,Team,War.Forms,Buff(76)>0);
-  if(firstRound&&DawnShield>0&&Route==Road.Defiance){
-   var received=await CreatureCmd.GainBlock(me,DawnShield,ValueProp.Move,null,false);
-   if(received>0)Motion.OpeningShield(me);
-   DawnShield=0;
-  }
+  if(firstRound&&Defiant)DawnShield=0;
   int bonus=SacrificeEnergy(firstRound);
   if(bonus>0){
    int prior=Owner.PlayerCombatState.Energy;

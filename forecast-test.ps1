@@ -21,7 +21,10 @@
    }elseif($card.Key -eq 58){
     Assert-HawkTest ($real -eq $energy*2+$extra) 'paired cuts'
    }else{
-    Assert-HawkTest ($real -eq $energy+[WhiteHawk.Motion]::AbyssBonusMarks($extra)) 'burned cap'
+    Assert-HawkTest ($extra -eq $spent -and $real -eq $energy+$spent) "exhaust bonus X=$energy exhausted=$spent"
+    $marks=[WhiteHawk.Motion]::AbyssBonusMarks($extra)
+    $digits=[WhiteHawk.Motion]::AbyssBonusDigits($extra)
+    Assert-HawkTest (($marks+$digits) -eq $spent -and $marks -le 8 -and ($digits -eq 0 -or $marks -eq 0)) 'ring or exact number'
    }
   }}}
  }

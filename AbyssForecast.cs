@@ -1,9 +1,9 @@
 namespace WhiteHawk;
 
 public sealed partial class Motion {
- // The inner corona is paid X. The eight outer sockets are the separate
- // exhaust allowance. Their slots do not rotate as the count changes.
- public static int AbyssBonusMarks(int extra)=>Math.Clamp(extra,0,8);
+ // Eight is a layout constraint only. Larger counts use the complete number.
+ public static int AbyssBonusMarks(int extra)=>extra is >0 and <=8?extra:0;
+ public static int AbyssBonusDigits(int extra)=>extra>8?extra:0;
  public static int AbyssPaidMarks(int energy)=>energy is >0 and <=8?energy:0;
  public static Vector2 AbyssOffset(float facing,float age){
   float loose=1-Ease(age/.158f);
@@ -32,7 +32,7 @@ public sealed partial class Motion {
   canvas.DrawArc(center,inner,0,Mathf.Tau,36,Alpha(gripShade,.91f*a),5,true);
   canvas.DrawArc(center,inner,0,Mathf.Tau,36,Alpha(energy>0?gold:gripIron,.51f*a),1.6f,true);
   canvas.DrawArc(center,outer,0,Mathf.Tau,48,Alpha(gripShade,.92f*a),5,true);
-  canvas.DrawArc(center,outer,0,Mathf.Tau,48,Alpha(red,(bonus>0?.62f:.23f)*a),1.7f,true);
+  canvas.DrawArc(center,outer,0,Mathf.Tau,48,Alpha(red,(extra>0?.62f:.23f)*a),1.7f,true);
   for(int j=0;j<8;j++){
    var p=AbyssMark(true,j,age);
    var dir=p/outer;
@@ -46,7 +46,7 @@ public sealed partial class Motion {
     canvas.DrawLine(root-cross*4,root+dir*4,Alpha(red,a),2,true);
     canvas.DrawLine(root+cross*4,root+dir*4,Alpha(red,a),2,true);
     canvas.DrawCircle(root,1.65f,Alpha(dawnPearl,a));
-   }else{
+   }else if(extra<=8){
     canvas.DrawCircle(root,2.7f,Alpha(gripShade,.93f*a));
     canvas.DrawCircle(root,1.35f,Alpha(red,.37f*a));
    }
@@ -55,22 +55,11 @@ public sealed partial class Motion {
    GripLine(mark-cross*4,mark+cross*4,gold,a,3.7f);
    canvas.DrawLine(mark-cross*2,mark+cross*2,Alpha(dawnPearl,a),1.5f,true);
   }
-  // Suppress the bars above eight rather than displaying a false cap.
-  // The compact counter is outside the corona, on the player-facing edge.
-  if(energy>8){
-   // Reuse the grip counter's segment tables, keeping the X colour so
-   // double-digit energy cannot be mistaken for additional exhausted cards.
-   var digit=center-V(facing*68,0);
-   if(facing<0)for(int n=energy/10;n>0;n/=10)digit.X+=14;
-   for(int n=energy;n>0;n/=10){
-    int bits=gripDigits[n%10];
-    for(int j=0;j<7;j++){
-     if((bits&(1<<j))==0)continue;
-     GripLine(digit+gripCorners[j==6?5:j],digit+gripCorners[j==6?2:j+1],gold,a,2);
-    }
-    digit.X-=14;
-   }
-  }
+  int digits=AbyssBonusDigits(extra);
+  var edgeNumber=center-V(facing*68,0);
+  float spread=energy>8&&digits>0?13:0;
+  if(energy>8)GripNumber(edgeNumber-V(0,spread),energy,facing,a,gold);
+  if(digits>0)GripNumber(edgeNumber+V(facing<0?14:0,spread),digits,facing,a,red,true);
   Color x=energy>0?gold:gripIron;
   float light=a*(energy>0?.81f+.19f*breathe:.46f);
   for(int s=-1;s<=1;s+=2){
@@ -79,6 +68,6 @@ public sealed partial class Motion {
   }
   var edge=center+V(facing*62,0);
   for(int s=-1;s<=1;s+=2)
-   GripLine(edge-V(facing*9,s*9),edge,bonus>0?red:x,a*.81f,1.9f);
+   GripLine(edge-V(facing*9,s*9),edge,extra>0?red:x,a*.81f,1.9f);
  }
 }

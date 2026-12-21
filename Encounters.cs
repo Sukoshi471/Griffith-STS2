@@ -1,16 +1,52 @@
+using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models.Enchantments;
 namespace WhiteHawk;
 public class SnowHill:CustomEventModel{
- public override string CustomInitialPortraitPath=>Art.Path("hill");
+ public override string CustomInitialPortraitPath=>Art.Path("snow_duel");
  public override bool IsAllowed(IRunState run)=>run.Players.All(p=>p.Character is Griffith&&!p.Relics.Any(r=>r is HawkFlag));
  public override L Localization=>new EventLoc(HawkText.T("雪原的岔路"),
   new EventPageLoc("INITIAL",HawkText.T("天还没亮，格斯就收拾好了行李。\n「这回，我也想找件自己非做不可的事。」\n他说完，站在雪里等你开口。"),
    new EventOptionLoc("STAY",HawkText.T("举起军旗"),HawkText.T("获得鹰之团军旗。每场战斗首回合额外抽一张牌。")),
-   new EventOptionLoc("LEAVE",HawkText.T("目送他离开"),HawkText.T("恢复18点生命。"))),
+   new EventOptionLoc("LEAVE",HawkText.T("记住这一剑"),HawkText.T("选1张剑技，赋予固有和保留")),
+   new EventOptionLoc("RELEASE",HawkText.T("松开手"),HawkText.T("从牌组中移除1张牌"))),
   new EventPageLoc("FLAG",HawkText.T("格斯回头望了一眼。\n风把旗吹开了。鹰旗下，昨晚替他送行的人，一个也没走。")),
   new EventPageLoc("SNOW",HawkText.T("「保重，格斯。」\n他背对着你挥了挥手。直到脚印落满新雪，你才回到火边。")));
- protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Stay),Option(Leave)];
- async Task Stay(){await RelicCmd.Obtain<HawkFlag>(Owner);SetEventFinished(PageDescription("FLAG"));}
- async Task Leave(){await CreatureCmd.Heal(Owner.Creature,18,true);SetEventFinished(PageDescription("SNOW"));}
+
+ // Keep the original STAY / LEAVE history keys. Never overwrite an enchantment.
+ public static bool CanRemember(CardModel card)=>card is FalconCard sword&&CrimsonEgg.Sword(sword.Key)
+  &&card.Enchantment==null&&ModelDb.Enchantment<RoyallyApproved>().CanEnchant(card);
+ public static bool CanForget(CardModel card)=>card.IsRemovable;
+ public static string OtherChoice(IEnumerable<CardModel> cards)=>cards.Any(CanRemember)?"LEAVE":cards.Any(CanForget)?"RELEASE":null;
+ protected override IReadOnlyList<EventOption> GenerateInitialOptions(){
+  var flag=Option(Stay).WithRelic<HawkFlag>(Owner);
+  return OtherChoice(Owner.Deck.Cards) switch {
+   "LEAVE"=>[flag,Option(Leave,HoverTipFactory.FromEnchantment<RoyallyApproved>(1))],
+   "RELEASE"=>[flag,Option(Release)],
+   _=>[flag]
+  };
+ }
+ async Task Stay(){
+  await RelicCmd.Obtain<HawkFlag>(Owner);
+  SetEventFinished(PageDescription("FLAG"));
+ }
+ void Reselect()=>SetEventState(PageDescription("INITIAL"),GenerateInitialOptions());
+ async Task Leave(){
+  var prefs=new CardSelectorPrefs(CardSelectorPrefs.EnchantSelectionPrompt,1){Cancelable=false,RequireManualConfirmation=true};
+  var cards=await CardSelectCmd.FromDeckForEnchantment(Owner,ModelDb.Enchantment<RoyallyApproved>(),1,CanRemember,prefs);
+  var target=cards.SingleOrDefault();
+  if(target==null||!Owner.Deck.Cards.Contains(target)||!CanRemember(target)){Reselect();return;}
+  CardCmd.Enchant<RoyallyApproved>(target,1);
+  SetEventFinished(PageDescription("SNOW"));
+ }
+ async Task Release(){
+  var prefs=new CardSelectorPrefs(CardSelectorPrefs.RemoveSelectionPrompt,1){Cancelable=false,RequireManualConfirmation=true};
+  var cards=await CardSelectCmd.FromDeckForRemoval(Owner,prefs,CanForget);
+  var target=cards.SingleOrDefault();
+  if(target==null||!Owner.Deck.Cards.Contains(target)||!CanForget(target)){Reselect();return;}
+  await CardPileCmd.RemoveFromDeck(target);
+  SetEventFinished(PageDescription("SNOW"));
+ }
 }
 public abstract class Foe:CustomMonsterModel,ILocalizationProvider,ISceneConversions{
  protected abstract int ArtId{get;}
@@ -74,7 +110,7 @@ public abstract class EclipseBoss<T>:CustomEncounterModel,ILocalizationProvider 
  protected abstract string Caption{get;}
  protected abstract string Badge{get;}
  public string LocTable=>"encounters";
- public L Localization=>new EncounterLoc(Caption,HawkText.T("被")+Caption+HawkText.T("拦在了城门之外。"));
+ public L Localization=>new EncounterLoc(Caption,HawkText.Locale=="zhs"?"败于"+Caption+"。":HawkText.T("被")+Caption+HawkText.T("拦在了城门之外。"));
  public override string BossNodePath=>"res://Griffith/"+Badge;
  public override string CustomRunHistoryIconPath=>Art.Path(Badge);
  public override string CustomRunHistoryIconOutlinePath=>Art.Path(Badge+"_outline");

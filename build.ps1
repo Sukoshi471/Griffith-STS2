@@ -13,7 +13,9 @@ $src=[Microsoft.CodeAnalysis.SyntaxTree[]]($runtime|Sort-Object FullName|ForEach
  $name=[IO.Path]::GetRelativePath($PSScriptRoot,$_.FullName).Replace('\','/')
  [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($_.FullName),$null,$name)
 })
-$tables=Get-ChildItem "$PSScriptRoot/i18n/*.json" | Sort-Object Name | ForEach-Object {
+# The Simplified Chinese editing table keeps the original lookup strings stable for all other languages.
+$locales=@(Get-ChildItem "$PSScriptRoot/i18n/*.json")+@(Get-Item -LiteralPath "$PSScriptRoot/Core/zhs.json")
+$tables=$locales | Sort-Object Name | ForEach-Object {
  $raw=[IO.File]::ReadAllBytes($_.FullName)
  $buf=[IO.MemoryStream]::new()
  $zip=[IO.Compression.GZipStream]::new($buf,[IO.Compression.CompressionLevel]::Optimal,$true)

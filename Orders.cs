@@ -1,7 +1,7 @@
 using MegaCrit.Sts2.Core.Models.Powers;
 namespace WhiteHawk;
 public partial class CrimsonEgg {
- int[] active;
+ (int Layers,int Value)[] active;
  int spent,acted,manual;
  bool firstBurn,firstShuffle,chargeUsed;
  public int Sorties {get;private set;}
@@ -51,16 +51,23 @@ public partial class CrimsonEgg {
   nativeSly.Clear();
   ResetSignals();renewedPortraits=renewKey=0;restored=null;milledThisTurn=pendingCorkus=false;pendingLibrary=0;
   spent=acted=manual=Sorties=Drops=Attacks=AttackSignals=Skills=0;
+  GuardRelic?.UpdateProgress();
   chargeUsed=false;StartVows();firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
+  if(active!=null)for(int i=0;i<active.Length;i++)if(active[i].Layers>0)SyncAbility(i);
  }
- void NewBattle(){ResetVows();active=new int[92];Burned=0;BeginStrategy();NewTurn();}
+ void NewBattle(){ClearAbilityCounters();ResetVows();active=new (int,int)[92];Burned=0;BeginStrategy();NewTurn();}
  internal ChasePlan NextChase(){
   int leader=Lead(0);
   int strength=Owner?.Creature?.Powers.OfType<StrengthPower>().FirstOrDefault()?.Amount??0;
   return ChasePlan.Next(leader,Vanguard,Buff(52),Buff(76),this is AwakenedEgg,strength,War.Changed(leader));
  }
- int Buff(int id)=>active?[id]??0;
- public void Learn(int id,int n){active[id]+=n;Refresh();}
+ int Buff(int id)=>active?[id].Value??0;
+ public void Learn(int id,int n){
+  active[id].Value+=n;
+  active[id].Layers++;
+  SyncAbility(id);
+  Refresh();
+ }
  async Task Armor(int n,CardPlay play=null,int crest=0){
   if(n<=0||!Owner.Creature.IsAlive)return;
   using var brace=crest==54?new Motion.BlockReceipt(Owner.Creature):null;
@@ -134,11 +141,19 @@ public partial class CrimsonEgg {
   }
  }
  bool Live=>Owner.Creature.IsAlive&&Owner.Creature.CombatState?.HittableEnemies.Any()==true;
- public bool Take(int id,bool extra){
+ public bool Take(int id,bool extra)=>CommitAlly(id,extra,out _);
+ // Decide before a nested vow can start another action.
+ internal bool CommitAlly(int id,bool extra,out int guard){
+  guard=0;
   id=Lead(id);
   if(!Has(id)||(!extra&&Used(id)))return false;
+  int before=GuardProgress;
   if(!extra)spent|=1<<id;
   acted|=1<<id;Sorties++;
+  if(GuardProgress!=before){
+   if(GuardProgress==2)guard=SideBySide.Guard;
+   GuardRelic?.UpdateProgress();
+  }
   return true;
  }
  public static int SupportDamage(int id,int actions)=>id switch{1=>3,2=>5+Flight.Rank(actions),_=>0};
@@ -162,13 +177,17 @@ public partial class CrimsonEgg {
  async Task RallyCore(PlayerChoiceContext ctx,CardPlay play,int id,bool extra,bool signal,bool relay=false,bool tomb=false){
   id=Lead(id);
   bool fresh=(acted&(1<<id))==0;
-  if(!Live||!Take(id,extra))return;
+  if(!Live||!CommitAlly(id,extra,out int guard))return;
+  int index=Sorties;
   await Motion.FinishActor(Owner.Creature,id);
   SignalAction(id,extra);
   if(id==4)Motion.LedgerEvent(Owner.Creature,0);
   if(relay)Motion.RelayMember(Owner.Creature,id);
   if(signal)Motion.BondRally(Owner.Creature,id);
-  int index=Sorties;
+  if(guard>0){
+   await GrantPairGuard(guard);
+   if(!Live)return;
+  }
   Creature strike=null;
   if(id!=0&&id!=7){
    var target=play?.Target;

@@ -30,7 +30,9 @@ public sealed partial class Motion {
   new(4,8),new(-4,8),new(-4,0),new(-4,-8)];
  void GripCounter(Vector2 anchor,int cuts,float facing,float a){
   var tint=cuts==0?gripIron:gripRust;
-  var p=anchor-V(100*facing,0);
+  GripNumber(anchor-V(100*facing,0),cuts,facing,a,tint);
+ }
+ void GripNumber(Vector2 p,int cuts,float facing,float a,Color tint,bool plus=false){
   // Mirror the location but never the order or orientation of digits.
   if(facing<0)for(int rest=cuts/10;rest>0;rest/=10)p.X+=14;
   do{
@@ -44,6 +46,10 @@ public sealed partial class Motion {
    cuts/=10;
    p.X-=14;
   }while(cuts>0);
+  if(plus){
+   GripLine(p-V(4,0),p+V(4,0),tint,a,2);
+   GripLine(p-V(0,4),p+V(0,4),tint,a,2);
+  }
  }
  void GripSight(int key,Vector2 aim,float age,float alpha,int cuts){
   if(key is not (14 or 58)||!aim.IsFinite()||!float.IsFinite(age)||!float.IsFinite(alpha))return;

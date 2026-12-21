@@ -37,7 +37,8 @@
      }
      $v=$plain
     }
-    $parts=([regex]::Matches($v,'\{[^}]+\}|\[/?gold\]').Value|Sort-Object) -join '|'
+    $tokens=$v.Replace('{IfUpgraded:show:','{IfUpgraded}')
+    $parts=([regex]::Matches($tokens,'\{[^}]+\}|\[/?gold\]').Value|Sort-Object) -join '|'
     if($code -eq 'zhs'){$baseline[$id]=$parts}
     elseif($baseline[$id] -ne $parts){throw "$code token mismatch $id $parts expected $($baseline[$id])"}
     if($code -notin 'zhs','zht','jpn','kor' -and $v -match '[一-龥]'){throw "$code untranslated $id $v"}
@@ -50,6 +51,6 @@
  $lang.SetValue($null,'unknown')
  Assert-HawkTest ([WhiteHawk.HawkText]::T('格里菲斯') -eq 'Griffith') 'fallback'
  } finally {$lang.SetValue($null,$null)}
- Assert-HawkTest ($count -gt 5900 -and $models.Count -eq 112 -and $langs.Count -eq 17) 'incomplete locale test'
+ Assert-HawkTest ($count -gt 5900 -and $models.Count -eq 113 -and $langs.Count -eq 17) 'incomplete locale test'
  Write-Host "PASS $($langs.Length) locales / $($models.Count) models / $count nonempty entries, token parity, language switch and fallback"
 }

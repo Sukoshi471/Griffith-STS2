@@ -109,7 +109,7 @@ public partial class CrimsonEgg {
    change.Modulate=new Color(War.Changed(id)?"ffb369":"9bdddf");
   }
   while(n<9)guideLabels[n++].Hide();
-  string route=Defiant?HawkText.T("每回合第3张手动打出的牌让全队额外行动一次。"):Dark?HawkText.T("每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。"):"";
+  string route=Defiant?GuardReadout+"\n"+SideBySide.Compact:Dark?HawkText.T("每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。"):"";
   guideFoot.Text=(route.Length>0?route+"\n":"")+(VanguardOnField?"":ReserveNotice+"\n")+HawkText.T("上阵同伴满足各自条件时协同，每回合各一次。全队指所有上阵同伴。额外行动不消耗常规次数。")+"\n"+ResetRule;
  }
 }

@@ -60,7 +60,7 @@ foreach($sub in "$fixture/art/story","$inner/Core","$inner/i18n","$inner/Griffit
 }
 'outside candidate' | Set-Content -LiteralPath "$fixture/art/story/eclipse-choice.png"
 Copy-Item -LiteralPath "$project/build.ps1" -Destination $inner
-Copy-Item -LiteralPath "$project/Core/ChasePlan.cs" -Destination "$inner/Core"
+Copy-Item -LiteralPath "$project/Core/ChasePlan.cs","$project/Core/zhs.json" -Destination "$inner/Core"
 Copy-Item -LiteralPath "$project/Griffith/Griffith.json" -Destination "$inner/Griffith"
 $envForTest=@('-NoProfile','-File',"$inner/build.ps1",'-Steam',$Steam)
 # The five new combat sheets precede eclipse-choice in the build order.

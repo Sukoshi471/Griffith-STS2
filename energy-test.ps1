@@ -55,8 +55,8 @@ try{
      $xc.EnergyCost.CapturedXValue=$energy
      $resolved=$xc.ResolveEnergyXValue()
      Assert-HawkTest ($resolved -eq ($energy+2*$hasChem)) "chemical $key $energy"
-     foreach($count in 0,1,8,12){
-      $wanted=switch($key){10{$resolved}58{2*$resolved+[int]($count -gt 0)}83{$resolved+[math]::Min($count,8)}}
+     foreach($count in 0,1,8,9,12,100){
+      $wanted=switch($key){10{$resolved}58{2*$resolved+[int]($count -gt 0)}83{$resolved+$count}}
       Assert-HawkTest ($xc.Repetitions($resolved,$count,$count) -eq $wanted) "repeats $key"
      }
     }
@@ -82,7 +82,7 @@ foreach($origin in $baseDeck){
   if($k -eq 1){Assert-HawkTest ($sample.DynamicVars.Block.IntValue -eq (5+3*$level)) 'native Block'}
  }
 }
-'PASS 84 native X resolutions, 336 effect counts and 184 basic / Strike Dummy / Perfected Strike checks'
+'PASS 84 native X resolutions, 504 effect counts and 184 basic / Strike Dummy / Perfected Strike checks'
 $dropEgg=$x.StartingRelics[0].ToMutable()
 $dropEgg.Owner=$pc
 $dropEgg.ResetBattle()

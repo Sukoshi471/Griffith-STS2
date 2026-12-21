@@ -1,6 +1,6 @@
 # 白鹰 · 格里菲斯 | Griffith — BERSERK
 
-**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.4 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.4/Griffith-v0.10.4.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
+**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.5 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.5/Griffith-v0.10.5.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
 
 [▶ 26 秒开发实录 · Gameplay preview (MP4)](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/WhiteHawk-Gameplay-Preview-26s.mp4)　·　[首战指南 · First fight · 17 locales](.github/PLAYTEST.md)　·　[日本語](.github/PLAYTEST.md#jpn)　·　[한국어](.github/PLAYTEST.md#kor)　·　[繁體中文](.github/PLAYTEST.md#zht)
 
@@ -26,10 +26,23 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.4 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.4)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.5 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.5)
 
 <details>
 <summary>历次更新 · 含路线剧透 / Changelog with story spoilers</summary>
+
+## v0.10.5 · 雪原的岔路
+
+雪地里，格斯把大剑举过肩头。你想让这次交手给以后的每一场战斗留下什么？
+
+- **回到队伍**　获得军旗。每场战斗的首回合多抽 1 张牌。
+- **记住这一剑**　选一张可附魔的剑技，赋予固有和保留。它会出现在起手，没用掉也能留到下回合。没有合适的剑技时，若有可移除的牌，可选「松开手」移除一张牌。
+
+拒绝献祭后获得「并肩而战」。每回合第 2 名不同的上阵同伴行动时，获得 5 点格挡。保留同伴誓约与手动打出第 3 张牌时的全队额外行动。
+
+「斩龙剑」等 14 种能力有了状态图标和层数。「深渊之手」按本场战斗消耗的牌数追加攻击，取消额外 8 次的上限。「剑下空隙」写明了不同连段各抽几张牌。
+
+*Choose between an extra draw on the first turn of each combat and an eligible Sword Art that gains Innate and Retain. Refuse the sacrifice to earn 5 Block when a second distinct deployed ally acts each turn. This update adds 14 power icons and removes the eight-hit cap on bonus attacks from Hand of the Abyss.*
 
 ## v0.10.4 · 格斯收剑与地图遮挡修复
 
@@ -104,7 +117,7 @@ The map and deck now draw above the party. Guts plants his feet, recovers his sw
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.4.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.5.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
 
 保留 64 段战斗录音。暂不支持联机和录像回放。
 

@@ -4,7 +4,7 @@ param([switch]$SkipMotionExport)
 function Assert-HawkTest($ok,$msg){if(!$ok){throw $msg}}
 Assert-HawkTest ($x.StartingDeck.Count -eq 10) 'start size'
 Assert-HawkTest ($x.CardPool.AllCards.Count -eq 92) 'pool size'
-Assert-HawkTest (@($x.RelicPool.AllRelics).Count -eq 5) 'relic count'
+Assert-HawkTest (@($x.RelicPool.AllRelics).Count -eq 6) 'relic count'
 Assert-HawkTest (@($game.GetExportedTypes()|Where-Object {$_.Name -in $all.Name}).Count -eq 0) 'name collision'
 $reg=$types['CustomContentDictionary']
 foreach($pair in @(@('CustomEncounters',4),@('SharedCustomEvents',4),@('CustomCharacters',1))){Assert-HawkTest ($reg.GetField($pair[0],58).GetValue($null).Count -eq $pair[1]) $pair[0]}
@@ -103,7 +103,9 @@ $rows=foreach($card in $models){
   $e.ResetBattle()
   Assert-HawkTest ($buff.Invoke($e,@($k)) -eq 0) 'power leak'
  }
- [ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=if($card.EnergyCost.CostsX){'X'}else{$card.EnergyCost.Canonical};costPlus=if($up.EnergyCost.CostsX){'X'}else{$up.EnergyCost.GetResolved()};theme=$card.Theme;effect=$card.Text;trap=$card.TrapAmount;trapPlus=$up.TrapAmount;bonus=$card.Bonus;bonusPlus=$up.Bonus;normal=$low;plus=$up.Amount;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
+ $row=[ordered]@{id=$k;name=$card.Label;type=$card.Type.ToString();rarity=$card.Rarity.ToString();cost=if($card.EnergyCost.CostsX){'X'}else{$card.EnergyCost.Canonical};costPlus=if($up.EnergyCost.CostsX){'X'}else{$up.EnergyCost.GetResolved()};theme=$card.Theme;effect=$card.Text;trap=$card.TrapAmount;trapPlus=$up.TrapAmount;bonus=$card.Bonus;bonusPlus=$up.Bonus;normal=$low;plus=$up.Amount;presets=@(foreach($i in 0..15){if($k -in [WhiteHawk.Practice]::Deck($i).Key){$i}})}
+ if($up.Text -cne $card.Text){$row['effectPlus']=$up.Text}
+ $row
 }
 $rows |Where-Object {$_ -is [System.Collections.IDictionary]}|ConvertTo-Json -Depth 5 |Set-Content deck.json
 'PASS 16 decks, all 90 playable cards covered, powers reset, catalog exported'
@@ -236,6 +238,9 @@ foreach($a in 0..3){foreach($b in 0..3){
 & ./enchant-test.ps1
 . ./feedback-test.ps1
 . ./warp-test.ps1
+& ./ability-counter-test.ps1
+& ./choice-text-test.ps1
+& ./oath-abyss-test.ps1
 
 . ./vows-test.ps1
 . ./fourth-test.ps1

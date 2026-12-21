@@ -126,7 +126,7 @@ public sealed partial class Motion {
   return true;
  }
  public static int SignCount(int key,int burned,bool low)=>key switch{
-  14=>1,57=>low?4:2,83=>Math.Clamp(burned,0,8),46=>3,48=>1,_=>2
+  14=>1,57=>low?4:2,83=>FalconCard.AbyssBonus(burned),46=>3,48=>1,_=>2
  };
  void SiegePaint(){
   if(dead>=0||form>=3)return;

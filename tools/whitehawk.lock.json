@@ -8,6 +8,30 @@
     "sha256": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
   },
   "reviewedCandidatePcks": {
+    "0.10.5": {
+      "source": "0.10.5-local.3",
+      "review": "tools/Check-SnowDuel.py",
+      "change": "Same PCK as the tested SnowHill candidate. New duel illustration, 14 ability icons and one event relic since v0.10.4.",
+      "sha256": "CFD089C0BD5119D9B6FFC4FC0E9F2D39081FF0280B0BD08C628CC64DC0E5F903"
+    },
+    "0.10.5-local.3": {
+      "source": "0.10.5-local.2",
+      "review": "tools/Check-SnowDuel.py",
+      "change": "SnowHill only. Replace hill.ctex with snow_duel.ctex. 307 remaining entries match.",
+      "sha256": "CFD089C0BD5119D9B6FFC4FC0E9F2D39081FF0280B0BD08C628CC64DC0E5F903"
+    },
+    "0.10.5-local.2": {
+      "source": "0.10.5-local.1",
+      "review": "tools/Check-AbilityIcons.py",
+      "change": "Identical PCK. Simplified Chinese text and event typography only.",
+      "sha256": "F37552FB429152818028B09B2DBC29DEADBB4ECF7BB6B1C9DAE6EBC2ABF45BED"
+    },
+    "0.10.5-local.1": {
+      "source": "0.10.4",
+      "review": "tools/Check-AbilityIcons.py",
+      "change": "Add 14 native ability icons and the Side by Side relic. All 293 previous entries preserved.",
+      "sha256": "F37552FB429152818028B09B2DBC29DEADBB4ECF7BB6B1C9DAE6EBC2ABF45BED"
+    },
     "0.10.4-local.14": {
       "source": "0.10.4-local.13",
       "review": "tools/Check-KnightMigration.py",

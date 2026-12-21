@@ -40,6 +40,6 @@ foreach($lowHp in $false,$true){
   }
  }
 }
-Assert-HawkTest ([WhiteHawk.Motion]::SignCount(83,99,$false) -eq 8 -and [WhiteHawk.Motion]::SignCount(83,0,$false) -eq 0) 'burned bonus cap'
+Assert-HawkTest ([WhiteHawk.Motion]::SignCount(83,99,$false) -eq 99 -and [WhiteHawk.Motion]::SignCount(83,0,$false) -eq 0) 'all exhausted cards contribute'
 Assert-HawkTest ([WhiteHawk.Motion]::SiegeGap(83,100) -gt 0.059 -and [WhiteHawk.Motion]::SiegeGap(83,100) -lt [WhiteHawk.Motion]::SiegeGap(83,0)) 'accelerated X'
 "PASS siege 29 attack routes, Zodd return, $siegeWaves voices ($siegeAudioBytes bytes)"

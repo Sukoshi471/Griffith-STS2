@@ -26,7 +26,7 @@ public sealed partial class Motion {
  }
  readonly Forecast wallX=new(),hundredX=new(),abyssX=new();
  public static int ForecastBonus(int key,int active,int sorties,int burned)=>key switch{
-  10=>Math.Max(0,active),58=>sorties>0?1:0,83=>Math.Clamp(burned,0,8),_=>0
+  10=>Math.Max(0,active),58=>sorties>0?1:0,83=>FalconCard.AbyssBonus(burned),_=>0
  };
  static readonly Vector2 duskOrigin=V(77,-217),duskReady=V(162,-212);
  Vector2 duskAnchor=duskOrigin,duskFrom=duskOrigin;

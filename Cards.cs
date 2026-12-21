@@ -29,8 +29,13 @@ public abstract partial class FalconCard:CustomCardModel {
  public int Amount=>DynamicVars[ValueKey].IntValue;
  public bool VariableCost=>Key is 10 or 58 or 83;
  protected override bool HasEnergyCostX=>VariableCost;
+ public static int AbyssBonus(int burned)=>Math.Max(0,burned);
+ internal static string AbyssHint(int burned){
+  int n=AbyssBonus(burned);
+  return HawkText.F($"本场已消耗{n}张牌，额外攻击{n}次。");
+ }
  public int Repetitions(int x,int sorties,int burned)=>Key switch{
-  10=>x,58=>2*x+(sorties>0?1:0),83=>x+Math.Clamp(burned,0,8),_=>0
+  10=>x,58=>2*x+(sorties>0?1:0),83=>x+AbyssBonus(burned),_=>0
  };
  public int Bonus=>bonus==0?0:DynamicVars["HawkBonus"].IntValue;
  // The ambush tray also renders cards outside the hand. Use an isolated native
@@ -61,7 +66,17 @@ public abstract partial class FalconCard:CustomCardModel {
  readonly bool exhaust,cheaper;
  bool Muster=>rules.Contains("调兵");
  // Offline catalogs include the keyword. The game appends it automatically.
- public string Text=>HawkText.T(rules)+(exhaust?HawkText.T("消耗。"):"");
+ // The game caches one localization per card. Its native show formatter handles
+ // the upgrade preview, while the offline catalog reads the actual upgrade state.
+ string DescriptionRules(bool template){
+  if(Key==27)return SideBySide.Result;
+  string text=HawkText.T(rules);
+  if(Key!=11)return text;
+  string link=HawkText.T("接在另一种剑技后，抽1张牌。");
+  string upgrade=HawkText.T("若连续打出3种不同剑技，改为抽{HawkBonus}张。");
+  return text+"\n"+link+(template?"{IfUpgraded:show:"+upgrade+"}":IsUpgraded?upgrade:"");
+ }
+ public string Text=>DescriptionRules(false)+(exhaust?HawkText.T("消耗。"):"");
  protected FalconCard(int id,string label,int cost,CardRarity rarity,int val,int inc,char kind,string text,bool exhaust=false,int bonus=0,bool cheaper=false):
  base(cost,kind is 'A' or 'X' or 'M'?CardType.Attack:kind=='P'?CardType.Power:CardType.Skill,rarity,kind is 'A' or 'X'?TargetType.AnyEnemy:kind=='M'?TargetType.AllEnemies:TargetType.Self){
   Key=id;sourceLabel=label;low=val;delta=inc;effect=kind;rules=text;this.exhaust=exhaust;this.bonus=bonus;this.cheaper=cheaper;
@@ -75,7 +90,7 @@ public abstract partial class FalconCard:CustomCardModel {
  string SecondaryKey=>Key==33?"Block":"HawkCharge";
  int SecondaryBase=>Key==33?8:4;
  string WithSecondary(string text,string value)=>Key is 33 or 64?text.Replace(SecondaryBase.ToString(),value):text;
- string BodyText=>WithSecondary(HawkText.T(rules),"{"+SecondaryKey+"}").Replace("{HawkValue}","{"+ValueKey+"}");
+ string BodyText=>WithSecondary(DescriptionRules(true),"{"+SecondaryKey+"}").Replace("{HawkValue}","{"+ValueKey+"}");
  public override L Localization{
   get{
    L extra=new();
@@ -97,6 +112,8 @@ public abstract partial class FalconCard:CustomCardModel {
    foreach(var tip in base.ExtraHoverTips)yield return tip;
    if(Type==CardType.Attack&&HandEgg?.Mirrors==true)
     yield return new HoverTip(new LocString("cards",Id.Entry+".mirror.title"),HawkText.T("现在手动打出这张牌，攻击将转向自己。伏击与同伴行动不受影响。"),null);
+   if(Key==83&&HandEgg is {} abyss)
+    yield return new HoverTip(new LocString("cards",Id.Entry+".title"),AbyssHint(abyss.Burned),null);
    if(Key is 5 or 22){
     var egg=HandEgg;
     yield return new HoverTip(new LocString("cards",Id.Entry+".reset.title"),CrimsonEgg.ResetRule+(egg==null?"":"\n"+egg.ResetPreview(Key==22)),null);
@@ -238,7 +255,7 @@ public sealed class MiuraShieldWall:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraRift:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraRift():base(11,"剑下空隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。不同剑技连携：2连抽1张，3连抽{HawkBonus}张。",bonus:1){}
+ public MiuraRift():base(11,"剑下空隙",0,CardRarity.Common,3,2,'A',"剑技。造成{HawkValue}点伤害。",bonus:1){}
 }
 [Pool(typeof(FalconCards))]
 public sealed class MiuraScout:FalconCard {
@@ -334,5 +351,5 @@ public sealed class MiuraYes:FalconCard {
 [Pool(typeof(FalconCards))]
 public sealed class MiuraNo:FalconCard {
  public override string Theme=>HawkText.T("协同");
- public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',"保留鹰之团，解锁全员誓约。下一战开局获得20格挡。每回合第三张手打牌让全队额外行动一次。"){}
+ public MiuraNo():base(27,"蚀 · 拒绝",0,CardRarity.Token,0,0,'T',SideBySide.Keep+SideBySide.Relay){}
 }

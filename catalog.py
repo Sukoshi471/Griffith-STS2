@@ -16,7 +16,14 @@ for c in rows:
 
  c['type']=dict(Attack='攻击',Skill='技能',Power='能力')[c['type']]
  c['rarity']=dict(Basic='基础',Common='普通',Uncommon='罕见',Rare='稀有',Token='抉择')[c['rarity']]
-def effect(c,k):return c['effect'].replace('{HawkValue}',str(c[k])).replace('{HawkBonus}',str(c['bonus' if k=='normal' else 'bonusPlus'])).replace('{HawkTrap}',str(c['trap' if k=='normal' else 'trapPlus']))
+def effect(c,k):
+ text=c.get('effectPlus',c['effect']) if k=='plus' else c['effect']
+ return text.replace('\n','<br>').replace('{HawkValue}',str(c[k])).replace('{HawkBonus}',str(c['bonus' if k=='normal' else 'bonusPlus'])).replace('{HawkTrap}',str(c['trap' if k=='normal' else 'trapPlus']))
+for c in rows:
+ if 'effectPlus' in c:
+  c['printed']=[effect(c,k) for k in ('normal','plus')]
+assert '改为抽2张' in effect(rows[11],'plus') and '改为' not in effect(rows[11],'normal')
+assert '最多额外8次' not in effect(rows[83],'normal') and '20格挡' not in effect(rows[27],'normal')
 with (base/'全部卡牌.md').open('w',encoding='utf8') as f:
  print(f'# 白鹰之梦 · 全卡表 {version}\n\n共 90 张可构筑牌和 2 张剧情抉择。编号对应 practice.txt。\n',file=f)
  for title,text in rules:print(f"**{title}**　{text}\n",file=f)
@@ -28,7 +35,7 @@ with (base/'全部卡牌.md').open('w',encoding='utf8') as f:
    if c['rarity']==group:print(c['name'],(str(c['cost'])+' → '+str(c['costPlus']) if c['costPlus']!=c['cost'] else c['cost']) if group!='抉择' else '—',c['type'] if group!='抉择' else '事件',effect(c,'normal'),effect(c,'plus') if group!='抉择' else '—',', '.join(map(str,c['presets'])) or '10',sep=' | ',file=f)
 page="""<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>鹰之团 · 全卡表</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f2e8;color:#212938;font:16px/1.65 system-ui}main,header div{max-width:1220px;margin:auto;padding:22px}header{background:#182539;color:#fdf8ee}header small{color:#dfbc82;letter-spacing:3px}h1,h2,p{margin:5px 0}h1{font: bold 34px/1.55 serif}h2{font: bold 21px/1.6 serif}nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;position:sticky;top:0;background:#f6f2e8;z-index:2}button,select,input{font:inherit;background:white;color:inherit;border:1px solid #ccbea5;padding:7px 10px;border-radius:5px;max-width:100%}button{cursor:pointer}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}article{background:#fffdf8;border-top:4px solid var(--c);padding:15px 18px;border-radius:4px;box-shadow:0 2px 6px #2423330b;display:flex;flex-direction:column}article small{color:var(--c)}article i{float:right;font:600 17px/34px system-ui}b{color:#15724b}footer{font-size:13px;color:#685d51;margin-top:auto;padding-top:14px}summary{cursor:pointer}#count{margin:12px 0}#info{color:#855331}article p{margin-bottom:10px}#tip{font-size:14px}abbr{text-decoration:none}</style>
+*{box-sizing:border-box}body{margin:0;background:#f6f2e8;color:#212938;font:16px/1.65 system-ui}main,header div{max-width:1220px;margin:auto;padding:22px}header{background:#182539;color:#fdf8ee}header small{color:#dfbc82;letter-spacing:3px}h1,h2,p{margin:5px 0}h1{font: bold 34px/1.55 serif}h2{font: bold 21px/1.6 serif}nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;position:sticky;top:0;background:#f6f2e8;z-index:2}button,select,input{font:inherit;background:white;color:inherit;border:1px solid #ccbea5;padding:7px 10px;border-radius:5px;max-width:100%}button{cursor:pointer}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}article{background:#fffdf8;border-top:4px solid var(--c);padding:15px 18px;border-radius:4px;box-shadow:0 2px 6px #2423330b;display:flex;flex-direction:column}article small{color:var(--c)}article i{float:right;font:600 17px/34px system-ui}b{color:#15724b}footer{font-size:13px;color:#685d51;margin-top:auto;padding-top:14px}summary{cursor:pointer}#count{margin:12px 0}#info{color:#855331}article p{margin-bottom:10px;white-space:pre-line}#tip{font-size:14px}abbr{text-decoration:none}</style>
 <header><div><small>PROJECT MIURA　/　VERSION</small><h1>鹰之团 · 全卡表</h1>90 张牌　·　29 攻击　/　47 技能　/　14 能力　·　另有 2 张蚀的抉择</div></header>
 <main><details><summary>怎么试牌与阅读卡表</summary><p>绿色数字为基础 → 升级。试玩前关闭游戏，将 mods/Griffith/practice.txt 改为对应编号并新开单人局。0 为正常模式，11 为格斯装备组，10 首个普通战斗或事件节点触发蚀。12 伏击，13 剑技，14 和 15 为使徒真身测试。请勿在续局时换号。</p>
 </details>
@@ -44,11 +51,11 @@ for(let k=0;k<4;k++)add('f',k,k+' 费');add('f','X','X 费');
 function render(){
  const [q,d,t,r,f]=['q','d','t','r','f'].map(id=>$(id).value.trim()),deck=decks[+d];
  $('info').textContent=deck?deck.slice(1).map(i=>cards[i].name).join(' · '):'';
- let list=cards.filter(c=>(!deck||c.presets.includes(+d))&&(!q||(c.name+c.effect+c.theme).includes(q))&&(!t||c.type===t)&&(!r||c.rarity===r)&&(!f||String(c.cost)===f));
+ let list=cards.filter(c=>(!deck||c.presets.includes(+d))&&(!q||(c.name+c.effect+(c.effectPlus||'')+c.theme).includes(q))&&(!t||c.type===t)&&(!r||c.rarity===r)&&(!f||String(c.cost)===f));
  $('count').textContent='当前显示 '+list.length+' 项'+(d==='10'?'　·　首个普通战斗或事件节点触发抉择，重置后选抉择可查两条路线':'');
  $('grid').innerHTML=list.map(c=>{
  let choice=c.rarity==='抉择',color=choice?'#362547':({攻击:'#9b4038',技能:'#275678',能力:'#876021'})[c.type];
- return '<article style="--c:'+color+'"><small>'+c.rarity+'　'+(choice?'剧情':c.type)+'　/　'+c.theme+'</small><h2><i>'+(choice?'':(c.cost===c.costPlus?c.cost:c.cost+'→'+c.costPlus)+' 费')+'</i>'+c.name+'</h2><p>'+c.effect.replace('{HawkValue}',c.normal===c.plus?String(c.normal):'<b>'+c.normal+' → '+c.plus+'</b>').replaceAll('{HawkBonus}','<b>'+c.bonus+' → '+c.bonusPlus+'</b>').replaceAll('{HawkTrap}','<b>'+c.trap+' → '+c.trapPlus+'</b>')+'</p><footer>'+(choice?'事件试验 10':'试玩 '+c.presets.map(i=>i+' '+decks[i][0]).join(' · '))+'</footer></article>'}).join('');
+ return '<article style="--c:'+color+'"><small>'+c.rarity+'　'+(choice?'剧情':c.type)+'　/　'+c.theme+'</small><h2><i>'+(choice?'':(c.cost===c.costPlus?c.cost:c.cost+'→'+c.costPlus)+' 费')+'</i>'+c.name+'</h2><p>'+(c.printed?c.printed[0]+'<br><b>升级后</b><br>'+c.printed[1]:c.effect.replace('{HawkValue}',c.normal===c.plus?String(c.normal):'<b>'+c.normal+' → '+c.plus+'</b>').replaceAll('{HawkBonus}','<b>'+c.bonus+' → '+c.bonusPlus+'</b>').replaceAll('{HawkTrap}','<b>'+c.trap+' → '+c.trapPlus+'</b>'))+'</p><footer>'+(choice?'事件试验 10':'试玩 '+c.presets.map(i=>i+' '+decks[i][0]).join(' · '))+'</footer></article>'}).join('');
 }
 document.querySelector('nav').oninput=render;
 $('clear').onclick=()=>{document.querySelectorAll('select').forEach(s=>s.selectedIndex=0);$('q').value='';render()};render();

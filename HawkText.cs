@@ -21,8 +21,10 @@ public static partial class HawkText {
   return JsonSerializer.Deserialize<Dictionary<string,string>>(stream);
  }
  public static string T(string source){
-  if(source==null||Locale=="zhs")return source;
-  var table=cache.GetOrAdd(Locale,Read);
+  if(source==null)return null;
+  var code=Locale;
+  var table=cache.GetOrAdd(code,Read);
+  if(code=="zhs")return table.GetValueOrDefault(source,source);
   return table.TryGetValue(source,out var value)?value:cache.GetOrAdd("eng",Read).GetValueOrDefault(source,source);
  }
  public static string F(FormattableString pattern)=>string.Format(T(pattern.Format),pattern.GetArguments());

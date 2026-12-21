@@ -27,13 +27,24 @@ for i in range(3,6):
    assert icon.size==(350,298) and icon.mode=='RGBA'
    save(name,icon)
 with Image.open(base/'art/sonia.png') as portrait:save('sonia',portrait.resize((256,256),Image.Resampling.LANCZOS))
+# Native power row and large hover icon. Pack only the reviewed permanent powers.
+for key in (*range(50,57),*range(76,82),86):
+ with Image.open(base/f'art/powers/{key}.png') as icon:
+  if icon.mode!='RGBA' or icon.size!=(128,128):raise ValueError(f'Unexpected ability icon {key}')
+  save(f'power_{key}',icon)
+with Image.open(base/'art/powers/oath.png') as crest:
+ if crest.size!=(128,128) or crest.mode!='RGBA':raise ValueError('Invalid Side by Side relic icon')
+ save('side_by_side',crest)
 for i in range(3):save('icon' if i==0 else 'icon'+str(i),Image.open(base/f'art/chibi{i}.png'))
 for i in range(3,9):save('stall'+str(i),Image.open(base/f'art/stall{i}.png'))
 files['Griffith/merchant.tscn']=text_asset(base/'merchant.tscn')
 cells=[c.crop((418*(i%4)+3,235*(i//4)+3,418*(i%4)+415,235*(i//4)+232)) for i in range(16)]
 for name,i,x in [('flag',2,35),('moon',7,180)]:
  save(name,cells[i].crop((x,0,x+225,225)).resize((128,128)))
-save('hill',cells[7])
+# The moon relic still uses cell 7. SnowHill has its own full illustration.
+with Image.open(base/'art/story/snow_duel.png') as duel:
+ if duel.size!=(1536,1024): raise ValueError('Unexpected snow duel size')
+ save('snow_duel',duel)
 for relic in ('egg','awakened'):
  with Image.open(base/'art'/(relic+'.png')) as icon:
   assert icon.mode=='RGBA' and icon.width==icon.height
