@@ -63,6 +63,19 @@ Copy-Item -LiteralPath "$project/build.ps1" -Destination $inner
 Copy-Item -LiteralPath "$project/Core/ChasePlan.cs" -Destination "$inner/Core"
 Copy-Item -LiteralPath "$project/Griffith/Griffith.json" -Destination "$inner/Griffith"
 $envForTest=@('-NoProfile','-File',"$inner/build.ps1",'-Steam',$Steam)
+# The five new combat sheets precede eclipse-choice in the build order.
+# Probe the first sheet, then supply those five to exercise the original fallback test.
+[void][IO.Directory]::CreateDirectory("$fixture/art/oath")
+'outside candidate' | Set-Content -LiteralPath "$fixture/art/oath/load-step.png"
+$probeFailure= & pwsh @envForTest 2>&1
+if(!$LASTEXITCODE -or ($probeFailure -join ' ') -notmatch 'Missing required asset in source tree: art/oath/load-step\.png'){
+ throw "Expected missing in-tree load-step.png. Actual output: $probeFailure"
+}
+'PASS isolated build rejected a combat sheet outside the source tree'
+[void][IO.Directory]::CreateDirectory("$inner/art/oath")
+foreach($sheet in 'load-step.png','load-apex.png','steel-deflect.png','recovery-strip.png','recovery-guard.png'){
+ Copy-Item -LiteralPath "$project/art/oath/$sheet" -Destination "$inner/art/oath"
+}
 $failure= & pwsh @envForTest 2>&1
 if(!$LASTEXITCODE -or ($failure -join ' ') -notmatch 'Missing required asset in source tree: art/story/eclipse-choice\.png'){
  throw "Expected a missing in-tree image error. Actual output: $failure"

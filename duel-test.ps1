@@ -1,4 +1,4 @@
-param([string]$LegacyHawkSheet="$PSScriptRoot/../SteadyGap/art/motion/hawk.png")
+param([string]$LegacyHawkSheet="$PSScriptRoot/tests/fixtures/hawk.png")
 if(!("WhiteHawk.Duel" -as [type])){. ./host.ps1}
 function Assert-Duel($ok,$msg){if(!$ok){throw $msg}}
 $cards=Get-Content deck.json -Raw|ConvertFrom-Json
