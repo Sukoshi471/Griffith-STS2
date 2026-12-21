@@ -1,6 +1,6 @@
 # 白鹰 · 格里菲斯 | Griffith — BERSERK
 
-**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.5 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.5/Griffith-v0.10.5.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
+**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.6 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.6/Griffith-v0.10.6.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
 
 [▶ 26 秒开发实录 · Gameplay preview (MP4)](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/WhiteHawk-Gameplay-Preview-26s.mp4)　·　[首战指南 · First fight · 17 locales](.github/PLAYTEST.md)　·　[日本語](.github/PLAYTEST.md#jpn)　·　[한국어](.github/PLAYTEST.md#kor)　·　[繁體中文](.github/PLAYTEST.md#zht)
 
@@ -26,7 +26,15 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.5 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.5)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.6 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.6)
+
+### v0.10.6 · 招募与音乐盒
+
+带 99 金进店，队伍已经满了？现在选中卡思嘉就能看到她的能力、65 金的价格和付款后剩下的 34 金。确认后她先到后备，等你选人轮换。
+
+点右上角的小唱片，打开「曲目目录」，搜歌、挑文件夹或给不同房间指定音乐。想在战斗中切换危机曲，打开「跟随场景」并勾选「危机曲」。[查看设置](音乐盒.md)
+
+Check an ally’s price, remaining gold and reserve status before paying. Open the record in the top right to search tracks, assign music to rooms or enable the optional low HP track.
 
 <details>
 <summary>历次更新 · 含路线剧透 / Changelog with story spoilers</summary>
@@ -117,7 +125,7 @@ The map and deck now draw above the party. Guts plants his feet, recovers his sw
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.5.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.6.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
 
 保留 64 段战斗录音。暂不支持联机和录像回放。
 

@@ -85,7 +85,7 @@ public static class HawkMusicMount {
  }
 }
 public partial class CrimsonEgg {
- internal sealed class HawkPlayer(IRunState run) {
+ internal sealed partial class HawkPlayer(IRunState run) {
   readonly CanvasLayer layer=new(){Name="WhiteHawkMusic",Layer=3};
   readonly AudioStreamPlayer voice=new(){Name="WhiteHawkPlayer",MaxPolyphony=1};
   const string Root=HawkPlaylist.Root;
@@ -115,14 +115,27 @@ public partial class CrimsonEgg {
     GD.PushWarning("[Griffith] player "+ex);
    }
   }
+  object roomKey;
+  string resumePath="";
+  float resumeAt,fade=1;
+  void Forget(){router.Clear();resumePath="";resumeAt=0;}
   string Scene(){
    if(run==null)return "Hawk";
    var r=run.CurrentRoom;
    var enemy=(r as CombatRoom)?.Encounter;
    var egg=run.Players[0].Relics.OfType<CrimsonEgg>().FirstOrDefault();
-   return HawkPlaylist.Scene((r as EventRoom)?.CanonicalEvent is BlackSun,enemy is HillGate,enemy is ZoddGate,
+   if(!ReferenceEquals(r,roomKey)){Forget();roomKey=r;}
+   var normal=HawkPlaylist.Scene((r as EventRoom)?.CanonicalEvent is BlackSun,enemy is HillGate,enemy is ZoddGate,
      r?.RoomType is RoomType.Boss or RoomType.Elite,r?.RoomType is RoomType.Shop or RoomType.RestSite,
      egg?.Dark==true&&run.CurrentActIndex>=2,egg?.Dark==true);
+   if(!MusicRoute.Exclusive(normal))normal=r?.RoomType switch{
+    RoomType.Shop=>"Shop",RoomType.RestSite=>"Rest",RoomType.Elite=>"Elite",_=>normal
+   };
+   var hero=run.Players[0].Creature;
+   var combat=MegaCrit.Sts2.Core.Combat.CombatManager.Instance;
+   bool live=r is CombatRoom&&combat.IsInProgress&&!combat.IsOverOrEnding&&!combat.IsAboutToLose;
+   if(!live||hero.CurrentHp<=0||hero.MaxHp<=0)Forget();
+   return router.ResolveScene(normal,live,hero.CurrentHp,hero.MaxHp,external);
   }
   void Mix(bool playing){
    var audio=NAudioManager.Instance;
@@ -131,14 +144,14 @@ public partial class CrimsonEgg {
    float bgm=settings.VolumeBgm;
    if(playing){
     if(!muted||bgm!=lastBgm){audio.SetBgmVol(0);lastBgm=bgm;muted=true;}
-    voice.VolumeDb=Mathf.LinearToDb(Math.Max(.00001f,gain*bgm*bgm*settings.VolumeMaster*settings.VolumeMaster));
+    voice.VolumeDb=Mathf.LinearToDb(Math.Max(.00001f,fade*gain*bgm*bgm*settings.VolumeMaster*settings.VolumeMaster));
    }else if(muted){audio.SetBgmVol(bgm);muted=false;}
   }
   void Stop(){
-   ++generation;loading=false;enabled=false;current=scene="";
+   Forget();issue="";fade=1;++generation;loading=false;enabled=false;current=scene="";
    voice.Stop();voice.StreamPaused=false;voice.Stream=null;Mix(false);
    play.Text=T("播放");seek.Value=0;lyrics=[];caption.Hide();
-   Display(tracks.Selected);
+   Display(tracks.Selected);RefreshList();
   }
   void Display(int i){
    time.Text="0:00   /   —";
@@ -175,15 +188,19 @@ public partial class CrimsonEgg {
    lrc.ButtonPressed=showLyrics;
   }
   void Pick(int i){
+   Forget();issue="";
    if(mode.Selected==3){mode.Select(0);SaveOptions();}
+   if(i>=0&&i<library.Length&&current==library[i].Path&&!loading&&voice.Playing&&!voice.StreamPaused){ShowReason();return;}
    Start(i);
   }
   void Scan(){
    var list=new List<HawkPlaylist.Track>();
+   router.Broken.Clear();issue="";
+   string remembered=tracks.Selected>=0&&tracks.Selected<library.Length?library[tracks.Selected].Path:"";
    try{
     data??=ModStorage.For("Griffith");
     if(data.FolderExists("Music")||data.CreateFolder("Music")){
-     foreach(var path in data.List("Music").Where(HawkPlaylist.Supported).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase))
+     foreach(var path in data.List("Music").Where(HawkPlaylist.Supported).Distinct(StringComparer.Ordinal).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase))
       list.Add(new(path,HawkPlaylist.Title(path),T("本地曲目"),"abbded",[],""));
     }
    }catch(Exception ex){GD.PushWarning("[Griffith] local music "+ex.Message);}
@@ -197,17 +214,22 @@ public partial class CrimsonEgg {
    if(i>=0&&!loading){tracks.Select(i);Display(i);}
    else{
     int aria=HawkPlaylist.AriaTrack(library.Select(t=>t.Path).ToArray());
-    if(library.Length>0)tracks.Select(Math.Max(0,aria));
+    int rememberedAt=Array.FindIndex(library,t=>t.Path==remembered);
+    if(library.Length>0)tracks.Select(rememberedAt>=0?rememberedAt:Math.Max(0,aria));
     Stop();
    }
    if(resume)Follow();
+   if(remembered!=""&&!library.Any(t=>t.Path==remembered))issue=M(11);
+   RefreshList();
   }
-  async void Start(int i){
+  async void Start(int i,float offset=0){
    if(closed||i<0||i>=library.Length)return;
    int token=++generation;loading=true;enabled=true;
-   voice.Stop();voice.Stream=null;current="";
+   bool cross=voice.Playing&&!voice.StreamPaused;
+   if(!cross){voice.Stop();voice.Stream=null;current="";}
    var item=library[i];tracks.Select(i);Display(i);
    play.Text=T("停止");info.Text=T("读取中…");caption.Hide();
+   ShowReason();
    try{
     var path=item.Path;
     var result=await Task.Run(()=>{
@@ -230,14 +252,29 @@ public partial class CrimsonEgg {
     };
     if(stream==null||stream.GetLength()<=0)throw new InvalidOperationException();
     if(stream is AudioStreamWav wav)wav.LoopMode=AudioStreamWav.LoopModeEnum.Disabled;
-    voice.Stop();voice.Stream=stream;voice.StreamPaused=false;
+    if(cross){
+     for(int j=0;j<5;j++){
+      if(closed||token!=generation)return;
+      fade=(4-j)*.2f;Mix(true);
+      await layer.ToSignal(layer.GetTree().CreateTimer(.024,true,false,true),SceneTreeTimer.SignalName.Timeout);
+     }
+    }
+    if(closed||token!=generation)return;
+    fade=.08f;voice.Stop();voice.Stream=stream;voice.StreamPaused=false;
     lyrics=result.lines;current=path;seek.MaxValue=stream.GetLength();seek.Value=0;
-    loading=false;Mix(true);voice.Play();play.Text=T("暂停");info.Text=item.Title;
+    loading=false;Mix(true);voice.Play(offset>=0&&offset<seek.MaxValue?offset:0);play.Text=T("暂停");info.Text=item.Title;RefreshList();
    }catch(Exception ex){
-    if(!closed&&token==generation){Stop();info.Text=T("无法播放，请检查音频文件。");GD.PushWarning("[Griffith] music "+ex.Message);}
+    if(!closed&&token==generation){
+     loading=false;fade=1;router.Broken.Add(item.Path);
+     if(mode.Selected==3)Follow();
+     else{Stop();info.Text=T("无法播放，请检查音频文件。");}
+     issue=T("无法播放，请检查音频文件。");ShowReason();
+     GD.PushWarning("[Griffith] decode failed: "+ex.GetType().Name);
+    }
    }
   }
   void Change(int step){
+   Forget();issue="";
    if(library.Length==0)return;
    if(mode.Selected==3){mode.Select(0);SaveOptions();}
    int i=HawkPlaylist.Step(tracks.Selected,library.Length,step);
@@ -246,9 +283,24 @@ public partial class CrimsonEgg {
   }
   void Follow(){
    if(library.Length==0)return;
-   scene=Scene();int i=HawkPlaylist.Resolve(library,scene);
-   if(i<0){Stop();enabled=true;scene=Scene();info.Text=T("该场景没有匹配曲目。");play.Text=T("停止");return;}
-   if(current!=library[i].Path||!voice.Playing)Start(i);
+   string was=scene;string next=Scene();
+   if(next=="Crisis"&&was!="Crisis"&&current!=""&&voice.Playing&&!loading){
+    resumePath=current;resumeAt=voice.GetPlaybackPosition();
+   }
+   int i=router.Choose(library,next,out bool missing);
+   if(i<0){
+    Stop();enabled=true;scene=next;info.Text=T("该场景没有匹配曲目。");play.Text=T("停止");
+    issue=missing?M(11):info.Text;ShowReason();return;
+   }
+   issue=missing?M(11):"";scene=next;enabled=true;
+   float at=was=="Crisis"&&next!="Crisis"&&resumePath==library[i].Path?resumeAt:0;
+   if(next!="Crisis"){resumePath="";resumeAt=0;}
+   if(loading&&tracks.Selected==i){ShowReason();return;}
+   if(current==library[i].Path&&voice.Stream!=null&&(voice.Playing||voice.StreamPaused)){
+    ++generation;loading=false;tracks.Select(i);Display(i);
+    voice.StreamPaused=false;play.Text=T("暂停");Mix(true);RefreshList();return;
+   }
+   Start(i,at);
   }
   void Toggle(){
    if(loading){Stop();return;}
@@ -259,6 +311,7 @@ public partial class CrimsonEgg {
     voice.StreamPaused=!voice.StreamPaused;enabled=!voice.StreamPaused;
     play.Text=T(enabled?"暂停":"播放");Mix(enabled);
     if(enabled&&mode.Selected==3)Follow();
+    ShowReason();
    }
   }
   static string Stamp(double s)=>$"{(int)s/60}:{(int)s%60:00}";
@@ -269,7 +322,9 @@ public partial class CrimsonEgg {
     return;
    }
    if(!layer.Visible)layer.Show();
+   if(!ReferenceEquals(roomKey,run?.CurrentRoom)){Forget();roomKey=run?.CurrentRoom;}
    if(enabled&&mode.Selected==3&&scene!=Scene())Follow();
+   if(enabled&&!loading&&fade<1)fade=Math.Min(1,fade+.15f);
    if(voice.Stream!=null&&enabled)Mix(true);
    bool awake=enabled&&!loading&&voice.Playing;
    if(awake)phase=(phase+.027f)%Mathf.Tau;
@@ -301,6 +356,7 @@ public partial class CrimsonEgg {
    if(corner.Y+box.Size.Y*k>v.Y)corner.Y=dock.Position.Y-(box.Size.Y+5)*k;
    if(corner.Y<0)corner.X=dock.Position.X<v.X/2?dock.Position.X+64*k:dock.Position.X-(box.Size.X+4)*k;
    box.Position=(corner.Clamp(Vector2.One*4,v-box.Size*k-Vector2.One*4)-dock.Position)/k;
+   PlaceDrawer();
    caption.Position=(new Vector2(v.X*.5f,v.Y*.122f)-dock.Position)/k-new Vector2(350,22);
   }
   void Attach(Node host){
@@ -317,7 +373,7 @@ public partial class CrimsonEgg {
    handle.TooltipText=header.Text;
    tracks=Get<OptionButton>("Playlist");mode=Get<OptionButton>("Mode");
    foreach(var name in new[]{"顺序循环","单曲循环","随机播放","跟随场景"})mode.AddItem(T(name));
-   mode.ItemSelected+=i=>{SaveOptions();if(i==3)Follow();else if(voice.Stream==null)Stop();};
+   mode.ItemSelected+=i=>{SaveOptions();if(i==3)Follow();else{Forget();if(voice.Stream==null||loading)Stop();ShowReason();}};
    tracks.ItemSelected+=i=>Pick((int)i);
    Button Bind(string name,string label,Action press,bool icon=false){
     var b=Get<Button>(name);b.TooltipText=T(label);if(!icon)b.Text=b.TooltipText;
@@ -336,7 +392,7 @@ public partial class CrimsonEgg {
    seek.DragEnded+=changed=>{drag=false;if(changed&&voice.Stream!=null)voice.Seek((float)seek.Value);};
    volume=Get<HSlider>("Volume");volume.TooltipText=T("音乐盒音量");
    volume.ValueChanged+=v=>gain=(float)v/100;volume.DragEnded+=_=>SaveOptions();
-   Preferences();Place();
+   Preferences();Directory();Place();
    var vp=layer.GetViewport();vp.SizeChanged+=Place;
    layer.TreeExiting+=()=>{if(GodotObject.IsInstanceValid(vp))vp.SizeChanged-=Place;};
    layer.TreeEntered+=()=>{if(GodotObject.IsInstanceValid(vp)){vp.SizeChanged+=Place;Place();}};

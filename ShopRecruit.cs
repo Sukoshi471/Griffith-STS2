@@ -54,10 +54,10 @@ public static class ShopRecruit {
  internal static string Caption(CrimsonEgg egg)=>RecruitTitle(HawkText.Locale)+"\n"+egg.TeamCount+" / 3";
  internal static Button Entry(string name,CrimsonEgg egg){
   var b=new Button{Name=name,Text=Caption(egg),Position=new(24,134),
-   CustomMinimumSize=new(242,84),Icon=Art.Tex("flag"),ExpandIcon=true,
+   CustomMinimumSize=new(260,88),Icon=Art.Tex("flag"),ExpandIcon=true,
    TooltipText=HawkText.T("鹰之团 · 编队")+"\n"+HawkText.T("可在商店招募同伴，最多上阵3人。上阵同伴按各自条件协同，每回合各1次。")};
   b.AddThemeConstantOverride("icon_max_width",54);
-  b.AddThemeFontSizeOverride("font_size",21);
+  b.AddThemeFontSizeOverride("font_size",24);
   foreach(string state in new[]{"normal","hover","pressed"}){
    var style=new StyleBoxFlat{BgColor=new Color(state=="normal"?"76262b":state=="hover"?"a9352c":"4e1820"),
     BorderColor=new Color(state=="hover"?"fff6c2":"e3ac59"),ShadowColor=new Color("130c11a0"),

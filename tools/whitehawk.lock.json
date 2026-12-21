@@ -8,6 +8,12 @@
     "sha256": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
   },
   "reviewedCandidatePcks": {
+    "0.10.6": {
+      "source": "0.10.5",
+      "review": "tools/Check-SnowDuel.py",
+      "change": "Roster and soundtrack controls are built into the DLL. Identical PCK to v0.10.5 and the tested 0.10.6-local.1 build.",
+      "sha256": "CFD089C0BD5119D9B6FFC4FC0E9F2D39081FF0280B0BD08C628CC64DC0E5F903"
+    },
     "0.10.5": {
       "source": "0.10.5-local.3",
       "review": "tools/Check-SnowDuel.py",
