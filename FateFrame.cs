@@ -159,7 +159,7 @@ public static partial class FateInk {
     if(plate.Texture!=Art||!layout.IsInsideTree()){Close();return;}
     if(!Frame.CanProcess()||!plate.IsVisibleInTree())return;
     // SetPortrait also runs while the native transition is still black.
-    // Start the tear highlight when the player can actually see the stone.
+    // Start the corona cue when the room is actually visible.
     if(page==0){
      // EnterRoomDebug can start a fade-in without the preceding fade-out
      // that sets InTransition. The run manager also tracks the room handoff.

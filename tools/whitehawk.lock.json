@@ -8,6 +8,12 @@
     "sha256": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
   },
   "reviewedCandidatePcks": {
+    "0.10.7": {
+      "source": "0.10.6",
+      "review": "tools/Check-EclipseArt.py",
+      "change": "Eclipse opening and separate sacrifice memory. Other 307 entries identical, including the boss wings.",
+      "sha256": "2E7A0AB66C8D6B36A96DD7B8C2918BB93358FFAC435547AFCCE5059E5EFB0036"
+    },
     "0.10.6": {
       "source": "0.10.5",
       "review": "tools/Check-SnowDuel.py",

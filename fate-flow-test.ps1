@@ -97,3 +97,13 @@ foreach($modeId in 0..6){
  }finally{$art.Dispose()}
  "PASS Eclipse branch keys and full embedded memory plate ${w}x$h"
 }
+& {
+ $ink=[WhiteHawk.FateInk]
+ foreach($cue in @(@(0,885,261),@(4,926,264))){
+  $sun=$ink::SunCenter($cue[0])
+  Assert-HawkTest ([Math]::Abs($sun.X*1774/960-$cue[1]) -lt 1.5 -and [Math]::Abs($sun.Y*887/540-$cue[2]) -lt 1.5) "sun registration page $($cue[0])"
+ }
+ $shader=$ink.GetField('FilmSource',[Reflection.BindingFlags]'NonPublic,Static').GetRawConstantValue()
+ Assert-HawkTest ($shader.Contains('result=last_sunset(') -and $shader.Contains('vec2(959.0,614.0)') -and !$shader.Contains('black_wings(') -and !$shader.Contains('left_drop')) 'no legacy accents on the two new event images'
+ "PASS eclipse sun and sunset cues"
+}

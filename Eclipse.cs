@@ -89,7 +89,8 @@ public sealed class BlackSun:CustomEventModel {
  void Portrait(int i,EventOption[] options=null){
   var room=NEventRoom.Instance;
   if(room==null)return;
-  var art=i==3?FateInk.ChoiceArt():Art.Tex("eclipse"+i);
+  // The boss still uses eclipse4 for its wing silhouettes.
+  var art=i switch{3=>FateInk.ChoiceArt(),4=>Art.Tex("oath_memory"),_=>Art.Tex("eclipse"+i)};
   room.SetPortrait(art);
   FateInk.Show(room,i,art,options);
  }

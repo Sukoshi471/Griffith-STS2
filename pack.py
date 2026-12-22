@@ -115,6 +115,9 @@ for name in sorted(sheets):
 for key in ['hand']+['camp'+str(i) for i in range(15)]+['eclipse'+str(i) for i in range(6)]:
  with Image.open(base/'art'/'story'/(key+'.png')) as im:
   save(key,im)
+with Image.open(base/'art/story/oath_memory.png') as im:
+ assert im.size==(1774,887)
+ save('oath_memory',im)
 for i in range(3,6):
  for suffix in ['','_outline']:
   files[f'Griffith/boss{i}{suffix}.png.import']=f'[remap]\nimporter="texture"\ntype="CompressedTexture2D"\npath="res://Griffith/boss{i}{suffix}.ctex"\n'.encode()

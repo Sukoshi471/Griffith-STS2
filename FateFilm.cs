@@ -2,7 +2,7 @@ namespace WhiteHawk;
 public static partial class FateInk {
  // The same inexpensive canvas shader is reused by all six shots. Only the
  // branch for this frame runs. No screen copy, warp, screen-space UI or TIME.
- const string FilmSource=LightTools+"\n"+FirstPlates+"\n"+WingLight+"\n"+ShieldLight+"\n"+PrintPlate;
+ const string FilmSource=LightTools+"\n"+FirstPlates+"\n"+MemoryLight+"\n"+ShieldLight+"\n"+PrintPlate;
  const string LightTools="""
 shader_type canvas_item;
 render_mode unshaded;
@@ -56,7 +56,7 @@ void fragment() {
   else if(panel_id==1) { result=dusk(UV,c,t,relief,detail); }
   else if(panel_id==2) { result=vacancy(UV,c,t,relief,detail); }
   else if(panel_id==3) { result=turn_back(UV,c,t,exposure_data.z,relief,detail); }
-  else if(panel_id==4) { result=black_wings(UV,c,t,relief,detail); }
+  else if(panel_id==4) { result=last_sunset(UV,c,t,relief,detail); }
   else if(panel_id==5) { result=first_light(UV,c,t,relief,detail); }
   COLOR.rgb=mix(c,clamp(result,vec3(0.0),vec3(1.0)),exposure_data.y);
  }

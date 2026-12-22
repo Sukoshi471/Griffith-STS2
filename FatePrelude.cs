@@ -3,34 +3,28 @@ public static partial class FateInk {
  // All six plates have a different horizon. SunCenter retains the original
  // inspection tool's 960 x 540 coordinates, converted to UV in FateFrame.
  public static Vector2 SunCenter(int page)=>page switch{
-  0=>new(842,321),1=>new(157,58),2=>new(649,51),
-  3=>new(620,40),4=>new(482,153),_=>new(597,58)
+  0=>new(479,159),1=>new(157,58),2=>new(649,51),
+  3=>new(620,40),4=>new(501,161),_=>new(597,58)
  };
  public static float PreludeBeat(int page)=>page switch{0=>.58f,1=>.24f,2=>.51f,3=>.32f,4=>.38f,_=>ShieldBeat(0)};
 
  const string FirstPlates="""
-// INITIAL. The only object that catches the setting sun is already painted
-// on the stone. The glint turns with the two trails, ending inside the drops.
+// INITIAL. The 073-11 establishing shot is 1774 x 887. Keep the disk and
+// silhouettes black. Only the printed corona and existing water glints light up.
 vec3 stone(vec2 uv,vec3 c,float t,float relief,float detail) {
- vec2 p=uv*vec2(1024.0,508.0);
- vec2 sun=sun_cue.xy*vec2(1024.0,508.0);
- float gem=soft(p,vec2(537.0,201.0),vec2(160.0,220.0));
- float sunward=soft(p,sun,vec2(290.0,218.0));
- float eclipse=smoothstep(0.04,0.64,t+(p.x-820.0)/1680.0+0.092*(c.r-c.g));
- float shade=(0.44*(1.0-gem)+0.47*sunward)*eclipse;
- vec3 out_rgb=shade_ink(c,shade);
- float stone_light=gem*smoothstep(0.09,0.51,c.r);
- out_rgb=wash(out_rgb,vec3(0.72,0.105,0.045),0.33*stone_light*peak(t-sun_cue.z,0.55));
- float q=smoothstep(0.07,0.86,t);
- vec2 left_drop=mix(vec2(489.0,119.0),vec2(454.0,213.0),vec2(1.0-(1.0-q)*(1.0-q),q));
- left_drop.x+=6.0*q*(1.0-q)*3.0;
- float w=smoothstep(0.21,1.16,t);
- vec2 right_drop=vec2(612.0+16.0*w*(1.0-w),143.0+100.0*w);
- float cut=soft(p,left_drop,vec2(5.5,15.5))*peak(t-0.58,0.51);
- cut+=soft(p,right_drop,vec2(5.3,15.0))*peak(t-0.80,0.59);
- cut+=soft(p,vec2(456.0,212.0),vec2(7.0,10.0))*peak(t-0.84,0.18);
- cut+=soft(p,vec2(610.0,243.0),vec2(7.0,10.0))*peak(t-1.12,0.27);
- return wash(out_rgb,vec3(1.0,0.69,0.41),cut*(0.36*detail+0.75*relief)*smoothstep(0.22,0.56,c.r));
+ vec2 dim=vec2(1774.0,887.0);
+ vec2 p=uv*dim;
+ vec2 sun=sun_cue.xy*dim;
+ float radius=length(p-sun);
+ float corona=smoothstep(90.0,95.0,radius)*(1.0-smoothstep(97.0,116.0,radius));
+ float sky=1.0-smoothstep(445.0,488.0,p.y);
+ float fade=smoothstep(0.0,0.58,t);
+ vec3 ink=shade_ink(c,0.24*sky*fade*(1.0-corona));
+ float lit=corona*peak(t-sun_cue.z,0.35)*smoothstep(0.48,0.91,c.g);
+ ink=wash(ink,vec3(1.0,0.84,0.59),0.29*lit*detail);
+ float water=soft(p,vec2(886.0,843.0),vec2(108.0,32.0));
+ float reflection=water*smoothstep(0.32,0.79,c.g)*peak(t-0.92,0.34);
+ return wash(ink,vec3(1.0,0.84,0.63),reflection*(0.17*detail+0.25*relief));
 }
 
 // DUSK. Light retreats from armour and bandages, catches the uneven lip
