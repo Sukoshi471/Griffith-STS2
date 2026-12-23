@@ -106,6 +106,16 @@
     }
   },
   "packages": {
+    "0.10.8": {
+      "channel": "release",
+      "files": {
+        "Griffith.json": "E938D473CF370D0C2EF4C71308F2274ED4C25D4F6CC2D384A7DAD7506413B5D4",
+        "Griffith.dll": "F77CA74EBB8092B1415B374DBE8EBC2A8C1EE77C594EE7C26CA5469E30C221C4",
+        "Griffith.pck": "196F87374FC675A598C8325B118163084A40C70E5D96AE2B7BC25751A5BB8C5B"
+      },
+      "sha256": "DAE9DC99B6882A72004175294CB10ABACE6AFC939B3251D89B2DD20DF5D85A9D",
+      "sourceCommit": "837d928034c77c487cf3387d161f04896a1d3c87"
+    },
     "0.10.7": {
       "channel": "release",
       "files": {
