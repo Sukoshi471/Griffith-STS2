@@ -23,7 +23,7 @@ foreach($pair in @($s,$e,$h,$d)){
  }
 }
 $all=$e.Values -join ' '
-Assert-ScriptCopy ($all.Contains('玩具骑士') -and $all.Contains('扶着格斯') -and !$all.Contains('把手给我') -and $all.Contains('不给它们') -and $all.Contains('烙印')) 'Eclipse screenplay or branches'
+Assert-ScriptCopy ($all.Contains('玩具骑士') -and $all.Contains('扶着格斯') -and !$all.Contains('把手给我') -and $all.Contains('这回，带上我吧。') -and $all.Contains('还有比宾。') -and $e['pages.DAWN.options.REGROUP.title'] -eq '继续' -and !($e.Keys -like 'pages.BIRTH.options.*') -and $all.Contains('烙印')) 'Eclipse screenplay or branches'
 Assert-ScriptCopy (($s.Values -join ' ').Contains('梦见') -and ($s.Values -join ' ').Contains('他没回头') -and $s['pages.INITIAL.options.LEAVE.description'].Contains('固有和保留') -and $s['pages.INITIAL.options.STAY.description'].Contains('每战首回合') -and !(($s.Values -join ' ').Contains('18点生命'))) 'Snow memory'
 Assert-ScriptCopy (($d.Values -join ' ').Contains('确实咸了') -and ($h.Values -join ' ').Contains('留了一碗汤')) 'Dawn/legacy'
 Assert-ScriptCopy ($e['pages.CHOICE.options.SACRIFICE.description'].Contains('永久离队') -and $e['pages.CHOICE.options.REFUSE.description'].Contains('同伴誓约')) 'cost missing'

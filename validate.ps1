@@ -134,8 +134,8 @@ Assert-HawkTest ($e.SacrificeEnergy($true) -eq 2) 'following battle'
 'PASS 99 sacrifice energy cases'
 
 $black=[MegaCrit.Sts2.Core.Models.ModelDb]::Event[WhiteHawk.BlackSun]()
-Assert-HawkTest ($black.Localization.Count -eq 17 -and $black.CustomInitialPortraitPath -eq 'res://Griffith/eclipse0.ctex') 'event registration'
-foreach($k in 'LISTEN','LOOK','TURN','SACRIFICE','REFUSE'){
+Assert-HawkTest ($black.Localization.Count -eq 20 -and $black.CustomInitialPortraitPath -eq 'res://Griffith/eclipse0.ctex') 'event registration'
+foreach($k in 'LISTEN','LOOK','TURN','SACRIFICE','REFUSE','REGROUP'){
  Assert-HawkTest (@($black.Localization.Item1|Where-Object {$_ -like "*.options.$k.*"}).Count -eq 2) "choice $k"
  Assert-HawkTest ($null -ne $black.GetType().GetMethod($k,53)) "method $k"
 }

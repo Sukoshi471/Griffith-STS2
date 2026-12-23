@@ -1,10 +1,10 @@
 # 白鹰 · 格里菲斯 | Griffith — BERSERK
 
-**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 v0.10.6 · ZIP](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.6/Griffith-v0.10.6.zip)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
+**[订阅白鹰 · Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)**　·　**[必需依赖 · BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)**　·　[手动下载 · GitHub Releases](https://github.com/Sukoshi471/Griffith-STS2/releases/latest)　·　[试玩留言 · Feedback](https://github.com/Sukoshi471/Griffith-STS2/issues/1)
 
 [▶ 26 秒开发实录 · Gameplay preview (MP4)](https://github.com/Sukoshi471/Griffith-STS2/releases/download/v0.10.3/WhiteHawk-Gameplay-Preview-26s.mp4)　·　[首战指南 · First fight · 17 locales](.github/PLAYTEST.md)　·　[日本語](.github/PLAYTEST.md#jpn)　·　[한국어](.github/PLAYTEST.md#kor)　·　[繁體中文](.github/PLAYTEST.md#zht)
 
-在《杀戮尖塔 2》里扮演格里菲斯。你连打两张攻击牌，格斯替你追击。下一家商店，你会拿金币买一张好牌，还是招一位同伴？最多三人与你并肩作战。等到蚀来临，决定他们命运的也是你。
+扮演《剑风传奇》的格里菲斯，在商店招募同伴。最多三人与你并肩作战，休息时围坐在同一堆篝火旁。等到蚀来临，你会怎样选择？
 
 *Lead the Band of the Hawk in Slay the Spire 2. Chain attacks with Guts, spend your gold on recruits and decide the fate of your companions when the Eclipse comes.*
 
@@ -26,7 +26,13 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.6 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.6)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.8 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.8)
+
+### v0.10.8 · 蚀
+
+拒绝献祭后，格斯抓住了你的手。再翻一页，鹰之团还在等你。新增两幅事件插画，沿用原有的分支奖励和战斗规则。
+
+This update adds two illustrated scenes after refusing the sacrifice. It also includes the black sun and sunset scenes from v0.10.7. Rewards and combat rules are unchanged.
 
 ### v0.10.6 · 招募与音乐盒
 
@@ -125,7 +131,7 @@ The map and deck now draw above the party. Guts plants his feet, recovers his sw
 
 Windows · 游戏 0.115.0 · BaseLib 3.4.10
 
-退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载 Release 附件 `Griffith-v0.10.6.zip`，解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
+退出游戏并备份存档。手动安装过旧版的玩家，请先将旧版 `Griffith` 文件夹移出 `mods`，妥善保留自备的音乐文件。订阅 BaseLib 和白鹰，待 Steam 下载完成后启用两者，新开单人局。也可以手动安装。下载最新 Release 的白鹰安装包（文件名以 Griffith-v 开头，扩展名为 .zip），解压到 `mods` 目录，确保 `mods/Griffith` 下直接包含 DLL、JSON 和 PCK。请只启用一份白鹰。GitHub 自动生成的源码压缩包不含编译好的模组。
 
 保留 64 段战斗录音。暂不支持联机和录像回放。
 

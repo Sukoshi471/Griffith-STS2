@@ -3,7 +3,7 @@
   "name": "Griffith · 白鹰",
   "author": "Project MIURA",
   "description": "Lead the Band of the Hawk. / 扮演格里菲斯，率领鹰之团。你连打两张攻击牌，格斯就会跟上。",
-  "version": "0.10.7",
+  "version": "0.10.8",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,

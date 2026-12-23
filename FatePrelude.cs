@@ -1,12 +1,12 @@
 namespace WhiteHawk;
 public static partial class FateInk {
- // All six plates have a different horizon. SunCenter retains the original
+ // Each of the seven plates has its own focal point. SunCenter retains the original
  // inspection tool's 960 x 540 coordinates, converted to UV in FateFrame.
  public static Vector2 SunCenter(int page)=>page switch{
   0=>new(479,159),1=>new(157,58),2=>new(649,51),
-  3=>new(620,40),4=>new(501,161),_=>new(597,58)
+  3=>new(620,40),4=>new(501,161),5=>new(486,299),_=>new(603,20)
  };
- public static float PreludeBeat(int page)=>page switch{0=>.58f,1=>.24f,2=>.51f,3=>.32f,4=>.38f,_=>ShieldBeat(0)};
+ public static float PreludeBeat(int page)=>page switch{0=>.58f,1=>.24f,2=>.51f,3=>.32f,4=>.38f,5=>.66f,_=>.42f};
 
  const string FirstPlates="""
 // INITIAL. The 073-11 establishing shot is 1774 x 887. Keep the disk and

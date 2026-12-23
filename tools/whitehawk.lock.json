@@ -8,6 +8,12 @@
     "sha256": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
   },
   "reviewedCandidatePcks": {
+    "0.10.8": {
+      "source": "0.10.7",
+      "review": "tools/Check-ReturnArt.py",
+      "change": "Refusal grip and breakout. Only two new textures, 309 original entries unchanged.",
+      "sha256": "196F87374FC675A598C8325B118163084A40C70E5D96AE2B7BC25751A5BB8C5B"
+    },
     "0.10.7": {
       "source": "0.10.6",
       "review": "tools/Check-EclipseArt.py",

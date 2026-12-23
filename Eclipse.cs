@@ -84,13 +84,16 @@ public sealed class BlackSun:CustomEventModel {
    new EventOptionLoc("SACRIFICE",HawkText.T("献祭"),HawkText.T("永别旧团，佐德接替格斯。")),
    new EventOptionLoc("REFUSE",HawkText.T("拒绝"),HawkText.T(SideBySide.Keep))),
   new EventPageLoc("BIRTH",HawkText.T("「我献祭。」\n\n格斯的手还伸在半空。\n他颈后的皮肉上，慢慢烙出一道血印。")),
-  new EventPageLoc("DAWN",HawkText.T("你连一个字也说不出来。\n\n格斯低头看去。你的手指正死死钩着他的手套。\n\n「……知道了。我拉你上来。」")));
+  new EventPageLoc("DAWN",HawkText.T("你连一个字也说不出来。\n\n格斯低头看去。你的手指正死死钩着他的手套。\n\n「……知道了。我拉你上来。」"),
+   new EventOptionLoc("REGROUP",HawkText.T("继续"),"")),
+  new EventPageLoc("BREAKOUT",HawkText.T("还有比宾。\n我没能喊出声。\n捷度却像听见了似的，回过身去。")));
  protected override IReadOnlyList<EventOption> GenerateInitialOptions()=>[Option(Listen)];
  void Portrait(int i,EventOption[] options=null){
   var room=NEventRoom.Instance;
   if(room==null)return;
   // The boss still uses eclipse4 for its wing silhouettes.
-  var art=i switch{3=>FateInk.ChoiceArt(),4=>Art.Tex("oath_memory"),_=>Art.Tex("eclipse"+i)};
+  var art=i switch{3=>FateInk.ChoiceArt(),4=>Art.Tex("oath_memory"),
+   5=>Art.Tex("oath_grip"),6=>Art.Tex("oath_return"),_=>Art.Tex("eclipse"+i)};
   room.SetPortrait(art);
   FateInk.Show(room,i,art,options);
  }
@@ -122,7 +125,12 @@ public sealed class BlackSun:CustomEventModel {
   if(egg.Route!=Road.Hawk)return;
   if(!Owner.Relics.Any(x=>x is SideBySide))await RelicCmd.Obtain<SideBySide>(Owner);
   egg.RefuseSacrifice();
-  SetEventFinished(PageDescription("DAWN"));Portrait(5);
+  await Page(5,"DAWN",Option(Regroup,"DAWN"));
+ }
+ // The second page only finishes the story. No second decision or reward.
+ Task Regroup(){
+  SetEventFinished(PageDescription("BREAKOUT"));Portrait(6);
+  return Task.CompletedTask;
  }
 }
 

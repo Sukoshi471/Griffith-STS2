@@ -39,7 +39,7 @@ foreach($modeId in 0..6){
 }
 & {
  $ink=[WhiteHawk.FateInk]
- foreach($p in 0..5){
+ foreach($p in 0..6){
   $stop=$ink::Duration($p)
   Assert-HawkTest ($stop -gt 0 -and $ink::Exposure($p,0) -eq 0) "page $p starts ungraded"
   $settled=if($p -eq 3){1}else{0}
@@ -58,29 +58,19 @@ foreach($modeId in 0..6){
    }
   }
  }
- foreach($i in 0..11){
-  $k=$ink::ShieldBeat($i)
-  Assert-HawkTest ([Math]::Abs($k-(.55+.093*$i)) -lt .0001 -and $ink::Exposure(5,$k) -gt .99) "shield lock $i"
- }
  $shader=$ink.GetField('FilmSource',[Reflection.BindingFlags]'NonPublic,Static').GetRawConstantValue()
  # Godot's TIME is case sensitive. "time of first accent" is a comment.
  $code=$shader -replace '(?s)/\*.*?\*/|//[^\r\n]*',''
  Assert-HawkTest ($code -cmatch 'shader_type canvas_item' -and $code -cmatch 'texture\(TEXTURE,UV' -and $code -cnotmatch 'hint_screen_texture|SCREEN_UV|\bTIME\b') 'portrait sampling, own clock, no screen copy'
- # Compare the actual shield calls in the GPU program to the public timing.
- $ticks=[regex]::Matches($code,'shield_facet\(p,time_offset(?:-([0-9.]+))?,vec2\(')
- Assert-HawkTest ($ticks.Count -eq 12 -and $code -cmatch 'time_offset=t-sun_cue\.z;') '12 rendered shield arrivals'
- for($i=0;$i -lt $ticks.Count;$i++){
-  $offset=[double]$ticks[$i].Groups[1].Value
-  $visible=$ink::PreludeBeat(5)+$offset
-  Assert-HawkTest ([Math]::Abs($visible-$ink::ShieldBeat($i)) -lt .0001) "rendered shield $i cue"
- }
- foreach($p in 0..5){
+ Assert-HawkTest ($code.Contains('panel_id==5) { result=hold_fast(') -and $code.Contains('panel_id==6) { result=break_out(') -and !$code.Contains('shield_facet(')) 'wrist and rider replace the old shield lighting'
+ Assert-HawkTest ($ink::FatePcm(6).Length -eq 0) 'no duplicate audio on the last page'
+ foreach($p in 0..6){
   Assert-HawkTest ($shader.Contains("panel_id==$p")) "actual rendered shader covers $p"
  }
  # Native portrait positioning is tested separately in scene-test.ps1.
  Assert-HawkTest ([MegaCrit.Sts2.Core.Nodes.Events.NEventLayout].GetMethod('SetPortrait').IsPublic) 'event plate hook'
 }
-'PASS fate 6 page envelopes, 12 shield cues, 5 PCM, 4802 branch fades, 7 layout modes, 30/60/120 Hz choice focus'
+'PASS fate 7 page envelopes, wrist and rider cues, 5 PCM, 4802 branch fades, 7 layout modes, 30/60/120 Hz choice focus'
 & {
  $ink=[WhiteHawk.FateInk]
  Assert-HawkTest ($ink::ChoiceSide('S','S','R') -eq 1 -and $ink::ChoiceSide('R','S','R') -eq -1 -and $ink::ChoiceSide('x','S','R') -eq 0 -and $ink::ChoiceSide('S','S','S') -eq 0) 'option keys and neutral focus'
@@ -99,7 +89,7 @@ foreach($modeId in 0..6){
 }
 & {
  $ink=[WhiteHawk.FateInk]
- foreach($cue in @(@(0,885,261),@(4,926,264))){
+ foreach($cue in @(@(0,885,261),@(4,926,264),@(5,898,491),@(6,1115,32))){
   $sun=$ink::SunCenter($cue[0])
   Assert-HawkTest ([Math]::Abs($sun.X*1774/960-$cue[1]) -lt 1.5 -and [Math]::Abs($sun.Y*887/540-$cue[2]) -lt 1.5) "sun registration page $($cue[0])"
  }

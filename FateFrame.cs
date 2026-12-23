@@ -39,7 +39,7 @@ public static partial class FateInk {
  // Gameplay supplies the two actual EventOptions here, after the portrait
  // and options have changed. This layer never creates or invokes an option.
  internal static void Show(NEventRoom room,int page,Texture2D art,EventOption[] choices){
-  if(TestMode.IsOn||art==null||page is <1 or >5)return;
+  if(TestMode.IsOn||art==null||page is <1 or >6)return;
   try{
    var layout=room.Layout;
    if(!GodotObject.IsInstanceValid(layout)||!pages.TryGetValue(layout,out var state))return;
@@ -73,12 +73,12 @@ public static partial class FateInk {
  }
  public static float Fork(float value,int choice,float dt)=>Mathf.MoveToward(value,Math.Clamp(choice,-1,1),Math.Max(0,dt)*6);
  public static float Ramp(float x){x=Math.Clamp(x,0,1);return x*x*(3-2*x);}
- public static float Duration(int page)=>page switch{0=>1.64f,1 or 2=>1.5f,3=>.94f,4 or 5=>2.4f,_=>0};
+ public static float Duration(int page)=>page switch{0=>1.64f,1 or 2=>1.5f,3=>.94f,4 or 5 or 6=>2.4f,_=>0};
  public static float Exposure(int page,float sec)=>page switch{
   0 or 1 or 2=>Ramp(sec/.14f)*(1-Ramp((sec-(Duration(page)-.45f))/.45f)),
   3=>Ramp(sec/.22f),
   4=>BirthOpacity(sec),
-  5=>DawnOpacity(sec),
+  5 or 6=>DawnOpacity(sec),
   _=>0
  };
 
