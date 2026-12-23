@@ -21,17 +21,33 @@ foreach($scene in 'Eclipse','GodHand','Zodd'){Assert-MusicRoute ($r.ResolveScene
 Assert-MusicRoute ($r.ResolveScene("Boss",$true,21,84) -eq 'Crisis' -and $r.ResolveScene("Boss",$true,21,52) -eq 'Boss' -and $r.ResolveScene("Boss",$true,1,0) -eq 'Boss') 'max hp'
 $lib=[WhiteHawk.HawkPlaylist+Track[]]@((1..100|ForEach-Object {[WhiteHawk.HawkPlaylist+Track]::new("Music/专辑$_/同名.ogg","同名","user","aabbcc",@(),"")})+$b)
 $missing=$false
-Assert-MusicRoute ($r::Filter($lib,'',2).Length -eq 100 -and $r::Filter($lib,'专辑15/',0)[0] -eq 14 -and $r::Filter($lib,'',1).Length -eq 3) 'filter 103'
+Assert-MusicRoute ($r::Filter($lib,'',2).Length -eq 100 -and $r::Filter($lib,'专辑15/',0)[0] -eq 14 -and $r::Filter($lib,'',1).Length -eq 10) 'filter 110'
 Assert-MusicRoute ($r::Filter($b,'',2).Length -eq 0 -and $r::Filter(@($lib[1]),'同名',2)[0] -eq 0) 'zero and single'
-Assert-MusicRoute ($r.Choose($b,'Shop',[ref]$missing) -eq 1 -and $r.Choose($b,'Elite',[ref]$missing) -eq 2) 'inherit'
+$expected=@{Hawk='Forces';Camp='Gatsu';Shop='Gatsu';Rest='Gatsu';Elite='Sign';Boss='Sign';Eclipse='Fear';Zodd='Sign';GodHand='Behelit';Femto='Sign';Falcon='Tell Me Why';Crisis='Eyes In The Void'}
+foreach($scene in $r::Slots){
+ $idx=$r.Choose($b,$scene,[ref]$missing)
+ Assert-MusicRoute ($idx -ge 0 -and !$missing -and $b[$idx].Title -ceq $expected[$scene]) "empty library $scene"
+}
+$oldPath='res://Griffith/music/AKindOfHope.mp3'
+$r.Bound['Camp']=$oldPath
+Assert-MusicRoute ($b[$r.Choose($b,'Shop',[ref]$missing)].Path -eq $oldPath -and !$missing) 'existing user binding'
+$r.Bound.Clear()
+$local=[WhiteHawk.HawkPlaylist+Track]::new('Music/Camp/Gatsu.wav','Gatsu','Local','abcdef',@(),'')
+$both=[WhiteHawk.HawkPlaylist+Track[]](@($local)+$b)
+Assert-MusicRoute ($r.Choose($both,'Rest',[ref]$missing) -eq 0 -and $r::Filter($both,'Gatsu',1).Length -eq 1 -and $r::Filter($both,'Gatsu',2).Length -eq 1) 'preserve local copy'
+[void]$r.Broken.Add($local.Path)
+Assert-MusicRoute ($both[$r.Choose($both,'Rest',[ref]$missing)].Source -eq 'berserk') 'local to OST'
+$r.Broken.Clear()
 $r.Bound['Shop']=$lib[60].Path
 $r.Bound['Crisis']=$lib[60].Path
 $copy=[WhiteHawk.MusicRoute]::new();$copy.Restore($r.Pack())
 Assert-MusicRoute ($copy.OptIn -and $copy.Choose($lib,'Crisis',[ref]$missing) -eq 60) 'bound'
-Assert-MusicRoute ($copy.Choose($b,'Shop',[ref]$missing) -eq 1 -and $missing) 'missing'
+Assert-MusicRoute ($b[$copy.Choose($b,'Shop',[ref]$missing)].Title -eq 'Gatsu' -and $missing) 'missing'
 [void]$r.Broken.Add($lib[60].Path)
-Assert-MusicRoute ($r.Choose($lib,'Shop',[ref]$missing) -eq 101 -and $missing) 'bad local'
-[void]$r.Broken.Add($b[1].Path)
+Assert-MusicRoute ($lib[$r.Choose($lib,'Shop',[ref]$missing)].Title -eq 'Gatsu' -and $missing) 'bad local'
+[void]$r.Broken.Add(($b|Where-Object Title -eq 'Gatsu').Path)
+Assert-MusicRoute ($lib[$r.Choose($lib,'Shop',[ref]$missing)].Path -eq $oldPath) 'original recording fallback'
+[void]$r.Broken.Add($oldPath)
 Assert-MusicRoute ($r.Choose($lib,'Shop',[ref]$missing) -eq -1) 'no playable, original'
 $r.Restore("v1:0"+[char]10+"Hawk|Music/../x.ogg")
 Assert-MusicRoute ($r.Bound.Count -eq 0 -and !$r.OptIn) 'bad path'

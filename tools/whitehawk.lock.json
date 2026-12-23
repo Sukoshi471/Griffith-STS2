@@ -8,6 +8,12 @@
     "sha256": "A4C67F4B55DFA4ED9B508131015EC276F6FAEF9B424F6DA108D5E438AAD7CB60"
   },
   "reviewedCandidatePcks": {
+    "0.10.9": {
+      "source": "0.10.8",
+      "review": "tools/Check-BundledMusic.py",
+      "change": "Seven approved Berserk tracks, playlist and credits. All 309 other assets unchanged.",
+      "sha256": "C861B599688BF89B108CC711AE6A7AE38308526BFC5EEF31C594B50F5891B143"
+    },
     "0.10.8": {
       "source": "0.10.7",
       "review": "tools/Check-ReturnArt.py",

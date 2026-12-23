@@ -26,7 +26,13 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.8 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.8)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.9 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.9)
+
+### v0.10.9 · 白鹰音乐盒 / Music Box
+
+白鹰现已内置 7 首《剑风传奇》音乐，和原有 3 首配乐一起收录在[音乐盒](音乐盒.md)。订阅工坊或安装正式 ZIP 即可获得全部 10 首，无需另下音乐包。个人曲库和已指定的场景配乐继续生效。
+
+Seven Berserk tracks join the original three selections in the [Music Box](music/CREDITS.txt). All ten are included in the Workshop mod and the release ZIP. No separate download is needed. Personal music and saved scene assignments are preserved.
 
 ### v0.10.8 · 蚀
 
@@ -93,7 +99,7 @@ The map and deck now draw above the party. Guts plants his feet, recovers his sw
 - 选角画面换成「白鹰凯旋」。格里菲斯骑白马缓步入城，马颈随迈步前伸，马衣随步伐轻摆。选角框里使用独立的决斗立绘。
 - 格里菲斯与同伴在营地围火而坐。在商店查看招募人选时，可以预览同伴与当前形态的格里菲斯并肩休息的样子。
 - 鹰之团面板默认放到角色下方，为遗物说明留出空间。拖动团名可调整位置，双击团名复位。
-- [白鹰音乐盒](音乐盒.md)内置 Scott Buckley 创作的三首乐曲，支持按场景切歌、导入本地音乐和显示 LRC 歌词。
+- [白鹰音乐盒](音乐盒.md)内置 7 首《剑风传奇》音乐和 Scott Buckley 的 3 首配乐，支持按场景切歌、导入本地音乐和显示 LRC 歌词。
 
 ## v0.10.0-alpha.5
 
@@ -106,7 +112,7 @@ The map and deck now draw above the party. Guts plants his feet, recovers his sw
 - 美术包含 AI 辅助上色与重绘。
 
 - 光之鹰阶段，索妮娅会显示抽牌堆顶三张牌，标出可以伏击的牌。
-- 新增[白鹰音乐盒](音乐盒.md)。点右上角 ♫ 播放本地曲目，支持跟随场景切歌。包内不含商业原声。
+- 新增[白鹰音乐盒](音乐盒.md)。点右上角 ♫ 播放本地曲目，支持跟随场景切歌。
 - 修复后备佐德的提示和洛库斯追击群体剑技时的目标选择。
 
 ## v0.9.0-alpha.3

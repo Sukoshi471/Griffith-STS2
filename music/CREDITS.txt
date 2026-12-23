@@ -1,5 +1,13 @@
 White Hawk • Music Box
-The three included recordings are independent music selections for this mod.
+Berserk music • included since White Hawk 0.10.9
+Forces, Gatsu, Sign, Fear, Behelit — Susumu Hirasawa
+Tell Me Why — PENPALS
+Waiting So Long — Silver Fins
+These recordings are supplied for distribution with White Hawk on Steam
+Workshop and GitHub. No separate license to reuse them is granted here.
+The CC BY license below only applies to the three Scott Buckley tracks.
+
+Independent selections • Scott Buckley
 
 'Pathfinder' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 https://www.scottbuckley.com.au/library/pathfinder/
@@ -9,4 +17,4 @@ https://www.scottbuckley.com.au/library/a-kind-of-hope/
 https://www.scottbuckley.com.au/library/eyes-in-the-void/
 
 License: https://creativecommons.org/licenses/by/4.0/
-Recordings included unchanged. No endorsement implied.
+The three Scott Buckley recordings are included unchanged. No endorsement implied.

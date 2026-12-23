@@ -15,7 +15,7 @@ public static class HawkPlaylist {
   foreach(var row in list.Split('\n',StringSplitOptions.RemoveEmptyEntries)){
    var parts=row.Trim().Split('|');
    if(parts.Length!=6||parts[0].IndexOfAny(['/', '\\', ':'])>=0||!Supported("Music/"+parts[0]))continue;
-   result.Add(new(Root+parts[0],parts[1],parts[2],parts[3],parts[4].Split(','),parts[5]));
+   result.Add(new(Root+parts[0],parts[1],parts[2],parts[3],parts[4].Split(',',StringSplitOptions.RemoveEmptyEntries),parts[5]));
   }
   return result.ToArray();
  }
@@ -161,7 +161,10 @@ public partial class CrimsonEgg {
    number.Text=$"NO.   {i+1:00}    /    {library.Length:00}";
    info.Text=item.Title;info.TooltipText=item.Title;
    artist.Text=item.Artist;artist.TooltipText=item.Path;
-   if(item.Source!=""){
+   if(item.Source=="berserk"){
+    artist.Text+="   ·   BERSERK";
+    artist.TooltipText=item.Title+" — "+item.Artist+"\nBERSERK";
+   }else if(item.Source!=""){
     artist.Text+="   ·   CC BY 4.0";
     artist.TooltipText=item.Title+" — "+item.Artist+"\nhttps://www.scottbuckley.com.au/library/"+item.Source+"/\nhttps://creativecommons.org/licenses/by/4.0/";
    }
@@ -207,7 +210,13 @@ public partial class CrimsonEgg {
    list.AddRange(HawkPlaylist.Included(Godot.FileAccess.GetFileAsString(Root+"playlist.txt")));
    library=list.ToArray();
    tracks.Clear();
-   for(int n=0;n<library.Length;n++)tracks.AddItem($"{n+1:00}    {library[n].Title}");
+   var repeated=library.GroupBy(t=>t.Title,StringComparer.OrdinalIgnoreCase)
+    .Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+   for(int n=0;n<library.Length;n++){
+    var entry=library[n];
+    string sourceTag=repeated.Contains(entry.Title)?"  ·  "+M(HawkPlaylist.Supported(entry.Path)?2:1):"";
+    tracks.AddItem($"{n+1:00}    {entry.Title}{sourceTag}");
+   }
    tracks.Disabled=play.Disabled=library.Length==0;
    int i=Array.FindIndex(library,t=>t.Path==current);
    bool resume=enabled&&mode.Selected==3;

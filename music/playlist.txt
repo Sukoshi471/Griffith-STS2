@@ -1,3 +1,10 @@
+berserk_forces.mp3|Forces|Susumu Hirasawa|dfb976|Hawk|berserk
+berserk_gatsu.mp3|Gatsu|Susumu Hirasawa|8ed3eb|Camp|berserk
+berserk_sign.mp3|Sign|Susumu Hirasawa|ed897c|Boss,Femto,Zodd|berserk
+berserk_fear.mp3|Fear|Susumu Hirasawa|c43f54|Eclipse|berserk
+berserk_behelit.mp3|Behelit|Susumu Hirasawa|ad6584|GodHand|berserk
+berserk_tell_me_why.mp3|Tell Me Why|PENPALS|d5e3fd|Falcon|berserk
+berserk_waiting_so_long.mp3|Waiting So Long|Silver Fins|c7a4e2||berserk
 sb_pathfinder.mp3|Pathfinder|Scott Buckley|dfb976|Hawk,Falcon|pathfinder
 AKindOfHope.mp3|A Kind Of Hope|Scott Buckley|8ed3eb|Camp|a-kind-of-hope
-EyesInTheVoid.mp3|Eyes In The Void|Scott Buckley|ee777f|Eclipse,Femto,Zodd,Boss,GodHand|eyes-in-the-void
+EyesInTheVoid.mp3|Eyes In The Void|Scott Buckley|ee777f|Eclipse,Femto,Zodd,Boss,GodHand,Crisis|eyes-in-the-void
