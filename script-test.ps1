@@ -22,8 +22,33 @@ foreach($pair in @($s,$e,$h,$d)){
   }
  }
 }
-$all=$e.Values -join ' '
-Assert-ScriptCopy ($all.Contains('玩具骑士') -and $all.Contains('扶着格斯') -and !$all.Contains('把手给我') -and $all.Contains('这回，带上我吧。') -and $all.Contains('还有比宾。') -and $e['pages.DAWN.options.REGROUP.title'] -eq '继续' -and !($e.Keys -like 'pages.BIRTH.options.*') -and $all.Contains('烙印')) 'Eclipse screenplay or branches'
+# Compare the localized event returned by the loaded DLL, including button copy and line breaks.
+$eclipseCopy = [ordered]@{
+ 'title' = '蚀'
+ 'pages.INITIAL.description' = ('「团长！」' + [char]10 + '隔着铁盔，听不出是谁先喊的。' + [char]10 + '我想抬手，叫他们停下。' + [char]10 + '指尖只在水面上划了一下。')
+ 'pages.INITIAL.options.LISTEN.title' = '听'
+ 'pages.INITIAL.options.LISTEN.description' = '有人在哭。'
+ 'pages.DUSK.description' = ('「格里菲斯，站得起来吗？」' + [char]10 + '没等我回答，格斯已经弯下了腰。' + [char]10 + '哭声就在我们俩中间。' + [char]10 + '是我手里那颗红石头。')
+ 'pages.DUSK.options.LOOK.title' = '抬头'
+ 'pages.DUSK.options.LOOK.description' = '哭声停了。'
+ 'pages.ABYSS.description' = ('「去那座城堡，只有这一条路。」' + [char]10 + '一个孩子把玩具骑士举到我面前。' + [char]10 + '「团长，带我一起去吧。」' + [char]10 + '那骑士，还是少了一条腿。' + [char]10 + '这孩子早就死了。' + [char]10 + '「格里菲斯，献上鹰之团吧。」')
+ 'pages.ABYSS.options.TURN.title' = '回头'
+ 'pages.ABYSS.options.TURN.description' = '「格里菲斯！」'
+ 'pages.CHOICE.description' = ('成千的同伴，数以万计的敌人。' + [char]10 + '' + [char]10 + '格斯。' + [char]10 + '只有你……' + [char]10 + '只有你让我忘了自己的梦。')
+ 'pages.CHOICE.options.SACRIFICE.title' = '献祭'
+ 'pages.CHOICE.options.SACRIFICE.description' = '旧团永久离队，佐德接替格斯'
+ 'pages.CHOICE.options.REFUSE.title' = '拒绝'
+ 'pages.CHOICE.options.REFUSE.description' = '保留鹰之团，解锁同伴誓约'
+ 'pages.BIRTH.description' = ('格斯。' + [char]10 + '那时在水里，我想喊你别过来。' + [char]10 + '偏偏这几个字，我说得出口。' + [char]10 + '' + [char]10 + '我献祭。')
+ 'pages.DAWN.description' = ('格斯，等一等。' + [char]10 + '这回，带上我吧。')
+ 'pages.DAWN.options.REGROUP.title' = '继续'
+ 'pages.DAWN.options.REGROUP.description' = ''
+ 'pages.BREAKOUT.description' = ('还有比宾。' + [char]10 + '我没能喊出声。' + [char]10 + '捷度却像听见了似的，回过身去。')
+}
+foreach($key in $eclipseCopy.Keys){
+ Assert-ScriptCopy ($e.ContainsKey($key) -and $e[$key] -ceq $eclipseCopy[$key]) "Unexpected Eclipse copy at $key"
+}
+Assert-ScriptCopy ($e.Count -eq $eclipseCopy.Count -and !($e.Keys -like 'pages.BIRTH.options.*') -and !($e.Keys -like 'pages.BREAKOUT.options.*')) 'unexpected Eclipse options'
 Assert-ScriptCopy (($s.Values -join ' ').Contains('梦见') -and ($s.Values -join ' ').Contains('他没回头') -and $s['pages.INITIAL.options.LEAVE.description'].Contains('固有和保留') -and $s['pages.INITIAL.options.STAY.description'].Contains('每战首回合') -and !(($s.Values -join ' ').Contains('18点生命'))) 'Snow memory'
 Assert-ScriptCopy (($d.Values -join ' ').Contains('确实咸了') -and ($h.Values -join ' ').Contains('留了一碗汤')) 'Dawn/legacy'
 Assert-ScriptCopy ($e['pages.CHOICE.options.SACRIFICE.description'].Contains('永久离队') -and $e['pages.CHOICE.options.REFUSE.description'].Contains('同伴誓约')) 'cost missing'

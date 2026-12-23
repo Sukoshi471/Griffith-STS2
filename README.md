@@ -26,7 +26,13 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.9 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.9)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.10 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.10)
+
+### v0.10.10 · 蚀 / The Eclipse
+
+修正「蚀」前五页仍显示旧版简体中文的问题。开场改为「团长！」，更新「听」和「抬头」的提示。拒绝后的两页、插图和两条路线的奖励不变。
+
+Updated the Simplified Chinese text for the first five pages of the Eclipse, including two option descriptions. The refusal ending, artwork and rewards are unchanged.
 
 ### v0.10.9 · 白鹰音乐盒 / Music Box
 
