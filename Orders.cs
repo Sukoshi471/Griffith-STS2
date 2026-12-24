@@ -48,6 +48,8 @@ public partial class CrimsonEgg {
   Refresh();
  }
  public void NewTurn(){
+  lockedSword=null;
+  if(IsMutable)Pledge?.ResetTurn();
   nativeSly.Clear();
   ResetSignals();renewedPortraits=renewKey=0;restored=null;milledThisTurn=pendingCorkus=false;pendingLibrary=0;
   spent=acted=manual=Sorties=Drops=Attacks=AttackSignals=Skills=0;
@@ -55,7 +57,7 @@ public partial class CrimsonEgg {
   chargeUsed=false;StartVows();firstBurn=firstShuffle=true;names.Clear();TurnStrategy();
   if(active!=null)for(int i=0;i<active.Length;i++)if(active[i].Layers>0)SyncAbility(i);
  }
- void NewBattle(){ClearAbilityCounters();ResetVows();active=new (int,int)[92];Burned=0;BeginStrategy();NewTurn();}
+ void NewBattle(){ClosePledge();ClearAbilityCounters();ResetVows();active=new (int,int)[92];Burned=0;BeginStrategy();NewTurn();}
  internal ChasePlan NextChase(){
   int leader=Lead(0);
   int strength=Owner?.Creature?.Powers.OfType<StrengthPower>().FirstOrDefault()?.Amount??0;
@@ -176,6 +178,7 @@ public partial class CrimsonEgg {
  internal Task TombRally(PlayerChoiceContext ctx,CardPlay play)=>RallyCore(ctx,play,0,true,false,tomb:true);
  async Task RallyCore(PlayerChoiceContext ctx,CardPlay play,int id,bool extra,bool signal,bool relay=false,bool tomb=false){
   id=Lead(id);
+  if(id is 0 or 1 or 2 or 7&&LostTarget(play))return;
   bool fresh=(acted&(1<<id))==0;
   if(!Live||!CommitAlly(id,extra,out int guard))return;
   int index=Sorties;
@@ -264,7 +267,7 @@ public partial class CrimsonEgg {
    case 11:await PlayerCmd.GainEnergy(1,Owner);break;
   }
   if(!Live)return;
-  if(id!=0&&ClaimVow(0))await Rally(ctx,play,0);
+  if(id!=0&&!LostTarget(play)&&ClaimVow(0))await Rally(ctx,play,0);
   if(!Live)return;
   if(id!=3)await TryAct(ctx,play,3);
   if(fresh&&Buff(50)>0&&(await CardPileCmd.Draw(ctx,Buff(50),Owner,false))?.Any()==true)Motion.BackGlance(Owner.Creature,id);
@@ -322,6 +325,7 @@ public partial class CrimsonEgg {
    if(manual<=3&&Live)Motion.RelayCount(Owner.Creature,manual);
    if(manual==3)await AllCore(ctx,play,true);
   }
+  if(ReferenceEquals(lockedSword,play.Card))lockedSword=null;
   if(Live)await DrainTraps(ctx);
   if(Live)await CaptainVow(ctx);
   Refresh();

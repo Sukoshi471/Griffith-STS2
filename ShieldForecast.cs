@@ -4,7 +4,7 @@ public sealed partial class Motion {
  // A rank is always exact. Zero and overflow use the numeral display instead
  // of an extra shield or a truncated rank. The lower crest is one payment.
  public static int ShieldForecastCount(int repeats)=>repeats is >=1 and <=6?repeats:0;
- public static int ShieldForecastBonus(int active)=>3*Math.Clamp(active,0,int.MaxValue/3);
+ public static int ShieldForecastBonus(int active)=>FalconCard.WallBonus(active);
  public static Vector2 ShieldForecastPin(int repeats,int index,float age){
   int n=ShieldForecastCount(repeats);
   if(index<0||index>=n)return Vector2.Zero;
@@ -58,6 +58,9 @@ public sealed partial class Motion {
     if(shine>.01f)canvas.DrawLine(crest-V(6,0),crest+V(6,0),Alpha(Colors.White,shine),2,true);
    }
   }
+  // A row of shield illustrations alone is hard to count during a drag.
+  // At zero or above six the existing compact form already has a number.
+  if(n!=0)Multiply(V(241,-393),repeats,GuardRim);
   if(ShieldForecastBonus(active)==0)return;
   // Joined wing, separate +3 marks. Three marked companions do not trigger
   // three separate block events. A changed roster can exceed three over a turn.

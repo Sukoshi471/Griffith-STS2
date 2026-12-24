@@ -1,0 +1,28 @@
+[
+  {
+    "id": "ancient_city",
+    "name": "掌中之城",
+    "type": "技能",
+    "rarity": "先古",
+    "theme": "古老牙齿 · 转化《远方的城堡》",
+    "cost": 0,
+    "costPlus": 0,
+    "effect": "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。\n消耗。",
+    "normal": 2,
+    "plus": 3,
+    "presets": []
+  },
+  {
+    "id": "ancient_pledge",
+    "name": "你属于我",
+    "type": "能力",
+    "rarity": "先古",
+    "theme": "尘封魔典 · 获得升级版",
+    "cost": 2,
+    "costPlus": 1,
+    "effect": "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。",
+    "normal": 0,
+    "plus": 0,
+    "presets": []
+  }
+]

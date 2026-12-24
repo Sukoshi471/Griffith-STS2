@@ -29,13 +29,15 @@ public abstract partial class FalconCard:CustomCardModel {
  public int Amount=>DynamicVars[ValueKey].IntValue;
  public bool VariableCost=>Key is 10 or 58 or 83;
  protected override bool HasEnergyCostX=>VariableCost;
+ public static int HundredBonus(int sorties)=>sorties>0?1:0;
+ public static int WallBonus(int allies)=>3*Math.Clamp(allies,0,int.MaxValue/3);
  public static int AbyssBonus(int burned)=>Math.Max(0,burned);
  internal static string AbyssHint(int burned){
   int n=AbyssBonus(burned);
   return HawkText.F($"本场已消耗{n}张牌，额外攻击{n}次。");
  }
  public int Repetitions(int x,int sorties,int burned)=>Key switch{
-  10=>x,58=>2*x+(sorties>0?1:0),83=>x+AbyssBonus(burned),_=>0
+  10=>x,58=>2*x+HundredBonus(sorties),83=>x+AbyssBonus(burned),_=>0
  };
  public int Bonus=>bonus==0?0:DynamicVars["HawkBonus"].IntValue;
  // The ambush tray also renders cards outside the hand. Use an isolated native
@@ -71,6 +73,7 @@ public abstract partial class FalconCard:CustomCardModel {
  string DescriptionRules(bool template){
   if(Key==27)return SideBySide.Result;
   string text=HawkText.T(rules);
+  if(template&&VariableCost&&text.Contains("{HawkValue}"))return "{HawkXLead}{HawkValue}{HawkXTail}";
   if(Key!=11)return text;
   string link=HawkText.T("接在另一种剑技后，抽1张牌。");
   string upgrade=HawkText.T("若连续打出3种不同剑技，改为抽{HawkBonus}张。");
@@ -155,6 +158,15 @@ public abstract partial class FalconCard:CustomCardModel {
   var egg=Owner.Relics.OfType<CrimsonEgg>().FirstOrDefault();
   int repeats=VariableCost?Repetitions(ResolveEnergyXValue(),egg?.Sorties??0,egg?.Burned??0):0;
   await Motion.FinishActor(Owner.Creature);
+  if(egg!=null&&CrimsonEgg.Sword(Key)){
+   await egg.BeforeSword(ctx,play,Key);
+   if(!Owner.Creature.IsAlive||Owner.Creature.CombatState?.HittableEnemies.Any()!=true)return;
+   if(egg.LostTarget(play)){
+    // Draw, discard and energy still resolve on a surviving battlefield.
+    await Tactics(ctx,play,egg,Amount);
+    return;
+   }
+  }
   Motion.OrderAccepted(Owner.Creature,Key,this,play);
   bool apostleStrike=Motion.ApostleStrike(Key,egg?.Dark==true);
   if(Key==76||Key==58&&!apostleStrike&&repeats==0)Motion.HeavyOrder(Owner.Creature,Key);
@@ -167,7 +179,7 @@ public abstract partial class FalconCard:CustomCardModel {
   if(VariableCost){
    if(Key==10){
     for(int i=0;i<repeats;i++)await Motion.GuardBlock(Owner.Creature,play,Key,n,i,false);
-    if(egg?.Active>0)await Motion.GuardBlock(Owner.Creature,play,Key,3*egg.Active,repeats,true);
+    if(egg?.Active>0)await Motion.GuardBlock(Owner.Creature,play,Key,WallBonus(egg.Active),repeats,true);
    }else if(repeats>0&&play.Target?.IsAlive==true){
     var multi=DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(repeats).WithNoAttackerAnim();
     if(apostleStrike)await Motion.SiegeCommand(ctx,Owner.Creature,Key,multi,repeats);
@@ -218,7 +230,8 @@ public sealed class MiuraEclipse:FalconCard {
  public MiuraEclipse():base(3,"出击",1,CardRarity.Basic,7,3,'A',"剑技。造成{HawkValue}点伤害。接不同剑技时获得1能量。伏击：造成{HawkTrap}点伤害。"){}
 }
 [Pool(typeof(FalconCards))]
-public sealed class MiuraDawn:FalconCard {
+public sealed class MiuraDawn:FalconCard,ITranscendenceCard {
+ public CardModel GetTranscendenceTransformedCard()=>ModelDb.Card<CityInHand>();
  public override string Theme=>HawkText.T("过牌");
  public MiuraDawn():base(4,"远方的城堡",0,CardRarity.Basic,1,1,'D',"抽{HawkValue}张牌。可将一张手牌放到牌顶。",exhaust:true){}
 }

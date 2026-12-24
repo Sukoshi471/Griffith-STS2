@@ -571,5 +571,18 @@
  "本回合已触发": "Già attivato in questo turno",
  "每回合第3张手动打出的牌让全队额外行动一次。": "La terza carta che giochi manualmente in ogni turno permette all’intera squadra di agire una volta in più.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Ogni turno ottieni 1 Energia extra e attivi Mobilitazione 1. Inizia ogni combattimento con 1 carica di Distorsione. Nell’Atto 3 puoi liberare la vera forma degli apostoli.",
- "点击头像查看协同详情": "Fai clic su un ritratto per vedere i dettagli della Sinergia"
+ "点击头像查看协同详情": "Fai clic su un ritratto per vedere i dettagli della Sinergia",
+ "掌中之城": "Il castello nella mia mano",
+ "你属于我": "Mi appartieni",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Aggiungi alla mano fino a {HawkValue} carte in totale dalla pila di pesca e dagli scarti. Attiva i loro agguati nell’ordine scelto.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Scelta {Pick} di {Limit} · Puoi fermarti",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Scegli un alleato schierato. Prima di giocare manualmente una tecnica di spada, l’alleato agisce una volta in più. Una volta per nome di carta per turno.",
+ "选择1名上阵同伴": "Scegli un alleato schierato",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "L’alleato agisce prima del primo uso manuale di ogni tecnica di spada nel turno.",
+ "抽牌堆": "Pesca",
+ "弃牌堆": "Scarti",
+ "{0}先行动。": "{0} agisce prima.",
+ "若目标存活，本牌攻击{0}次。": "Se il bersaglio sopravvive, questa carta colpisce {0} volte.",
+ "打出": "Gioca",
+ "伏击已登记": "Agguato contato"
 }

@@ -14,6 +14,8 @@ public partial class CrimsonEgg {
   if((flags&Signal.Lance)!=0)regular|=1<<9;
   if((flags&Signal.Armor)!=0)extra|=front;
   if(!ambush){
+   int assigned=card.IsMutable&&card.IsClone?-1:PreviewPledge(key);
+   if(assigned>=0)extra|=1<<assigned;
    if(card.Type==CardType.Power)regular|=1<<5;
    if(key is 8 or 18 or 24||Defiant&&manual==2)extra|=Team;
    if(key is 15 or 17 or 19 or 52 or 67||key==25&&VanguardActed||

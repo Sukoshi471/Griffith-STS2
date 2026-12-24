@@ -571,5 +571,18 @@
  "本回合已触发": "Déjà déclenché ce tour-ci",
  "每回合第3张手动打出的牌让全队额外行动一次。": "La troisième carte que vous jouez manuellement à chaque tour permet à toute l’équipe d’agir une fois de plus.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "À chaque tour, gagnez 1 énergie supplémentaire et déclenchez Mobilisation 1. Commencez chaque combat avec 1 charge de Distorsion. À l’acte 3, vous pouvez libérer la véritable forme des apôtres.",
- "点击头像查看协同详情": "Cliquez sur un portrait pour afficher les détails de la Synergie"
+ "点击头像查看协同详情": "Cliquez sur un portrait pour afficher les détails de la Synergie",
+ "掌中之城": "Le château dans ma main",
+ "你属于我": "Tu m’appartiens",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Ajoutez à votre main jusqu’à {HawkValue} cartes au total de votre pioche et de votre défausse. Activez leurs embuscades dans l’ordre choisi.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Choix {Pick} sur {Limit} · Arrêt libre",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Choisissez un allié déployé. Avant chaque technique d’épée jouée manuellement, il agit une fois de plus. Une fois par nom de carte et par tour.",
+ "选择1名上阵同伴": "Choisissez un allié déployé",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "L’allié agit en plus avant la première utilisation manuelle de chaque technique d’épée par tour.",
+ "抽牌堆": "Pioche",
+ "弃牌堆": "Défausse",
+ "{0}先行动。": "{0} agit en premier.",
+ "若目标存活，本牌攻击{0}次。": "Si la cible survit, cette carte frappe {0} fois.",
+ "打出": "Jouer",
+ "伏击已登记": "Embuscade comptée"
 }

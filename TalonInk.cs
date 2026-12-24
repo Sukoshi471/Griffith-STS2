@@ -5,11 +5,13 @@ public sealed partial class Motion {
  // Show the head of that one current blow once. Never revive an expired hit.
  public static float ClawInkAge(float age,bool first)=>first&&age>=0&&age<.21f?0:age;
  bool FirstClawImage(int beat)=>beat>0&&beat==talonBeat&&!clawDrawn[beat-1];
+ int SightHits(int key)=>previewEgg!=null&&(!pendingHands.TryGetValue(key,out var held)||!held.IsClone)
+  ?previewEgg.PreviewHits(key):FalconCard.AttackBeats(key,previewEgg?.VanguardActed==true,previewEgg?.Sorties??0,1,false);
  void TalonInk(){
   if(dead>=0||!TalonLoaded||form>=3)return;
   SightInk();
   if(selectedBlade!=31&&intent==2&&!talonPlaying&&Point(lockTarget,out var point)){
-   int preview=FalconCard.AttackBeats(selectedBlade,previewEgg?.VanguardActed==true,previewEgg?.Sorties??0,1,false);
+   int preview=SightHits(selectedBlade);
    float age=(float)(clock-intentAt);
    ClawSight(point,preview,ClawLook,age,ClawFade(age,0),false,false);
   }

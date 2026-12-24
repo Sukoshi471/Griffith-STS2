@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace WhiteHawk;
 
 // Keep all action clocks and hit tests native. Only the room's local drawing
@@ -16,11 +17,15 @@ public static class RoomCover {
   return RoomDepth(ui.MapScreen?.IsOpen==true,ui.CapstoneContainer?.InUse==true,
    GodotObject.IsInstanceValid(merchant)&&merchant.Inventory?.IsOpen==true);
  }
+ internal static bool ShowOrders(bool map,bool capstone,bool choosingCards)=>
+  !choosingCards&&TrayAllowed(map,capstone);
  internal static void BindTray(CanvasLayer tray){
   var tree=tray.GetTree();
   void Sync(){
    var ui=NRun.Instance?.GlobalUi;
-   bool visible=ui==null||TrayAllowed(ui.MapScreen?.IsOpen==true,ui.CapstoneContainer?.InUse==true);
+   var stack=ui?.Overlays;
+   bool grid=GodotObject.IsInstanceValid(stack)&&stack.Peek() is NSimpleCardSelectScreen;
+   bool visible=ShowOrders(ui?.MapScreen?.IsOpen==true,ui?.CapstoneContainer?.InUse==true,grid);
    if(tray.Visible!=visible)tray.Visible=visible;
   }
   tree.ProcessFrame+=Sync;
@@ -30,7 +35,7 @@ public static class RoomCover {
 }
 public sealed partial class Motion {
  void RespectScreens(){
-  int z=RoomCover.Depth();
+  int z=PetDepth(RoomCover.Depth(),NativePetsPresent(),InFrontOfEnemies);
   if(canvas.ZIndex!=z)canvas.ZIndex=z;
   if(form==5&&GodotObject.IsInstanceValid(loom)&&loom.ZIndex!=z)loom.ZIndex=z;
  }

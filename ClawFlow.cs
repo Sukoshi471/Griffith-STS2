@@ -18,7 +18,7 @@ public sealed partial class Motion {
   if(held&&lockTarget?.IsAlive==true&&Point(lockTarget,out var point)){
    clawSeen=true;clawLastPoint=point;clawSightLook=ClawLook;
    clawLastAge=(float)(clock-intentAt);clawLastAlpha=ClawFade(clawLastAge,0);
-   clawLastCount=FalconCard.AttackBeats(31,previewEgg?.VanguardActed==true,0,0,false);
+   clawLastCount=SightHits(31);
    ClawSight(point,clawLastCount,ClawLook,clawLastAge,clawLastAlpha,false);
    return;
   }

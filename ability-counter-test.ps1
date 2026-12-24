@@ -12,7 +12,7 @@
  $egg=$x.StartingRelics[0].ToMutable()
  $egg.Owner=$player
  $egg.ResetBattle()
- $cards=@($x.CardPool.AllCards|Where-Object Type -eq Power|Sort-Object Key)
+ $cards=@(@($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})|Where-Object Type -eq Power|Sort-Object Key)
  Assert-Ability ($cards.Count -eq 14) 'Review ability card coverage'
  $egg.Learn(52,2)
  Assert-Ability ($me.Powers.Count -eq 1) "Dragon Slayer applied once, expected one native icon, found $($me.Powers.Count)"

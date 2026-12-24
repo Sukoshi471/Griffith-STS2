@@ -4,7 +4,7 @@ $bonusTwo=24,28,42,48,60,72,74,85
 $trapKeys=1,3,6,13,29,36,46,66,71,73
 $egg=$x.StartingRelics[0].ToMutable()
 $egg.ResetBattle()
-foreach($original in $x.CardPool.AllCards){
+foreach($original in @($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})){
  $k=$original.Key
  $copy=$original.ToMutable()
  if($original.Rarity -ne 'Token'){$copy.GetType().GetMethod('UpgradeInternal',52).Invoke($copy,@($false))}

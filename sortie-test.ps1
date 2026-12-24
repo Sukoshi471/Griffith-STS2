@@ -1,6 +1,6 @@
 & {
  $cards=@{}
- foreach($c in $x.CardPool.AllCards){$cards[$c.Key]=$c}
+ foreach($c in @($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})){$cards[$c.Key]=$c}
  $count=0
  foreach($route in 0,1,2){
   $egg=$x.StartingRelics[0].ToMutable()

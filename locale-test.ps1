@@ -6,7 +6,7 @@
  $langs=@('zhs')+@(Get-ChildItem "$PSScriptRoot/i18n/*.json"|ForEach-Object BaseName)
  $models=@($x)+@($x.CardPool.AllCards)+@($x.RelicPool.AllRelics)
  foreach($type in $all){
-  if($type.Name -in 'SwordHill','BlackSun','SnowHill','HillDawn','GodHand','Zodd','RoseKnight','AbyssGate','ZoddGate','RoseGate','HillGate','DistantKeep','MidlandRat','HawkWarpCounter'){$models+=$types.ModelDb.GetMethod('Get',56,$null,[type[]]@([type]),$null).Invoke($null,@($type))}
+  if($type.Name -in 'SwordHill','BlackSun','SnowHill','HillDawn','GodHand','Zodd','RoseKnight','AbyssGate','ZoddGate','RoseGate','HillGate','DistantKeep','MidlandRat','HawkWarpCounter','PledgePower'){$models+=$types.ModelDb.GetMethod('Get',56,$null,[type[]]@([type]),$null).Invoke($null,@($type))}
  }
  $baseline=@{};$count=0
  try{
@@ -20,7 +20,7 @@
     if(!$v){continue}
     # Localized descriptions may repeat a keyword or express it with a pronoun.
     # Validate generated spans against each language's text before comparing format tokens.
-    if($line.Item1 -eq 'description' -and ($model -is [WhiteHawk.FalconCard] -or $model -is [WhiteHawk.MidlandRat] -or $model -is [MegaCrit.Sts2.Core.Models.RelicModel])){
+    if($line.Item1 -eq 'description' -and ($model -is [WhiteHawk.FalconCard] -or $model -is [WhiteHawk.HawkAncient] -or $model -is [WhiteHawk.MidlandRat] -or $model -is [MegaCrit.Sts2.Core.Models.RelicModel])){
      $plain=$v -creplace '\[gold\]([^\[\]{}]+)\[/gold\]','$1'
      Assert-HawkTest ($plain -notmatch '\[/?gold\]') "invalid keyword markup $code $id"
      if($model -is [WhiteHawk.FalconCard]){
@@ -34,6 +34,10 @@
        }
        if($needed){Assert-HawkTest ($v.Contains('[gold]'+[WhiteHawk.HawkText]::T($term)+'[/gold]')) "unmarked $term $code $id"}
       }
+     }
+     if($model -is [WhiteHawk.HawkAncient]){
+      Assert-HawkTest ($plain -ceq $model.GetType().GetProperty('Plain',56).GetValue($null)) "Ancient markup changed text $code $id"
+      if($code -eq 'zhs'){Assert-HawkTest ($v -match '\[gold\](剑技|伏击)\[/gold\]') "Ancient missing keyword $id"}
      }
      $v=$plain
     }
@@ -51,6 +55,6 @@
  $lang.SetValue($null,'unknown')
  Assert-HawkTest ([WhiteHawk.HawkText]::T('格里菲斯') -eq 'Griffith') 'fallback'
  } finally {$lang.SetValue($null,$null)}
- Assert-HawkTest ($count -gt 5900 -and $models.Count -eq 113 -and $langs.Count -eq 17) 'incomplete locale test'
+ Assert-HawkTest ($count -gt 5900 -and $models.Count -eq 116 -and $langs.Count -eq 17) 'incomplete locale test'
  Write-Host "PASS $($langs.Length) locales / $($models.Count) models / $count nonempty entries, token parity, language switch and fallback"
 }

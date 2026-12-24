@@ -60,9 +60,19 @@ public partial class CrimsonEgg {
  CanvasLayer layer;
  HBoxContainer row;
  public int Pending=>waiting.Count;
+ internal string CityAmbush(FalconCard card){
+  if(Trap(card.Key,card.TrapAmount) is not string effect)return null;
+  return registered.Contains(card)?HawkText.T("伏击已登记"):HawkText.T("伏击")+" "+effect;
+ }
  public bool Register(FalconCard card){
   if(Trap(card.Key)==null||!registered.Add(card))return false;
   waiting.Add(card);return true;
+ }
+ internal void RegisterCity(IEnumerable<FalconCard> arrivals){
+  bool added=false;
+  foreach(var card in arrivals)added|=Register(card);
+  // The normal automatic drain happens after the skill resets the attack streak.
+  if(added&&!Automatic){Tray();Refresh();}
  }
  public bool ObserveMove(CardModel card,PileType from,PileType to){
   RecordSupplyMove(from,to);
@@ -124,7 +134,7 @@ public partial class CrimsonEgg {
  bool Playing=>started&&Owner.PlayerCombatState?.Phase==PlayerTurnPhase.Play&&Live&&
   RunManager.Instance.ActionQueueSynchronizer.CombatState==ActionSynchronizerCombatState.PlayPhase;
  void Tray(){
-  if(draining||!LocalSolo||MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn)return;
+  if(draining||MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn||!LocalSolo)return;
   if(!GodotObject.IsInstanceValid(layer)||!GodotObject.IsInstanceValid(row))CloseTray();
 
   if(layer==null){

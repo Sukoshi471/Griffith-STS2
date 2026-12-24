@@ -571,5 +571,18 @@
  "本回合已触发": "Triggered this turn",
  "每回合第3张手动打出的牌让全队额外行动一次。": "The third card you play manually each turn lets the entire team act one extra time.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Gain 1 extra Energy and Muster 1 each turn. Start each combat with 1 Warp. In Act 3, you can unleash the apostles’ true forms.",
- "点击头像查看协同详情": "Click a portrait for Synergy details"
+ "点击头像查看协同详情": "Click a portrait for Synergy details",
+ "掌中之城": "Castle in My Palm",
+ "你属于我": "You Belong to Me",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Put up to {HawkValue} cards from your draw and discard piles combined into your hand. Trigger their Ambushes in the chosen order.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Pick {Pick} of {Limit} · Finish at any time",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Choose a deployed ally. Before you manually play a Sword Art, they take an extra action. Once per card name each turn.",
+ "选择1名上阵同伴": "Choose a deployed ally",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "The ally acts before your first manual play of each Sword Art each turn.",
+ "抽牌堆": "Draw",
+ "弃牌堆": "Discard",
+ "{0}先行动。": "{0} acts first.",
+ "若目标存活，本牌攻击{0}次。": "If the target survives, this card hits {0} times.",
+ "打出": "Play",
+ "伏击已登记": "Ambush counted"
 }

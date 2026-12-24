@@ -571,5 +571,18 @@
  "本回合已触发": "Już aktywowano w tej turze",
  "每回合第3张手动打出的牌让全队额外行动一次。": "Trzecia karta zagrana ręcznie w każdej turze pozwala całej drużynie wykonać dodatkową akcję.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Co turę zyskujesz 1 dodatkowy punkt energii i aktywujesz efekt Mobilizacja 1. Każdą walkę zaczynasz z 1 ładunkiem Zakłócenia. W akcie 3 możesz uwolnić prawdziwe postacie apostołów.",
- "点击头像查看协同详情": "Kliknij portret, aby zobaczyć szczegóły Synergii"
+ "点击头像查看协同详情": "Kliknij portret, aby zobaczyć szczegóły Synergii",
+ "掌中之城": "Zamek w mej dłoni",
+ "你属于我": "Należysz do mnie",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Weź na rękę łącznie do {HawkValue} kart ze stosu dobierania i kart odrzuconych. Aktywuj zasadzki w wybranej kolejności.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Wybór {Pick} z {Limit} · Możesz skończyć wcześniej",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Wybierz sojusznika na polu. Przed ręcznym zagraniem techniki miecza wykonuje dodatkową akcję. Raz na nazwę karty na turę.",
+ "选择1名上阵同伴": "Wybierz sojusznika na polu",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "Sojusznik działa przed pierwszym ręcznym użyciem każdej techniki miecza w turze.",
+ "抽牌堆": "Dobór",
+ "弃牌堆": "Odrzucone",
+ "{0}先行动。": "{0} działa najpierw.",
+ "若目标存活，本牌攻击{0}次。": "Jeśli cel przeżyje, ta karta uderza {0} razy.",
+ "打出": "Zagraj",
+ "伏击已登记": "Zasadzka zaliczona"
 }

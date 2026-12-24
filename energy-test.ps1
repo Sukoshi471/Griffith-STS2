@@ -5,6 +5,7 @@ namespace WhiteHawk {
   public object listeners, testTargets;
   protected override object Invoke(System.Reflection.MethodInfo method,object[] args){
    if(method.Name=="IterateHookListeners")return listeners;
+   if(method.Name=="ContainsCreature")return args[0]!=null&&ReferenceEquals(args[0].GetType().GetProperty("CombatState").GetValue(args[0]),this);
    if(method.Name=="IsLiveCombat")return false;
    if(method.Name=="get_HittableEnemies"||method.Name=="GetOpponentsOf")return testTargets;
    if(method.Name=="get_RoundNumber")return 1;

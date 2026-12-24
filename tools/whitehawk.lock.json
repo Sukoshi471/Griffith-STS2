@@ -115,6 +115,12 @@
       "review": "tools/Check-KnightMigration.py",
       "change": "Release uses the audited .14 PCK. Retired ride and the unused boss and abyss regions. All 291 other entries unchanged.",
       "sha256": "4B9E422DDF7A9E1C9206704C8929BEB02735B1E28ABFC2DCCA63A3BF3A4B36A5"
+    },
+    "0.10.11": {
+      "source": "0.10.10",
+      "review": "tools/Check-Ancient.py",
+      "change": "All 318 existing resources byte-identical. Two Ancient portraits and one Pledge icon match the reviewed ancient.4 archive.",
+      "sha256": "E014CE2369C838C6C323F6774298798EB19BA3E58F9ED56EA6E77F84E412B37E"
     }
   },
   "packages": {

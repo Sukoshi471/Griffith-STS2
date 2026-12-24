@@ -571,5 +571,18 @@
  "本回合已触发": "Bu tur tetiklendi",
  "每回合第3张手动打出的牌让全队额外行动一次。": "Her tur elle oynadığın üçüncü kart tüm ekibin bir kez daha harekete geçmesini sağlar.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Her tur 1 ek Enerji kazan ve Seferberlik 1 tetikle. Her savaşa 1 Bükülme yüküyle başla. 3. perdede havarilerin gerçek biçimlerini açığa çıkarabilirsin.",
- "点击头像查看协同详情": "Sinerji ayrıntıları için portreye tıkla"
+ "点击头像查看协同详情": "Sinerji ayrıntıları için portreye tıkla",
+ "掌中之城": "Avucumdaki Kale",
+ "你属于我": "Bana Aitsin",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Çekme ve atma destelerinden toplam en fazla {HawkValue} kartı eline al. Pusularını seçtiğin sırayla tetikle.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Seçim {Pick}/{Limit} · İstediğinde bitir",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Sahadaki bir yoldaşı seç. Elle bir kılıç tekniği oynamadan önce ek bir eylem yapar. Her kart adı için tur başına bir kez.",
+ "选择1名上阵同伴": "Sahadaki bir yoldaşı seç",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "Yoldaş her tur her kılıç tekniğinin ilk elle kullanımından önce ek bir eylem yapar.",
+ "抽牌堆": "Çekme",
+ "弃牌堆": "Atma",
+ "{0}先行动。": "Önce {0} harekete geçer.",
+ "若目标存活，本牌攻击{0}次。": "Hedef sağ kalırsa bu kart {0} kez vurur.",
+ "打出": "Oyna",
+ "伏击已登记": "Pusu sayıldı"
 }

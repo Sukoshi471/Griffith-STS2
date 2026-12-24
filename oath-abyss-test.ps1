@@ -41,7 +41,7 @@
    $null=$egg.ObserveMove($card,'Draw','Discard')
    $null=$egg.AfterCardExhausted($ctx,$foreign,$false).GetAwaiter().GetResult()
    Assert-HawkTest ($egg.Burned -eq 0) 'Discard, milling and foreign exhaust must not count'
-   foreach($n in 0,8,9,12,50){
+   foreach($n in 0,2,8,9,12,50){
     for($i=$egg.Burned;$i -lt $n;$i++){
      $null=$egg.AfterCardExhausted($ctx,$card,($i%2 -eq 1)).GetAwaiter().GetResult()
     }
@@ -63,12 +63,12 @@
      $null=$onPlay.Invoke($c,@($ctx.PSObject.BaseObject,$play.PSObject.BaseObject)).GetAwaiter().GetResult()
      Assert-HawkTest ($count.Count -eq $expected -and $target.CurrentHp -eq (2000-$expected*$single) -and !@($count|Where-Object {$_ -ne $single}).Count) "Abyss route=$route X=$energy exhausted=$n level=$level contacts=$($count.Count) HP=$($target.CurrentHp)"
      Assert-HawkTest ($egg.Burned -eq $n -and [WhiteHawk.Motion]::ForecastBonus(83,0,0,$n) -eq $n) 'Cast consumed its own bonus or preview drifted'
-     if($route -eq 0 -and $energy -eq 3 -and !$level){"Abyss X=3 burned=$n contacts=$($count.Count) loss=$(2000-$target.CurrentHp)"}
+     if($route -eq 0 -and $energy -eq 3){"Abyss X=3 upgrade=$level burned=$n contacts=$($count.Count) loss=$(2000-$target.CurrentHp)"}
      $cases++
     }}
    }
   }
-  "PASS Abyss $cases OnPlay HP and hit counts, 3 routes, 0/8/9/12/50 exhausts, X=0/3, base/upgraded, reset, discard, milling and foreign owner"
+  "PASS Abyss $cases OnPlay HP and hit counts, 3 routes, 0/2/8/9/12/50 exhausts, X=0/3, base/upgraded, reset, discard, milling and foreign owner"
   # CreatureCmd.GainBlock returns zero if the manager sees an ended fight.
   # Give it an in-progress turn and a live primary enemy. Leave the command intact.
   $state=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($types['CombatState'])

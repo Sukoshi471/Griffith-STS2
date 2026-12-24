@@ -3,7 +3,10 @@ param([switch]$SkipMotionExport)
 
 function Assert-HawkTest($ok,$msg){if(!$ok){throw $msg}}
 Assert-HawkTest ($x.StartingDeck.Count -eq 10) 'start size'
-Assert-HawkTest ($x.CardPool.AllCards.Count -eq 92) 'pool size'
+$numbered=@($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]}|Sort-Object Key)
+Assert-HawkTest ($numbered.Count -eq 92 -and $x.CardPool.AllCards.Count -eq 94) '92 numbered cards plus 2 Ancient cards'
+. ./ancient-test.ps1
+. ./ancient-view-test.ps1
 Assert-HawkTest (@($x.RelicPool.AllRelics).Count -eq 6) 'relic count'
 Assert-HawkTest (@($game.GetExportedTypes()|Where-Object {$_.Name -in $all.Name}).Count -eq 0) 'name collision'
 $reg=$types['CustomContentDictionary']
@@ -12,7 +15,7 @@ $opts=[System.Text.Json.JsonSerializerOptions]::new();$opts.IncludeFields=$true
 $manifest=[System.Text.Json.JsonSerializer]::Deserialize([IO.File]::ReadAllText((Resolve-Path Griffith/Griffith.json)),$types['ModManifest'],$opts)
 Assert-HawkTest ($manifest.hasDll -and $manifest.hasPck -and $manifest.dependencies[0].id -eq 'BaseLib') "manifest"
 $checks=0
-foreach($card in ($x.CardPool.AllCards |Where-Object Rarity -ne Token)){
+foreach($card in ($numbered |Where-Object Rarity -ne Token)){
  $u=$card.ToMutable()
  $u.GetType().GetMethod('UpgradeInternal',52).Invoke($u,@($false))
  Assert-HawkTest ($u.IsUpgraded -and ($u.ResolvedText -ne $card.ResolvedText -or $u.EnergyCost.GetResolved() -lt $card.EnergyCost.Canonical)) $card.Label
@@ -40,7 +43,7 @@ $e.Scout=2
 foreach($k in 'Vanguard','Captain','Scout','Fate','DawnShield','Recruits','Apostles'){
  Assert-HawkTest ($e.GetType().GetProperty($k).IsDefined($types['SavedPropertyAttribute'],$true)) "missing saved property $k"
 }
-$cards=@($x.CardPool.AllCards|Where-Object {$_.Rarity.ToString() -notin 'Basic','Token'}|ForEach-Object {$_.ToMutable()})
+$cards=@($numbered|Where-Object {$_.Rarity.ToString() -notin 'Basic','Token'}|ForEach-Object {$_.ToMutable()})
 Assert-HawkTest ($cards.Count -eq 84) 'nonbasic'
 $e.Fate=0
 $e.Recruits=0
@@ -76,7 +79,7 @@ foreach($act in 0..2){foreach($floor in 1..16){foreach($hp in 1..74){
 }}}
 "PASS 90 upgrades / 84 nonbasic cards / allies and gear / 3552 thresholds / 2 routes"
 
-$models=$x.CardPool.AllCards|Sort-Object Key
+$models=$numbered|Sort-Object Key
 Assert-HawkTest (($models.Key|Sort-Object -Unique).Count -eq 92) 'duplicate key'
 Assert-HawkTest (($models.Label|Sort-Object -Unique).Count -eq 92) 'duplicate title'
 $coverage=foreach($i in 0..15){
@@ -108,7 +111,27 @@ $rows=foreach($card in $models){
  $row
 }
 $rows |Where-Object {$_ -is [System.Collections.IDictionary]}|ConvertTo-Json -Depth 5 |Set-Content deck.json
-'PASS 16 decks, all 90 playable cards covered, powers reset, catalog exported'
+# Ancient rewards do not occupy numbered practice slots.
+$giftRows=foreach($gift in $x.CardPool.AllCards|Where-Object Rarity -eq Ancient){
+ $city=$gift -is [WhiteHawk.CityInHand]
+ $strong=$gift.ToMutable()
+ $strong.GetType().GetMethod('UpgradeInternal',52).Invoke($strong,@($false))
+ [ordered]@{
+  id=if($city){'ancient_city'}else{'ancient_pledge'}
+  name=if($city){'掌中之城'}else{[WhiteHawk.YouAreMine].GetProperty('Caption',56).GetValue($null)}
+  type=if($city){'技能'}else{'能力'}
+  rarity='先古'
+  theme=if($city){'古老牙齿 · 转化《远方的城堡》'}else{'尘封魔典 · 获得升级版'}
+  cost=$gift.EnergyCost.Canonical
+  costPlus=$strong.EnergyCost.GetResolved()
+  effect=$gift.GetType().GetProperty('Plain',56).GetValue($null)+$(if($city){"`n消耗。"})
+  normal=if($city){$gift.DynamicVars['HawkValue'].IntValue}else{0}
+  plus=if($city){$strong.DynamicVars['HawkValue'].IntValue}else{0}
+  presets=@()
+ }
+}
+$giftRows|Where-Object {$_ -is [System.Collections.IDictionary]}|ConvertTo-Json -Depth 5|Set-Content deck-ancient.json
+'PASS 16 decks, all 90 regular cards covered, powers reset, 2 Ancient entries exported'
 
 
 foreach($route in 0,1,2){
@@ -200,6 +223,7 @@ foreach($a in 0..3){foreach($b in 0..3){
 . ./field-band-test.ps1
 . ./spacing-test.ps1
 . ./gap-test.ps1
+. ./pet-room-test.ps1
 . ./charge-flow-test.ps1
 . ./skirmish-flow-test.ps1
 . ./siege-flow-test.ps1
@@ -241,6 +265,7 @@ foreach($a in 0..3){foreach($b in 0..3){
 & ./ability-counter-test.ps1
 & ./choice-text-test.ps1
 & ./oath-abyss-test.ps1
+& ./ancient-link-test.ps1
 
 . ./vows-test.ps1
 . ./fourth-test.ps1

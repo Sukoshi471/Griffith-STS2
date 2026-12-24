@@ -37,11 +37,12 @@ public abstract partial class FalconCard {
    if(gained>0)Motion.MarchReceipt(me,cue,gained);
   }
   Task NextEnergy(int count)=>MarchPower<EnergyNextTurnPower>(count,0);
-  async Task Weak(int amount){if(play.Target?.IsAlive==true)await PowerCmd.Apply<WeakPower>(ctx,play.Target,amount,me,this);}
-  async Task Vuln(int amount){if(play.Target?.IsAlive==true)await PowerCmd.Apply<VulnerablePower>(ctx,play.Target,amount,me,this);}
+  bool CanHit()=>play.Target?.IsAlive==true&&!e.LostTarget(play);
+  async Task Weak(int amount){if(CanHit())await PowerCmd.Apply<WeakPower>(ctx,play.Target,amount,me,this);}
+  async Task Vuln(int amount){if(CanHit())await PowerCmd.Apply<VulnerablePower>(ctx,play.Target,amount,me,this);}
   async Task Block(int count)=>await CreatureCmd.GainBlock(me,count,ValueProp.Move,play,false);
   async Task Hit(int dmg,int times){
-   if(play.Target?.IsAlive==true)await Motion.BladeCommand(ctx,me,Key,DamageCmd.Attack(dmg).FromCard(this,play).Targeting(play.Target).WithHitCount(times).WithNoAttackerAnim(),Key==64,times);
+   if(CanHit())await Motion.BladeCommand(ctx,me,Key,DamageCmd.Attack(dmg).FromCard(this,play).Targeting(play.Target).WithHitCount(times).WithNoAttackerAnim(),Key==64,times);
   }
   async Task<CardModel> Drop(){
    var c=await Choose(p.Hand.Cards);
@@ -131,7 +132,7 @@ public abstract partial class FalconCard {
    case 29: {await Weak(Bonus);break;}
    case 30: {await Draw(Bonus);await Drop();break;}
    case 31: {
-    if(play.Target?.IsAlive==true){
+    if(CanHit()){
      int hits=AttackBeats(31,e.VanguardActed,0,0,false);
      var strike=DamageCmd.Attack(n).FromCard(this,play).Targeting(play.Target).WithHitCount(hits).WithNoAttackerAnim();
      await Motion.StrikeTalon(ctx,me,play.Target,strike,hits,e.Link(Key));
@@ -245,7 +246,7 @@ public abstract partial class FalconCard {
     break;
    }
    case 88: {await Strength(n);await PowerCmd.Apply<DexterityPower>(ctx,me,n,me,this);if(e.Route!=Road.Hawk)await MarchPower<BufferPower>(1,3);break;}
-   case 89: {await Hit(n,e.Sorties==0?3:2);break;}
+   case 89: {await Hit(n,AttackBeats(89,e.VanguardActed,e.Sorties,0,false));break;}
    case 90: {
     var hand=p.Hand.Cards.ToArray();
     if(hand.Length>0)await CardCmd.Discard(ctx,hand);

@@ -1,5 +1,5 @@
 $values=@{1=4,7;3=6,9;6=1,2;13=1,2;29=1,2;36=6,9;46=4,6;66=9,12;71=1,2;73=8,11}
-$pool=$x.CardPool.AllCards
+$pool=$x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]}
 foreach($item in $pool){
  $id=$item.Key
  if(!$values.ContainsKey($id)){Assert-HawkTest ($item.TrapAmount -eq 0) "extra ambush $id";continue}

@@ -126,6 +126,7 @@ public partial class CrimsonEgg {
     var r=new Rect2(17+56*i,7,43,51);
     box.DrawRect(r,new Color("362825"));box.DrawRect(r,new Color("ac8c5a"),false);
     RenewBorder(box,i,r);DrawSignals(box,r,i);
+    if(faces[i].HasMeta("ally")&&Pledge?.Ally==faces[i].GetMeta("ally").AsInt32())box.DrawRect(r.Grow(1),new Color("86ecff"),false,2);
    }
   };
   for(int i=0;i<3;i++){
@@ -168,7 +169,7 @@ public partial class CrimsonEgg {
    bool ready=!Used(i);
    face.Visible=marks[j].Visible=true;
    face.Modulate=ready?Colors.White:new Color("807a79");
-   face.TooltipText=GodotObject.IsInstanceValid(guide)&&guide.Visible?"":AllyStatus(i)+"\n"+(i==4?Flight.Hint(i):AllyBase(i))+"\n"+AllyChange(i)+"\n"+HawkText.T("点击头像查看协同详情");
+   face.TooltipText=GodotObject.IsInstanceValid(guide)&&guide.Visible?"":(Pledge?.Ally==i?YouAreMine.Caption+" · ":"")+AllyStatus(i)+"\n"+(i==4?Flight.Hint(i):AllyBase(i))+"\n"+AllyChange(i)+"\n"+HawkText.T("点击头像查看协同详情");
    Fit(marks[j],(ready?"◆":"◇")+(i>=7&&Light?(War.Changed(i)?"★":War.Counts[i-7]+"/"+Campaign.Limits[i-7]):Sworn(i)&&VowSpent(i)?" ✓":""),15);marks[j].Modulate=ready?new Color("ffda85"):new Color("aaa49a");
    badge.Visible=Sworn(i);
    if(badge.Visible){badge.TooltipText=VowArt.Help(i);badge.Modulate=VowSpent(i)?new Color("807878"):Colors.White;}

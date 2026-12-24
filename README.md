@@ -12,13 +12,17 @@
 
 *篝火旁坐着这一局上阵的同伴。图为 v0.10.0 工坊实机截图。 / The party you field joins you by the fire. Workshop screenshot from v0.10.0.*
 
-### 只打一场也能帮忙 · One fight is enough
+### 先古馈赠 · Ancient gifts
 
-**中文**　订阅白鹰和 BaseLib，启用两者，新开格里菲斯单人局。等格斯就绪（◆），同一回合朝能扛住两击的敌人连打两张「鹰击」。**你看清格斯出手了，还是只看到了数字？** 想放慢动作，可在模组设置里选「动画速度 → 演出」。[在工坊留言](https://steamcommunity.com/sharedfiles/filedetails/?id=3856958474)或[在这里回一句](https://github.com/Sukoshi471/Griffith-STS2/issues/1)就好。进入商店后，左上角的「招募 · 编队」可以调整队伍。
+**掌中之城**　古老牙齿将《远方的城堡》转化为这张技能。可从抽牌堆与弃牌堆选取至多 2 张牌加入手牌，升级后为 3 张。按选牌顺序登记伏击。已登记的牌仍可取回，同一张牌每回合只登记一次。
 
-**English**　Enable BaseLib and Griffith, then start a solo run. With Guts ready (◆), play two Hawk Strikes in a row in one turn against a sturdy enemy. **Did you catch his follow-up, or just see the damage numbers?** [Tell us what you saw](https://github.com/Sukoshi471/Griffith-STS2/issues/1). For slower animations, try 动画速度 → 演出 in Griffith’s mod settings. Look for Recruit · Squad in the top left of the shop.
+**你属于我**　尘封魔典给予这张能力的升级版。选定一名上阵同伴后，每回合首次手动打出每种剑技前，他会先额外行动一次，保留常规协同机会。
 
-Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player · 90 张可构筑卡牌 / 90 buildable cards
+The Ancient Tooth transforms The Distant Castle into **Castle in My Palm**. It brings up to 2 cards (3 when upgraded) from your draw and discard piles into your hand and queues their Ambushes in the order chosen. Each copy can register only once per turn.
+
+**You Belong to Me** comes upgraded from the Dusty Tome. Each turn, the first time you manually play a Sword Art of a given name, your chosen ally acts before it resolves. This leaves their regular action available.
+
+Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player · 90 张常规牌及 2 张先古牌 / 90 regular cards and 2 Ancient cards
 
 手动安装和订阅二选一。For a manual install, extract the release ZIP into `mods` so the three files sit directly under `mods/Griffith/`. Keep your music and saves backed up. Enable only one copy. The GitHub source archive does not include the compiled mod.
 
@@ -27,6 +31,12 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
 [全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.10 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.10)
+
+### v0.10.11 · 先古馈赠 / Ancient gifts
+
+新增《掌中之城》《你属于我》。手牌中的《深渊之手》《百人斩》和《同袍之盾》会显示按当前能量与战斗记录计算的次数。调整上阵同伴与原版召唤物同场时的站位和血条避让。
+
+Two Ancient cards join Griffith’s pool. All three X-cost cards now show their current counts in hand. Formation spacing accounts for base-game pets and their health bars.
 
 ### v0.10.10 · 蚀 / The Eclipse
 

@@ -571,5 +571,18 @@
  "本回合已触发": "Já ativado neste turno",
  "每回合第3张手动打出的牌让全队额外行动一次。": "A terceira carta que você jogar manualmente em cada turno permite que toda a equipe aja mais uma vez.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "A cada turno, ganhe 1 de Energia extra e ative Mobilizar 1. Comece cada combate com 1 carga de Distorção. No Ato 3, você pode liberar a verdadeira forma dos apóstolos.",
- "点击头像查看协同详情": "Clique em um retrato para ver os detalhes da Sinergia"
+ "点击头像查看协同详情": "Clique em um retrato para ver os detalhes da Sinergia",
+ "掌中之城": "O castelo em minha mão",
+ "你属于我": "Você me pertence",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Adicione à mão até {HawkValue} cartas no total das pilhas de compra e descarte. Ative as emboscadas na ordem escolhida.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Escolha {Pick} de {Limit} · Pode parar antes",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Escolha um aliado em campo. Antes de jogar uma técnica de espada manualmente, ele faz uma ação extra. Uma vez por nome de carta por turno.",
+ "选择1名上阵同伴": "Escolha um aliado em campo",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "A cada turno, o aliado age antes do primeiro uso manual de cada técnica de espada.",
+ "抽牌堆": "Compra",
+ "弃牌堆": "Descarte",
+ "{0}先行动。": "{0} age primeiro.",
+ "若目标存活，本牌攻击{0}次。": "Se o alvo sobreviver, esta carta ataca {0} vezes.",
+ "打出": "Jogar",
+ "伏击已登记": "Emboscada contada"
 }

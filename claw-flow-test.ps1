@@ -12,7 +12,7 @@ $handGroups=@{
  Crest=50,51,52,53,54,55,56,77,78,79,80,81,86
  Eclipse=26,27
 }
-$gestureRows=foreach($itemCard in ($x.CardPool.AllCards|Sort-Object Key)){
+$gestureRows=foreach($itemCard in (@($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})|Sort-Object Key)){
  $cardKey=$itemCard.Key
  $gestureName=[WhiteHawk.Motion]::HandRoute($cardKey).ToString()
  Assert-HawkTest ($cardKey -in $handGroups[$gestureName]) "route $cardKey"

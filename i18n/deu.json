@@ -571,5 +571,18 @@
  "本回合已触发": "In diesem Zug bereits ausgelöst",
  "每回合第3张手动打出的牌让全队额外行动一次。": "Bei der dritten Karte, die du in einem Zug selbst spielst, handelt das gesamte Team ein zusätzliches Mal.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Erhalte pro Zug 1 zusätzliche Energie und löse Aufgebot 1 aus. Beginne jeden Kampf mit 1 Verzerrung. In Akt 3 kannst du die wahre Gestalt der Apostel entfesseln.",
- "点击头像查看协同详情": "Klicke auf ein Porträt, um die Synergie anzuzeigen"
+ "点击头像查看协同详情": "Klicke auf ein Porträt, um die Synergie anzuzeigen",
+ "掌中之城": "Die Burg in meiner Hand",
+ "你属于我": "Du gehörst mir",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Nimm insgesamt bis zu {HawkValue} Karten vom Nachzieh- und Ablagestapel auf die Hand. Löse ihre Hinterhalte in der gewählten Reihenfolge aus.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Wahl {Pick} von {Limit} · Jederzeit beenden",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Wähle einen aktiven Gefährten. Vor jeder manuell gespielten Schwertkunst handelt er zusätzlich. Einmal je Kartenname pro Zug.",
+ "选择1名上阵同伴": "Aktiven Gefährten wählen",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "Vor der ersten manuell gespielten Schwertkunst jedes Namens pro Zug handelt der Gefährte zusätzlich.",
+ "抽牌堆": "Ziehen",
+ "弃牌堆": "Ablage",
+ "{0}先行动。": "{0} handelt zuerst.",
+ "若目标存活，本牌攻击{0}次。": "Überlebt das Ziel, trifft diese Karte {0} Mal.",
+ "打出": "Spielen",
+ "伏击已登记": "Hinterhalt gezählt"
 }

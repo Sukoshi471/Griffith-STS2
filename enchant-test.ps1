@@ -6,7 +6,7 @@ $upgrade=$types['CardModel'].GetMethod('UpgradeInternal',52)
 $body=[WhiteHawk.FalconCard].GetProperty('BodyText',52)
 $fire=[WhiteHawk.FalconCard].GetMethod('DealAmbushDamage',52)
 $attackCount=$blockCount=$ambushCount=0
-foreach($model in $x.CardPool.AllCards){
+foreach($model in @($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})){
  $key=$model.Key
  if($model.Type.ToString() -eq 'Attack'){
   foreach($level in 0,1){

@@ -130,6 +130,12 @@ files['Griffith/head.tscn']=text_asset(base/'head.tscn')
 for key in ('gate','tomorrow','rider','slap','vows'):
  with Image.open(base/'art'/'oath'/(key+'.png')) as im:
   save(key,im)
+# Only new textures for the two native Ancient rewards.
+for key in ('city','pledge'):
+ with Image.open(base/f'art/ancient/{key}.png') as portrait:
+  save('card_ancient_'+key,ImageOps.fit(portrait,(1000,760),method=Image.Resampling.LANCZOS))
+  if key=='pledge':
+   save('power_pledge',ImageOps.fit(portrait,(128,128),method=Image.Resampling.LANCZOS))
 dst=base/'Griffith/Griffith.pck'
 def pad(f):f.write(bytes(-f.tell()%16))
 with dst.open('wb') as f:

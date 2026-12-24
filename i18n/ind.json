@@ -571,5 +571,18 @@
  "本回合已触发": "Sudah terpicu giliran ini",
  "每回合第3张手动打出的牌让全队额外行动一次。": "Kartu ketiga yang kamu mainkan secara manual setiap giliran membuat seluruh tim bertindak satu kali lagi.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Setiap giliran, dapatkan 1 Energi tambahan dan aktifkan Kerahkan 1. Mulai setiap pertempuran dengan 1 Distorsi. Di Babak 3, kamu dapat membebaskan wujud asli para rasul.",
- "点击头像查看协同详情": "Klik potret untuk melihat detail Sinergi"
+ "点击头像查看协同详情": "Klik potret untuk melihat detail Sinergi",
+ "掌中之城": "Kastel dalam Genggaman",
+ "你属于我": "Kau Milikku",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Ambil hingga total {HawkValue} kartu dari tumpukan tarik dan buang ke tangan. Picu penyergapannya sesuai urutan pilihan.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Pilihan {Pick} dari {Limit} · Boleh berhenti",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Pilih satu sekutu di medan. Sebelum kamu memainkan jurus pedang secara manual, ia mendapat satu aksi ekstra. Sekali per nama kartu tiap giliran.",
+ "选择1名上阵同伴": "Pilih satu sekutu di medan",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "Tiap giliran, sekutu beraksi sebelum penggunaan manual pertama setiap jurus pedang.",
+ "抽牌堆": "Tarik",
+ "弃牌堆": "Buang",
+ "{0}先行动。": "{0} beraksi dahulu.",
+ "若目标存活，本牌攻击{0}次。": "Jika target bertahan, kartu ini menyerang {0} kali.",
+ "打出": "Mainkan",
+ "伏击已登记": "Sergap tercatat"
 }

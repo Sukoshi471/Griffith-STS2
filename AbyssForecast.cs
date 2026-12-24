@@ -15,7 +15,7 @@ public sealed partial class Motion {
   float radius=bonus?37+7*loose:21+3*loose;
   return Vector2.Up.Rotated(index*(Mathf.Pi*.25f))*radius;
  }
- void AbyssForecast(Vector2 center,float facing,int energy,int extra,float age,float alpha){
+ void AbyssForecast(Vector2 center,float facing,int energy,int extra,int total,float age,float alpha){
   if(!center.IsFinite()||!float.IsFinite(age)||!float.IsFinite(alpha)||alpha<.003f)return;
   float a=Math.Min(1,alpha);
   
@@ -23,7 +23,6 @@ public sealed partial class Motion {
   int paid=AbyssPaidMarks(energy),bonus=AbyssBonusMarks(extra);
   float inner=AbyssMark(false,0,age).Length();
   float outer=AbyssMark(true,0,age).Length();
-  float breathe=.5f+.5f*MathF.Sin(age*3.7f);
   var red=new Color("ff534d");
   var gold=new Color("ffdb79");
   // A hollow, quiet double ring survives zero cost. It never implies a
@@ -61,11 +60,11 @@ public sealed partial class Motion {
   if(energy>8)GripNumber(edgeNumber-V(0,spread),energy,facing,a,gold);
   if(digits>0)GripNumber(edgeNumber+V(facing<0?14:0,spread),digits,facing,a,red,true);
   Color x=energy>0?gold:gripIron;
-  float light=a*(energy>0?.81f+.19f*breathe:.46f);
-  for(int s=-1;s<=1;s+=2){
-   var d=V(5.5f*s,8);
-   canvas.DrawLine(center-d,center+d,Alpha(x,light),2.6f,true);
-  }
+  // The card's cost stays X. The reticle shows all planned strikes, including zero.
+  int gaps=0;
+  for(int rest=total/10;rest>0;rest/=10)gaps++;
+  float scale=Math.Min(1f,30f/(8+14*gaps));
+  GripNumber(center+V(7*gaps*scale,0),total,1,a,total==0?gripIron:dawnPearl,scale:scale);
   var edge=center+V(facing*62,0);
   for(int s=-1;s<=1;s+=2)
    GripLine(edge-V(facing*9,s*9),edge,extra>0?red:x,a*.81f,1.9f);

@@ -1,5 +1,13 @@
 using MegaCrit.Sts2.Core.Models.Relics;
 namespace WhiteHawk;
+public abstract partial class FalconCard {
+ internal (int Energy,int Total,int Bonus) PreviewX(CrimsonEgg egg,ChemicalX chemical){
+  int pool=Owner.PlayerCombatState?.Energy??0;
+  int x=chemical?.ModifyXValue(this,pool)??pool;
+  int sorties=egg?.Sorties??0,burned=egg?.Burned??0;
+  return (x,Repetitions(x,sorties,burned),Motion.ForecastBonus(Key,egg?.Active??0,sorties,burned));
+ }
+}
 public sealed partial class Motion {
  // X is captured by the engine only at payment. Preview native Chemical X
  // without invoking other mods' gameplay hooks from the render loop.
@@ -17,16 +25,13 @@ public sealed partial class Motion {
   }
   public void Refresh(){
    if(source==null)return;
-   int pool=source.Owner.PlayerCombatState?.Energy??0;
-   Energy=chemical?.ModifyXValue(source,pool)??pool;
-   Total=source.Repetitions(Energy,egg?.Sorties??0,egg?.Burned??0);
-   Bonus=ForecastBonus(source.Key,egg?.Active??0,egg?.Sorties??0,egg?.Burned??0);
+   (Energy,Total,Bonus)=source.PreviewX(egg,chemical);
   }
   public void Freeze(){source=null;egg=null;chemical=null;}
  }
  readonly Forecast wallX=new(),hundredX=new(),abyssX=new();
  public static int ForecastBonus(int key,int active,int sorties,int burned)=>key switch{
-  10=>Math.Max(0,active),58=>sorties>0?1:0,83=>FalconCard.AbyssBonus(burned),_=>0
+  10=>Math.Max(0,active),58=>FalconCard.HundredBonus(sorties),83=>FalconCard.AbyssBonus(burned),_=>0
  };
  static readonly Vector2 duskOrigin=V(77,-217),duskReady=V(162,-212);
  Vector2 duskAnchor=duskOrigin,duskFrom=duskOrigin;
@@ -58,12 +63,12 @@ public sealed partial class Motion {
   float facing=locked&&aim.X<0?-1:1;
   var destination=signStage==0?duskOrigin:locked?aim+AbyssOffset(facing,age):duskReady;
   duskAnchor=ForecastSlide(duskFrom,destination,(float)(clock-duskChanged),signStage==0);
-  AbyssForecast(duskAnchor,facing,abyssX.Energy,abyssX.Bonus,age,alpha);
+  AbyssForecast(duskAnchor,facing,abyssX.Energy,abyssX.Bonus,abyssX.Total,age,alpha);
  }
  void DrawWall(){
   if(!ShieldHeld||shieldKey!=10||ShieldLift<.005f)return;
   wallX.Refresh();
-  ShieldForecast(wallX.Energy,wallX.Bonus,(float)(clock-wallX.Born),ShieldLift);
+  ShieldForecast(wallX.Total,wallX.Bonus,(float)(clock-wallX.Born),ShieldLift);
  }
  public static float ForecastFade(float from,float seconds,float duration,bool cancel)=>
   Mathf.Lerp(from,cancel?0:1,Ease(seconds/duration));

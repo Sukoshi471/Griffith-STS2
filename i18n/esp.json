@@ -571,5 +571,18 @@
  "本回合已触发": "Ya se activó este turno",
  "每回合第3张手动打出的牌让全队额外行动一次。": "La tercera carta que juegues manualmente cada turno permite que todo el equipo actúe una vez más.",
  "每回合额外获得1能量并调兵1。每战开局获得1次扭曲，第三幕可解放使徒真身。": "Cada turno, obtén 1 de energía adicional y activa Movilizar 1. Empieza cada combate con 1 de Distorsión. En el acto 3 puedes liberar la verdadera forma de los apóstoles.",
- "点击头像查看协同详情": "Haz clic en un retrato para ver los detalles de la Sinergia"
+ "点击头像查看协同详情": "Haz clic en un retrato para ver los detalles de la Sinergia",
+ "掌中之城": "El castillo en mi mano",
+ "你属于我": "Me perteneces",
+ "从抽牌堆和弃牌堆中共选至多{HawkValue}张牌加入手牌。按选择顺序发动这些牌的伏击。": "Añade a tu mano hasta {HawkValue} cartas en total de los mazos de robo y descarte. Activa sus emboscadas en el orden elegido.",
+ "第{Pick}张 / 共{Limit}张 · 可提前结束": "Elección {Pick} de {Limit} · Puedes terminar antes",
+ "选择1名上阵同伴。本场战斗中，每当你手动打出剑技，他先额外行动1次。每个牌名每回合限1次。": "Elige un aliado desplegado. Antes de jugar manualmente una técnica de espada, actúa una vez más. Una vez por nombre de carta por turno.",
+ "选择1名上阵同伴": "Elige un aliado desplegado",
+ "每种剑技每回合首次手动打出前，所选同伴额外行动1次。": "Cada turno, el aliado actúa antes del primer uso manual de cada técnica de espada.",
+ "抽牌堆": "Robo",
+ "弃牌堆": "Descarte",
+ "{0}先行动。": "{0} actúa primero.",
+ "若目标存活，本牌攻击{0}次。": "Si el objetivo sobrevive, esta carta golpea {0} veces.",
+ "打出": "Jugar",
+ "伏击已登记": "Emboscada contada"
 }

@@ -32,19 +32,19 @@ public sealed partial class Motion {
   var tint=cuts==0?gripIron:gripRust;
   GripNumber(anchor-V(100*facing,0),cuts,facing,a,tint);
  }
- void GripNumber(Vector2 p,int cuts,float facing,float a,Color tint,bool plus=false){
+ void GripNumber(Vector2 p,int cuts,float facing,float a,Color tint,bool plus=false,float scale=1){
   // Mirror the location but never the order or orientation of digits.
-  if(facing<0)for(int rest=cuts/10;rest>0;rest/=10)p.X+=14;
+  if(facing<0)for(int rest=cuts/10;rest>0;rest/=10)p.X+=14*scale;
   do{
    int mask=gripDigits[cuts%10];
    for(int j=0;j<7;j++){
     if((mask&(1<<j))==0)continue;
-    var start=p+gripCorners[j==6?5:j];
-    var end=p+gripCorners[j==6?2:j+1];
-    GripLine(start,end,tint,a,2);
+    var start=p+gripCorners[j==6?5:j]*scale;
+    var end=p+gripCorners[j==6?2:j+1]*scale;
+    GripLine(start,end,tint,a,2*scale);
    }
    cuts/=10;
-   p.X-=14;
+   p.X-=14*scale;
   }while(cuts>0);
   if(plus){
    GripLine(p-V(4,0),p+V(4,0),tint,a,2);
@@ -99,6 +99,9 @@ public sealed partial class Motion {
    GripCounter(aim,cuts,facing,a);
    return;
   }
+  // Keep the total clear of both rows, also when the target is on the left.
+  var label=Map(V(-94,count>6?-41:-30));
+  GripNumber(label+V(cuts>=10?7:0,0),cuts,1,a,dawnPearl);
   // Preserve pairs from the X payment. Only the odd last cut is earned
   // from a previous sortie and gets the different metal.
   for(int i=0;i<count;i++){

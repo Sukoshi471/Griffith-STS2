@@ -117,6 +117,7 @@ public sealed partial class Motion {
   });
  }
  void Stop(){
+  ResetPetOffsets();
   RestoreEnemy();
   ClearLine(true);ClearStudy();
   if(GodotObject.IsInstanceValid(tree))tree.ProcessFrame-=Step;

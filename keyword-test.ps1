@@ -1,6 +1,6 @@
 $exhaustKeys=@(4,5,9,14,15,16,17,18,20,22,24,40,41,57,62,63,65,67,72,75,82,84,85,87,88,90,91)
 $musterKeys=@(2,5,7,12,20,34,49,66)
-foreach($item in $x.CardPool.AllCards){
+foreach($item in @($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})){
  $k=$item.Key
  $loc=@{}
  foreach($pair in $item.Localization){$loc[$pair.Item1]=$pair.Item2}

@@ -16,7 +16,7 @@ Assert-Snow ($snow.CustomInitialPortraitPath -ceq 'res://Griffith/snow_duel.ctex
 $types.ModelDb::Init([type[]]@($types.RoyallyApproved,$types.Sharp,$types.Nimble))
 $upgrade=$types.CardModel.GetMethod("UpgradeInternal",52)
 $num=0
-foreach($model in $x.CardPool.AllCards){
+foreach($model in @($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})){
  $key=$model.Key
  foreach($level in 0,1){
   $card=$model.ToMutable()
@@ -39,11 +39,11 @@ foreach($model in $x.CardPool.AllCards){
  }
 }
 Assert-Snow ($num -eq 24) 'Coverage of 12 sword arts'
-$prior=$x.CardPool.AllCards[31].ToMutable()
+$prior=@($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})[31].ToMutable()
 $null=$types.CardCmd::Enchant[MegaCrit.Sts2.Core.Models.Enchantments.Sharp]($prior,3)
 Assert-Snow (![WhiteHawk.SnowHill]::CanRemember($prior) -and $prior.Enchantment.Amount -eq 3) 'Preserve Sharp'
-$non=$x.CardPool.AllCards[1].ToMutable()
-$new=$x.CardPool.AllCards[31].ToMutable()
+$non=@($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})[1].ToMutable()
+$new=@($x.CardPool.AllCards|Where-Object {$_ -is [WhiteHawk.FalconCard]})[31].ToMutable()
 Assert-Snow ([WhiteHawk.SnowHill]::OtherChoice([MegaCrit.Sts2.Core.Models.CardModel[]]@($prior,$non)) -eq 'RELEASE') 'No eligible card'
 Assert-Snow ([WhiteHawk.SnowHill]::OtherChoice([MegaCrit.Sts2.Core.Models.CardModel[]]@($prior,$non,$new)) -eq 'LEAVE') 'Unenchanted duplicate'
 Assert-Snow (![WhiteHawk.SnowHill]::OtherChoice([MegaCrit.Sts2.Core.Models.CardModel[]]@())) 'Empty deck'

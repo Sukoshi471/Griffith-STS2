@@ -110,9 +110,8 @@ public sealed partial class Motion {
   if(NTargetManager.Instance?.IsInSelection==true||intent!=0||talonPlaying||main.Clip!=null||chase.Clip!=null||left.Clip!=null||
      right.Clip!=null||rear.Clip!=null||revealing||StrokePlaying||lineBusy)return;
   checkRoomAt=clock+.18;
-  if(fieldMask==0){RestoreEnemy();if(spacing.Fitted)SetFieldLayout(default);return;}
   var state=fieldOwner.CombatState;
-  if(state==null||state.Enemies.Count==0){RestoreEnemy();return;}
+  if(state==null||state.Enemies.Count==0){ResetPetOffsets();RestoreEnemy();return;}
   var tr=FieldCamera(canvas.GetGlobalTransformWithCanvas(),spacing);
   if(Math.Abs(tr.Determinant())<.0001f)return;
   var local=tr.AffineInverse();
@@ -122,12 +121,20 @@ public sealed partial class Motion {
   float width=canvas.GetViewportRect().Size.X;
   roomLeft=settledLeft=StableLeft(settledLeft,roomLeft,settledWidth,width);
   settledWidth=width;
+  SeparatePets(local);
+  if(fieldMask==0){RestoreEnemy();if(spacing.Fitted)SetFieldLayout(default);return;}
   int look=wounded==null?form:woundHeight>250?4:3;
+  var lane=PetLane(local);
+  if(!lane.IsFinite())return;
   float roomRight=MeasureEnemyGap(state,local,MathF.Floor(roomLeft),look);
   if(!float.IsFinite(roomRight)||roomRight<100)return;
   var plan=StagedField(fieldMask,knownForms,fieldArmor,look,MathF.Floor(roomLeft),
                        MathF.Floor(roomRight),shiftedEnemy!=null);
   if(!plan.Fitted)return;
+  if(lane.Y>0){
+   int forms=RoomForms(fieldMask,knownForms,look);
+   plan=WithPetRoom(plan,fieldMask,forms,fieldArmor,look,MathF.Floor(roomLeft),MathF.Floor(roomRight),lane);
+  }
   if(spacing.Fitted&&Math.Abs(plan.Zoom-spacing.Zoom)<.003f&&Math.Abs(plan.Offset-spacing.Offset)<1&&
      plan.Lead.DistanceTo(spacing.Lead)<2&&plan.Rear.DistanceTo(spacing.Rear)<2&&
      plan.Wing.DistanceTo(spacing.Wing)<2)return;
