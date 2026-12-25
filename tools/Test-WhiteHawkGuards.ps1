@@ -63,6 +63,16 @@ Copy-Item -LiteralPath "$project/build.ps1" -Destination $inner
 Copy-Item -LiteralPath "$project/Core/ChasePlan.cs","$project/Core/zhs.json" -Destination "$inner/Core"
 Copy-Item -LiteralPath "$project/Griffith/Griffith.json" -Destination "$inner/Griffith"
 $envForTest=@('-NoProfile','-File',"$inner/build.ps1",'-Steam',$Steam)
+# The independent Christmas overlay must come from the same checkout.
+[void][IO.Directory]::CreateDirectory("$fixture/art/holiday")
+'outside candidate' | Set-Content -LiteralPath "$fixture/art/holiday/yule.png"
+$hatFailure=& pwsh @envForTest 2>&1
+if(!$LASTEXITCODE -or ($hatFailure -join ' ') -notmatch 'Missing required asset in source tree: art/holiday/yule\.png'){
+ throw "Expected missing in-tree yule.png. Actual output: $hatFailure"
+}
+'PASS isolated build rejected a holiday sheet outside the source tree'
+[void][IO.Directory]::CreateDirectory("$inner/art/holiday")
+Copy-Item -LiteralPath "$project/art/holiday/yule.png" -Destination "$inner/art/holiday"
 # The five new combat sheets precede eclipse-choice in the build order.
 # Probe the first sheet, then supply those five to exercise the original fallback test.
 [void][IO.Directory]::CreateDirectory("$fixture/art/oath")
