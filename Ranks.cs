@@ -62,6 +62,7 @@ public sealed partial class Motion {
   float k=fieldArmor?.915f:.836f;
   GroundInk(anchor,fieldArmor?113:26,fieldArmor?550:339,opacity);
   canvas.DrawTextureRectRegion(saluteSheet,new Rect2(anchor+(box.Position-pin)*k,box.Size*k),box,Alpha(Colors.White,opacity));
+  Noel.Draw(canvas,Noel.Salute+f+(fieldArmor?3:0),new Rect2(anchor+(box.Position-pin)*k,box.Size*k),opacity);
   return true;
  }
  void PrepareLine(){
@@ -203,6 +204,7 @@ public sealed partial class Motion {
   if(raised)area.Size=V(f==1?365:364,512);
   canvas.DrawSetTransform(foot,angle);
   canvas.DrawTextureRectRegion(wolf?ironSheet:captain?captainSheet:bannerSheet,new Rect2((area.Position-pin)*k,area.Size*k),area,Alpha(Colors.White,a));
+  Noel.Draw(canvas,Noel.Call+f+(wolf?12:captain?0:6),new Rect2((area.Position-pin)*k,area.Size*k),a);
   if(raised){
    var root=((f==1?V(874,131):V(1385,647))-pin)*k;
    var point=root+(f==1?V(52,-12):V(28,-68));

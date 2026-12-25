@@ -66,6 +66,7 @@ public sealed partial class Motion {
    Region(829,46,1250,109,basePoint);
    Region(829,109,1067,145,basePoint);
    Region(829,145,1250,400,basePoint);
+   Noel.Draw(canvas,29,new Rect2((V(829,46)-basePoint)*scale,V(421,354)*scale),alpha);
    var socket=CaptainShoulder(height);
    canvas.DrawSetTransform(foot+socket.Rotated(pitch),arm);
    Region(1044,109,1250,145,V(1054,127));

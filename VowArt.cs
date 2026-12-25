@@ -126,6 +126,7 @@ public sealed partial class Motion {
     var source=new Rect2(i%3*512,i/3*512,512,512);
     canvas.DrawTextureRectRegion(Sheet(swing?21:19),new Rect2(place-ground,Vector2.One*(512*PalmScale)),source,color);
    }
+   Noel.Draw(canvas,470+pose,new Rect2(place-ground,Vector2.One*(512*PalmScale)),a);
   }finally{canvas.DrawSetTransform(Vector2.Zero);}
  }
 }

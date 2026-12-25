@@ -367,6 +367,7 @@ public sealed partial class Motion {
   if(grip>=0&&coverage>.98f){DrawGrip(i,grip,foot,turn,Alpha(tone,a));return;}
   canvas.DrawSetTransform(foot,turn);
   canvas.DrawTextureRectRegion(Sheet(cel/9),new Rect2(V(-w*.5f,-dim.Y),dim),rect,Alpha(tone,a*(i==0?stage:1)));
+  Noel.Draw(canvas,cel,new Rect2(V(-w*.5f,-dim.Y),dim),a*(i==0?stage:1));
   canvas.DrawSetTransform(Vector2.Zero);
   var joint=i switch{
    0=>cel==74?V(-w*.31f,-h*.29f):V(w*.16f,-h*.26f),

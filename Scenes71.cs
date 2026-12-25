@@ -21,6 +21,7 @@ public static class PortraitRefresh {
   if(__0?.Character is not Griffith)return;
   var face=__instance.GetChildren().OfType<TextureRect>().LastOrDefault(x=>x.Name=="HawkFace");
   if(face==null||face.HasNode("HawkRoute"))return;
+  Noel.Portrait(face);
   int current=-1;
   void Update(){
    if(!GodotObject.IsInstanceValid(face))return;
@@ -43,6 +44,7 @@ public static class Stall {
    if(player?.Relics.OfType<CrimsonEgg>().Any(e=>e.Defiant)==true){
     bool mounted=player.RunState.CurrentActIndex>=2;
     sprite.Texture=Motion.RebirthIdle(mounted?3:2)??Art.Tex(mounted?"rider":"camp14");
+    Noel.Dress(sprite,Noel.Reborn+(mounted?18:12));
     sprite.Scale=Vector2.One*(mounted?448f:320f)/sprite.Texture.GetHeight();
     sprite.Offset=new(0,-sprite.Texture.GetHeight()/2f);
     return false;
@@ -53,9 +55,12 @@ public static class Stall {
    if(form==0){sprite.Scale=Vector2.One*1.14f;sprite.Offset=new(0,-poses[0].GetHeight()*.5f);}
    sprite.Position=new(0,form==1?-16:0);
    sprite.Texture=poses[0];
+   void Dress(int i)=>Noel.Dress(sprite,form==0?Noel.Hawk+(i==1?9:i==2?10:0):Noel.Reborn+(form-1)*6+(i==1?1:0));
+   Dress(0);
    var timer=new Godot.Timer{Name="HawkShopClock",WaitTime=1.4,Autostart=true};
    timer.Timeout+=()=>{
     step=(step+1)%4;sprite.Texture=poses[Pose(0,step)];
+    Dress(Pose(0,step));
     if(form==0)sprite.Offset=new(0,-sprite.Texture.GetHeight()*.5f);
     timer.WaitTime=step switch{0=>1.8,1=>.85,2=>1.12,_=>.36};
     if(form==1)sprite.Position=new(0,step==2?-22:-16);

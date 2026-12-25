@@ -66,7 +66,7 @@ internal sealed class RosterRow {
   row.AddThemeConstantOverride("separation",11);
   TextureRect Image(Texture2D tex,int size)=>new(){Texture=tex,CustomMinimumSize=new(size,size),
     ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Ignore};
-  row.AddChild(Image(avatar,58));row.AddChild(person);person.Text=Flight.Names[id];
+  var portrait=Image(avatar,58);row.AddChild(portrait);Noel.Portrait(portrait,()=>id==7||avatar is AtlasTexture?271:Noel.Recruit+id);row.AddChild(person);person.Text=Flight.Names[id];
   trait.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
   trait.Text=Flight.Traits[id];row.AddChild(trait);
   cost.HorizontalAlignment=HorizontalAlignment.Right;

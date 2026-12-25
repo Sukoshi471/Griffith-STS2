@@ -93,6 +93,7 @@ public sealed partial class Motion {
   }
   canvas.DrawTextureRectRegion(Sheet(20),new Rect2(corner,V(512,512)*size),
     new Rect2(key%3*512,key/3*512,512,512),Alpha(Colors.White,a));
+  Noel.Draw(canvas,Noel.Leap+key,new Rect2(corner,V(512,512)*size),a);
   var glare=corner+eye*size;
   canvas.DrawLine(glare-V(47,2),glare,Alpha(ArmorCinder,a),2,true);
  }

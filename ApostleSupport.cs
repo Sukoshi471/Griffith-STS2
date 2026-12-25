@@ -107,6 +107,7 @@ public sealed partial class Motion {
     canvas.DrawTextureRectRegion(Sheet(14),new Rect2(corner+V(0,y*k),src.Size*k),src,Alpha(Colors.White,a));
    }
    Strip(0,417,112);Strip(112,336,40);Strip(152,417,250);
+   Noel.Draw(canvas,134,new Rect2(corner,r.Size*k),a);
   }else Draw(frame,foot,h,a);
   if(u<.16f||count==0)return;
   if(age<0){

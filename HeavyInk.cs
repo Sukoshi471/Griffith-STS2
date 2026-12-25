@@ -47,6 +47,7 @@ public sealed partial class Motion {
    Part(416,510,835,581,basePoint);
    Part(416,581,667,641,basePoint);
    Part(416,641,835,787,basePoint);
+   Noel.Draw(canvas,112,new Rect2((V(416,510)-basePoint)*scale,V(419,277)*scale));
    canvas.DrawSetTransform(foot+HundredFist,HundredTurn(y)-recoil*.238f);
    Part(656,581,835,641,V(656,616));
   }finally{canvas.DrawSetTransform(Vector2.Zero);}
@@ -121,6 +122,7 @@ public sealed partial class Motion {
     new Rect2(rect.Position+offset,V(w,h)),Alpha(Colors.White,a));
   }
   Part(0,0,374,165);
+  Noel.Draw(canvas,18,new Rect2(top,rect.Size*scale),a);
   Part(0,165,102,13);
   Part(0,178,94,6);
   Part(0,184,62,7);

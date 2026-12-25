@@ -96,6 +96,7 @@ public sealed partial class Motion {
   }
   Part(0,0,292,148);
   Part(0,148,424,189);
+  Noel.Draw(canvas,46,new Rect2(top,rect.Size*scale),a);
  }
  // Separate the drawing at the fingers. Never include the straight
  // blade on frames 21 or 22 while Guts holds Zodd's curved steel.
@@ -112,10 +113,12 @@ public sealed partial class Motion {
    Region(6,436,272,543);Region(6,543,298,548);
    Region(6,548,305,554);Region(6,554,311,561);
    Region(6,561,404,804);
+   Noel.Draw(canvas,21,new Rect2(foot+(V(6,436)-sole)*scale,V(398,368)*scale),alpha);
   }else{
    Region(426,502,681,608);Region(426,608,677,616);
    Region(426,616,674,625);Region(426,625,663,638);
    Region(426,638,672,655);Region(426,655,702,696);Region(426,696,832,797);
+   Noel.Draw(canvas,22,new Rect2(foot+(V(426,502)-sole)*scale,V(406,295)*scale),alpha);
   }
  }
 }

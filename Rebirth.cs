@@ -66,6 +66,7 @@ public sealed partial class Motion {
     canvas.DrawCircle(shine,3,Alpha(new Color("fff0ce"),a*.8f));
    }
   }
+  Noel.Draw(canvas,Noel.Reborn+6*variant+pose,new Rect2(foot+V(r[0]-r[4],r[1]-r[5])*k,V(r[2],r[3])*k),alpha);
   if(mirror)canvas.DrawSetTransform(Vector2.Zero);
   return true;
  }

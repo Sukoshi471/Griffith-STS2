@@ -15,6 +15,7 @@ public static class DreamBackdrop {
  static void Ready(NCharacterSelectScreenBg __instance){
   if(__instance.Name!="WhiteHawk"||!__instance.HasNode("Castle"))return;
   FitWindow(__instance);
+  Noel.Procession(__instance.GetNodeOrNull<TextureRect>("Castle"));
   var host=__instance;
   Callable.From(()=>CrimsonEgg.HawkPlayer.Mount(host,null)).CallDeferred();
  }

@@ -29,6 +29,7 @@ public sealed partial class Motion {
   };
   float k=cutArmor?.891f:.808f;
   canvas.DrawTextureRectRegion(turnSheet,new Rect2(cutFoot+(rect.Position-pin)*k,rect.Size*k),rect);
+  Noel.Draw(canvas,Noel.Turn+row*3+col,new Rect2(cutFoot+(rect.Position-pin)*k,rect.Size*k));
  }
  // Boot contact centres relative to the origin in each drawing. The low
  // stroke uses a separate scale and its own front knee. A toe on the way

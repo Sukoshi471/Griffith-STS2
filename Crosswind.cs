@@ -118,7 +118,8 @@ public sealed partial class Motion {
   var source=CutBounds(f);
   var pin=crossPin[f];
   void Strip(Rect2 from)=>canvas.DrawTextureRectRegion(sheet,new Rect2(foot+(from.Position-pin)*k,from.Size*k),from);
-  if(f!=3&&f!=4){Strip(source);return;}
+  void Cap()=>Noel.Draw(canvas,Noel.Sweep+f+(cutArmor?6:0),new Rect2(foot+(V(f%3*512,f/3*512)-pin)*k,V(512,512)*k));
+  if(f!=3&&f!=4){Strip(source);Cap();return;}
   int x=f==3?369:884,top=f==3?693:723,bottom=f==3?749:809;
   Strip(new(source.Position.X,top,x-source.Position.X,bottom-top));
   Strip(new(source.Position,new(source.Size.X,top-source.Position.Y)));
@@ -177,6 +178,7 @@ public sealed partial class Motion {
   ProjectSteel(cutArmor?wolfSheet:sweepSheet,pitch);
   int left=768*pose;
   float scale=LowScale(cutArmor);
+  Noel.Draw(canvas,Noel.Low+pose+(cutArmor?2:0),new Rect2(foot+(V(left,cutArmor?512:0)-g.Pin)*scale,V(768,512)*scale));
   var tex=lowerSheet.GetRid();
   for(int j=1;j<g.Silhouette.Length;j++){
    var top=g.Silhouette[j-1];var bottom=g.Silhouette[j];

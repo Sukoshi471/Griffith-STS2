@@ -71,6 +71,7 @@ public sealed partial class Motion {
   var toe=V(guardToe[row*3+cel],guardSoles[row]);
   float x=row switch{0=>76,3=>55,_=>37};
   canvas.DrawTextureRectRegion(sheet,new Rect2(sole+V(x,0)+(tile.Position-toe)*s,tile.Size*s),tile,Alpha(Colors.White,opacity));
+  Noel.Draw(canvas,Noel.Yield+row*3+cel,new Rect2(sole+V(x,0)+(tile.Position-toe)*s,tile.Size*s),opacity);
   return true;
  }
 }

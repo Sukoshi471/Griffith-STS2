@@ -511,6 +511,16 @@
       "original": "Cethiel/Classic/4/Classic_24.png",
       "sha256": "CB00E9CD20ED969878DEA87666A58E8F2A84CA8CEAA7E267F9B858E446B15939",
       "release": "0.10.4"
+    },
+    {
+      "name": "yule.png",
+      "source": "art/holiday/yule.png",
+      "usage": "圣诞帽，可在模组设置关闭，仅叠绘，保留角色图集",
+      "baseline": "0.10.12-local.1",
+      "author": "白鹰项目，OpenAI ImageGen 原创节日装饰",
+      "original": "exec-c8403cfd-6389-4744-9a07-adc1067ba250.png",
+      "sha256": "AF43C63E2E50F3BB68B2DFAAC851C950D02E10B86C5E8D1AC00E41FB93097C6D",
+      "release": "0.10.12"
     }
   ],
   "retired": [

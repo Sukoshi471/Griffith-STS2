@@ -30,7 +30,13 @@ Windows · Slay the Spire 2 v0.115.0 · BaseLib 3.4.10 · 单人 / Single player
 
 Unofficial Berserk fan mod with manga spoilers and mature themes. AI-assisted art and development.
 
-[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.10 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.10)
+[全卡表](全部卡牌.md)　·　[使徒化条件（剧透）](使徒化.md)　·　[音乐盒](音乐盒.md)　·　[v0.10.12 源码](https://github.com/Sukoshi471/Griffith-STS2/tree/v0.10.12)
+
+### v0.10.12 · 鹰之团的圣诞节 / Christmas with the Hawks
+
+格里菲斯、鹰之团和新生鹰之团都戴上了圣诞帽。连神之手也有份。默认开启，可在白鹰的模组设置里关闭。战斗规则、存档、音乐和音效保持原样。
+
+Griffith, both Bands of the Hawk and even the God Hand are wearing Santa hats. The hats are on by default and can be disabled in the mod settings. Combat rules, saves, music and sound effects are unchanged.
 
 ### v0.10.11 · 先古馈赠 / Ancient gifts
 

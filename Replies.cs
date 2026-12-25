@@ -79,6 +79,7 @@ public sealed partial class Motion {
   GroundInk(V(foot.X,home.Y),pose,height,a,id==7&&beast,Math.Max(0,-shift.Y));
   canvas.DrawSetTransform(foot,tilt);
   canvas.DrawTextureRectRegion(sheet,new Rect2((crop.Position-pin)*k,crop.Size*k),crop,Alpha(Colors.White,a));
+  Noel.Draw(canvas,Noel.Reply+row*3+f,new Rect2((crop.Position-pin)*k,crop.Size*k),a);
   canvas.DrawSetTransform(Vector2.Zero);
   return true;
  }

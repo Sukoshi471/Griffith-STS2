@@ -66,6 +66,7 @@ public sealed partial class Motion {
      priorBody=body.Texture;priorMaterial=body.Material;
      priorPos=body.Position;priorScale=body.Scale;
      body.Texture=image;
+     Noel.Dress(body,Noel.Selection);
      body.Position=new(0,-149);body.Scale=Vector2.One*(298f/image.GetHeight());
      body.Material=new ShaderMaterial{Shader=shader};
      body.SelfModulate=Colors.White;canvas.Visible=false;
@@ -134,6 +135,7 @@ public sealed partial class Motion {
   tree=null;
   if(priorBody!=null&&GodotObject.IsInstanceValid(body)){
    body.Texture=priorBody;body.Material=priorMaterial;body.Position=priorPos;body.Scale=priorScale;
+   Noel.Dress(body,-1);
    priorBody=null;priorMaterial=null;
   }
  }
@@ -284,6 +286,7 @@ public sealed partial class Motion {
   }
   if(mirror)canvas.DrawSetTransform(V(foot.X*2,0),0,V(-1,1));
   canvas.DrawTextureRectRegion(Sheet(idx/9),new Rect2(foot-V(size.X*.5f,size.Y),size),rect,Alpha(Colors.White,alpha));
+  Noel.Draw(canvas,idx,new Rect2(foot-V(size.X*.5f,size.Y),size),alpha);
   if(mirror)canvas.DrawSetTransform(Vector2.Zero);
  }
  void RestFigure(int idle,Vector2 origin,float opacity){

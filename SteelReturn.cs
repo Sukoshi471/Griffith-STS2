@@ -44,6 +44,7 @@ public sealed partial class Motion {
   GroundInk(V(foot.X,ground),-4,height,1,false,Math.Max(0,ground-foot.Y));
   canvas.DrawSetTransform(Vector2.Zero);
   canvas.DrawTextureRect(tex,new Rect2(pos-anchor*(height/nominal),tex.GetSize()*(height/nominal)),false);
+  Noel.Draw(canvas,Noel.Lift+n,new Rect2(pos-anchor*(height/nominal),tex.GetSize()*(height/nominal)));
   if(clawTrace)GD.Print($"[WhiteHawk/load] cel={n} foot={pos.X:F2},{pos.Y:F2} frame={Engine.GetProcessFrames()}");
   return true;
  }
@@ -93,6 +94,7 @@ public sealed partial class Motion {
   try{
    canvas.DrawSetTransform(Vector2.Zero);
    canvas.DrawTextureRectRegion(cel==2?recoveryGuard:recoveryStrip,dst,area,Colors.White);
+   Noel.Draw(canvas,Noel.Recovery+cel,dst);
   }finally{canvas.DrawSetTransform(Vector2.Zero);}
   if(clawTrace)GD.Print($"[WhiteHawk/recover] cel={cel} heel={front.X:F2},{front.Y:F2} back={back:F3} frame={Engine.GetProcessFrames()}");
   return true;

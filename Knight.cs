@@ -41,6 +41,7 @@ public sealed partial class Motion {
   }else{
    Part(rect);
    if(id==151)Part(new Rect2(302,1014,79,26));
+   Noel.Draw(canvas,id,new Rect2(pos,rect.Size*scale),alpha);
   }
  }
  void KnightAction(Vector2 origin){

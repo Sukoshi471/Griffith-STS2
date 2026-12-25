@@ -71,6 +71,7 @@ public static partial class Camp {
    var body=sprites[i]=new Sprite2D{Texture=textures[i],Position=new(SeatOffset(id),-148),Scale=Vector2.One*296/textures[i].GetHeight()};
    var fx=effects[i]=new Node2D();
    layer.AddChild(seat);seat.Draw+=()=>Ground(seat);seat.AddChild(body);seat.AddChild(fx);
+   Noel.Dress(body,Noel.Rest+id);
    fx.Draw+=()=>{
     float phase=CampPhase(id,i,coals.time);
     SeatAct(fx,id,phase);

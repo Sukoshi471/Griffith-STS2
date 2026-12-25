@@ -121,6 +121,12 @@
       "review": "tools/Check-Ancient.py",
       "change": "All 318 existing resources byte-identical. Two Ancient portraits and one Pledge icon match the reviewed ancient.4 archive.",
       "sha256": "E014CE2369C838C6C323F6774298798EB19BA3E58F9ED56EA6E77F84E412B37E"
+    },
+    "0.10.12": {
+      "source": "0.10.11",
+      "review": "holiday-test.ps1",
+      "change": "Unchanged 0.10.11 PCK. Optional hat embedded in DLL only.",
+      "sha256": "E014CE2369C838C6C323F6774298798EB19BA3E58F9ED56EA6E77F84E412B37E"
     }
   },
   "packages": {

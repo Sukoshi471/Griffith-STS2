@@ -83,11 +83,13 @@ public sealed partial class Motion {
   var box=pasUv[f];
   float k=f is 2 or 4?.678f:.701f;
   canvas.DrawTextureRectRegion(pasSheet,new Rect2(foot+(box.Position-pasPin[f])*k,box.Size*k),box);
+  Noel.Draw(canvas,Noel.Pas+f,new Rect2(foot+(box.Position-pasPin[f])*k,box.Size*k));
  }
  void DrawFlag(int f,Vector2 foot){
   var box=new Rect2((f%3)*512,(f/3)*512,512,512);
   var k=standardScale[f];
   canvas.DrawTextureRectRegion(standardSheet,new Rect2(foot+(box.Position-standardPin[f])*k,box.Size*k),box);
+  Noel.Draw(canvas,Noel.Flag+f,new Rect2(foot+(box.Position-standardPin[f])*k,box.Size*k));
  }
  public static int DancePoint(int count,bool toe)=>toe?count==1?2:3:count==1?1:2;
  public static int DanceLanding(float t,bool toe)=>toe?t<.073f?3:t<.207f?4:t<.388f?5:t<.505f?2:0:

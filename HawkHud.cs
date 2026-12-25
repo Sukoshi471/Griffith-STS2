@@ -132,7 +132,7 @@ public partial class CrimsonEgg {
   for(int i=0;i<3;i++){
    int x=18+56*i;
    faces[i]=new TextureRect{Position=new(x,8),Size=new(41,49),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
-   box.AddChild(faces[i]);
+   box.AddChild(faces[i]);Noel.Portrait(faces[i]);
    marks[i]=Line(box,new(x,56),new(41,22),14);marks[i].HorizontalAlignment=HorizontalAlignment.Center;
    seals[i]=new TextureRect{Position=new(x+24,40),Size=new(19,19),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
    box.AddChild(seals[i]);

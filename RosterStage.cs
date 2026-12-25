@@ -74,6 +74,7 @@ public static partial class Camp {
     float lit=Glow(id,t);
     float width=296f*tex.GetWidth()/tex.GetHeight();
     art.DrawTextureRect(tex,new Rect2(SeatOffset(id)-width/2,-296,width,296),false,new Color(.93f+.12f*lit,.86f+.14f*lit,.85f+.09f*lit));
+    Noel.Draw(art,Noel.Rest+id,new Rect2(SeatOffset(id)-width/2,-296,width,296));
     SeatAct(art,id,t);
     art.DrawSetTransform(Vector2.Zero);
    }

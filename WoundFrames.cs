@@ -44,6 +44,7 @@ public sealed partial class Motion {
   var source=new Rect2(r[0],r[1],r[2],r[3]);
   var dest=new Rect2(origin+V(r[0]-r[4],r[1]-r[5])*k,source.Size*k);
   canvas.DrawTextureRectRegion(sheet,dest,source,Alpha(Colors.White,1-fall));
+  Noel.Draw(canvas,Noel.Reborn+(mounted?18:12)+woundCels[pose],dest,1-fall);
   if(StrokePlaying||talonPlaying||dead>=0||action!=0||!main.HasAim||clock-hurt<.42)return;
   for(int i=0;i<main.Hits;i++){
    float age=(phase-Contact(main,i,false))*main.Duration;

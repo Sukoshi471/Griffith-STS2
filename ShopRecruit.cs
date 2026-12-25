@@ -139,6 +139,7 @@ public sealed partial class Motion {
    sprite.RegionRect=new Rect2(r[0],r[1],r[2],r[3]);
    sprite.Position=new Vector2(r[0]-r[4],r[1]-r[5])*k;
    previous=frame;
+   Noel.Dress(sprite,Noel.Reborn+(mounted?18:12)+woundCels[frame]);
   }
   Idle();
   var clock=new Godot.Timer{Name="HawkWoundedClock",WaitTime=.1,Autostart=true};

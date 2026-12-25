@@ -29,10 +29,11 @@ $src+=[Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText(('namespace Wh
 $opt=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary)
 $c=[Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create('Griffith',[Microsoft.CodeAnalysis.SyntaxTree[]]$src,$refs,$opt)
 $stream=[IO.MemoryStream]::new()
-$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'load-step.png','load-apex.png','steel-deflect.png','recovery-strip.png','recovery-guard.png','eclipse-choice.png','femto.png','light.png','seated.png','mounted.png','rider-motion.png','sword-ridge.png','grips.png','fifth-stone.png','sword-dawn.png','captain.png','banner-grip.png','iron-call.png','sweep.png','iron-sweep.png','low-sweep.png','sweep-turn.png','decree.png','three-hilts.png','burrow.png','watch.png','witness.png','skybrace.png','toll.png','air.png','standard.png','portcullis.png','pas.png','reply-a.png','reply-b.png','reply-c.png','reply-d.png','reply-e.png','give-way.png','give-way-rear.png','talon.png','talon-guard.png','talon-eye.png','hearth0.png','hearth1.png','hearth2.png','hearth3.png','hearth4.png','hearth5.png','hearth6.png'){
+$resources=[Microsoft.CodeAnalysis.ResourceDescription[]]@(foreach($file in 'yule.png','load-step.png','load-apex.png','steel-deflect.png','recovery-strip.png','recovery-guard.png','eclipse-choice.png','femto.png','light.png','seated.png','mounted.png','rider-motion.png','sword-ridge.png','grips.png','fifth-stone.png','sword-dawn.png','captain.png','banner-grip.png','iron-call.png','sweep.png','iron-sweep.png','low-sweep.png','sweep-turn.png','decree.png','three-hilts.png','burrow.png','watch.png','witness.png','skybrace.png','toll.png','air.png','standard.png','portcullis.png','pas.png','reply-a.png','reply-b.png','reply-c.png','reply-d.png','reply-e.png','give-way.png','give-way-rear.png','talon.png','talon-guard.png','talon-eye.png','hearth0.png','hearth1.png','hearth2.png','hearth3.png','hearth4.png','hearth5.png','hearth6.png'){
  $relative=switch($file){
   {$_ -in "femto.png","light.png","seated.png","mounted.png"} {"art/rebirth/$file"}
   'eclipse-choice.png' {'art/story/eclipse-choice.png'}
+  'yule.png' {'art/holiday/yule.png'}
   'talon.png' {'art/motion/talon.png'}
   'talon-guard.png' {'Studio/guard.png'}
   'talon-eye.png' {'Studio/cinema.png'}

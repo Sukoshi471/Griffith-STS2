@@ -174,6 +174,7 @@ public sealed partial class Motion {
    case 8:Band(810,776,1254,895);Band(784,895,1254,1220);break;
    default:Band(b[0],b[1],b[0]+b[2],b[1]+b[3]);break;
   }
+  Noel.Draw(canvas,Noel.Hawk+pose,new Rect2(foot+V(b[0]-b[4],b[1]-b[5])*.795f,V(b[2],b[3])*.795f),alpha);
   if(pose<cups.Length)LongSteel(foot+RapierRoot(pose),activeTip??(foot+RapierTip(pose)),alpha);
  }
  bool DrawTalonBody(Vector2 origin){

@@ -142,6 +142,7 @@ public sealed partial class Motion {
    canvas.DrawSetTransform(Vector2.Zero);
    canvas.DrawTextureRectRegion(Sheet(20),new Rect2(center-hip*scale,V(512,512)*scale),
     new Rect2(key%3*512,key/3*512,512,512),Alpha(Colors.White,a));
+    Noel.Draw(canvas,Noel.Leap+key,new Rect2(center-hip*scale,V(512,512)*scale),a);
   }
   for(int i=0;i<chase.Hits;i++){
    float t=(elapsed-LionRig.Hit(i))/.18f;

@@ -316,6 +316,7 @@ public sealed partial class Motion {
    Region(426,638,672,655,sole);
    Region(426,655,702,696,sole);
    Region(426,696,832,797,sole);
+   Noel.Draw(canvas,22,new Rect2((V(426,502)-sole)*scale,V(406,295)*scale));
    canvas.DrawSetTransform(foot+GreatAnchor(22,false).Rotated(tilt),tilt+turn);
    Region(659,596,832,638,grip);
    Region(680,638,832,653,grip);

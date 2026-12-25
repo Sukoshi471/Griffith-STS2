@@ -138,6 +138,7 @@ public sealed partial class Motion {
   try{
    canvas.DrawSetTransform(seat,pitch);
    canvas.DrawTextureRectRegion(sheet,dst,src);
+   Noel.Draw(canvas,Noel.Reborn+(mounted?18:12)+woundCels[pose],dst);
   }finally{canvas.DrawSetTransform(Vector2.Zero);}
   if(pose is >=2 and <=4&&light>.01f){
    var p=seat+(((mounted?riderEyes:seatedEyes)[pose-2]-joint)*scale).Rotated(pitch);

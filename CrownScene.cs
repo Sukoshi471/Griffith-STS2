@@ -85,7 +85,7 @@ public sealed partial class Motion {
   var rect=Frames.Regions[frame];
   var size=rect.Size*MountedScale(frame);
   if(right)canvas.DrawSetTransform(V(foot.X*2,0),0,V(-1,1));
-  try{canvas.DrawTextureRectRegion(Sheet(frame/9),new Rect2(foot-V(size.X/2,size.Y),size),rect,ink);}
+  try{canvas.DrawTextureRectRegion(Sheet(frame/9),new Rect2(foot-V(size.X/2,size.Y),size),rect,ink);Noel.Draw(canvas,frame,new Rect2(foot-V(size.X/2,size.Y),size),ink.A);}
   finally{if(right)canvas.DrawSetTransform(Vector2.Zero);}
  }
  void CrownRider(float w,float age,float a){
