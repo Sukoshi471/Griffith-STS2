@@ -84,7 +84,7 @@ internal static class Noel {
  }
  // Preserve the body's transform, including the turn, pitch and opacity.
  internal static void Draw(CanvasItem canvas,int id,Rect2 box,float alpha=1){
-  if(!HawkOptions.圣诞帽||alpha<=0||!Has(id)||Cap() is not {} hat)return;
+  if(!HawkOptions.圣诞帽彩蛋||alpha<=0||!Has(id)||Cap() is not {} hat)return;
   var p=fits[id];
   var centre=box.Position+box.Size*new Vector2(p.X,p.Y)*.01f;
   float scale=box.Size.X*p.Width/122000f;
@@ -101,7 +101,7 @@ internal static class Noel {
  internal static void Portrait(TextureRect face,Func<int> pose=null){
   Watch(face,face.QueueRedraw);
   face.Draw+=()=>{
-   if(face.Texture==null||!HawkOptions.圣诞帽)return;
+   if(face.Texture==null||!HawkOptions.圣诞帽彩蛋)return;
    var size=face.Texture.GetSize();
    if(size.X<=0||size.Y<=0)return;
    size*=Math.Min(face.Size.X/size.X,face.Size.Y/size.Y);
@@ -111,23 +111,35 @@ internal static class Noel {
  // Use the procession shader's own deformed coordinates. The shared shader
  // and all packed artwork stay untouched, including other character screens.
  internal static void Procession(TextureRect scene){
-  if(!HawkOptions.圣诞帽||scene?.Material is not ShaderMaterial mat||mat.Shader==null||Cap() is not {} cap)return;
+  if(scene?.Material is not ShaderMaterial mat||mat.Shader==null)return;
   const string line="hero.rgb=casque(hero.rgb,q,a,px);";
   string code=mat.Shader.Code;
   if(!code.Contains(line)||code.Contains("noel_hat"))return;
-  var local=(ShaderMaterial)mat.Duplicate();
-  local.Shader=new Shader{Code=code.Replace(line,line+@"
-    vec2 hat_uv=(q-vec2(577.,100.))/vec2(-.102,.102)+vec2(900.,837.);
-    if(box(hat_uv,vec2(0.),vec2(1535.,1023.))>.5){
-     vec4 cap=texture(noel_hat,hat_uv/vec2(1536.,1024.));
-     hero.rgb=mix(hero.rgb,cap.rgb,cap.a);
-     hero.a=max(hero.a,cap.a);
-    }").Replace("uniform sampler2D rider","uniform sampler2D noel_hat : source_color, filter_linear_mipmap, repeat_disable;\nuniform sampler2D rider")};
-  foreach(string key in new[]{"city","rider","helm","crowd_contour"})
-   local.SetShaderParameter(key,mat.GetShaderParameter(key));
-  local.SetShaderParameter("noel_hat",cap);
-  scene.Material=local;
-  Watch(scene,()=>scene.Material=HawkOptions.圣诞帽?local:mat);
+  ShaderMaterial local=null;
+  void Apply(){
+   if(!HawkOptions.圣诞帽彩蛋){
+    if(local!=null&&scene.Material==local)scene.Material=mat;
+    return;
+   }
+   if(scene.Material!=mat)return;
+   if(local!=null){scene.Material=local;return;}
+   if(Cap() is not {} cap)return;
+   local=(ShaderMaterial)mat.Duplicate();
+   local.Shader=new Shader{Code=code.Replace(line,line+@"
+     vec2 hat_uv=(q-vec2(577.,100.))/vec2(-.102,.102)+vec2(900.,837.);
+     if(box(hat_uv,vec2(0.),vec2(1535.,1023.))>.5){
+      vec4 cap=texture(noel_hat,hat_uv/vec2(1536.,1024.));
+      hero.rgb=mix(hero.rgb,cap.rgb,cap.a);
+      hero.a=max(hero.a,cap.a);
+     }").Replace("uniform sampler2D rider","uniform sampler2D noel_hat : source_color, filter_linear_mipmap, repeat_disable;\nuniform sampler2D rider")};
+   foreach(string key in new[]{"city","rider","helm","crowd_contour"})
+    local.SetShaderParameter(key,mat.GetShaderParameter(key));
+   local.SetShaderParameter("noel_hat",cap);
+   scene.Material=local;
+  }
+  Watch(scene,Apply);
+  scene.TreeEntered+=Apply;
+  Apply();
  }
  internal static void Dress(Sprite2D actor,int id){
   var trim=actor.GetNodeOrNull<Node2D>("HawkNoel");

@@ -179,7 +179,7 @@ public partial class CrimsonEgg {
     data=ModStorage.For("Griffith");
     var opts=data?.ReadText("music-settings.txt")?.Split('|');
     if(opts?.Length>=2&&int.TryParse(opts[0],out int m)&&int.TryParse(opts[1],out int v)){
-     mode.Select(Math.Clamp(m,0,3));volume.Value=Math.Clamp(v,0,100);
+     mode.Select(Math.Clamp(m,0,FavoritesMode));volume.Value=Math.Clamp(v,0,100);
     }
     if(opts?.Length>=5&&int.TryParse(opts[2],out int x)&&int.TryParse(opts[3],out int y)){
      anchor=new(Math.Clamp(x/10000f,0,1),Math.Clamp(y/10000f,0,1));
@@ -192,8 +192,9 @@ public partial class CrimsonEgg {
   }
   void Pick(int i){
    Forget();issue="";
-   if(mode.Selected==3){mode.Select(0);SaveOptions();}
-   if(i>=0&&i<library.Length&&current==library[i].Path&&!loading&&voice.Playing&&!voice.StreamPaused){ShowReason();return;}
+   if(i<0||i>=library.Length)return;
+   if(mode.Selected==3||(mode.Selected==FavoritesMode&&!favorites.Has(library[i].Path))){mode.Select(0);SaveOptions();}
+   if(current==library[i].Path&&!loading&&voice.Playing&&!voice.StreamPaused){ShowReason();return;}
    Start(i);
   }
   void Scan(){
@@ -218,6 +219,7 @@ public partial class CrimsonEgg {
     tracks.AddItem($"{n+1:00}    {entry.Title}{sourceTag}");
    }
    tracks.Disabled=play.Disabled=library.Length==0;
+   CheckFavorites();
    int i=Array.FindIndex(library,t=>t.Path==current);
    bool resume=enabled&&mode.Selected==3;
    if(i>=0&&!loading){tracks.Select(i);Display(i);}
@@ -228,6 +230,9 @@ public partial class CrimsonEgg {
     Stop();
    }
    if(resume)Follow();
+   if(mode.Selected==FavoritesMode&&!favorites.Has(library[tracks.Selected].Path)){
+    tracks.Select(FavoriteStep());Display(tracks.Selected);
+   }
    if(remembered!=""&&!library.Any(t=>t.Path==remembered))issue=M(11);
    RefreshList();
   }
@@ -271,11 +276,12 @@ public partial class CrimsonEgg {
     if(closed||token!=generation)return;
     fade=.08f;voice.Stop();voice.Stream=stream;voice.StreamPaused=false;
     lyrics=result.lines;current=path;seek.MaxValue=stream.GetLength();seek.Value=0;
-    loading=false;Mix(true);voice.Play(offset>=0&&offset<seek.MaxValue?offset:0);play.Text=T("暂停");info.Text=item.Title;RefreshList();
+    router.Broken.Remove(path);loading=false;Mix(true);voice.Play(offset>=0&&offset<seek.MaxValue?offset:0);play.Text=T("暂停");info.Text=item.Title;RefreshList();
    }catch(Exception ex){
     if(!closed&&token==generation){
      loading=false;fade=1;router.Broken.Add(item.Path);
      if(mode.Selected==3)Follow();
+     else if(mode.Selected==FavoritesMode&&FavoriteStep(i)>=0){Change(1);return;}
      else{Stop();info.Text=T("无法播放，请检查音频文件。");}
      issue=T("无法播放，请检查音频文件。");ShowReason();
      GD.PushWarning("[Griffith] decode failed: "+ex.GetType().Name);
@@ -286,6 +292,11 @@ public partial class CrimsonEgg {
    Forget();issue="";
    if(library.Length==0)return;
    if(mode.Selected==3){mode.Select(0);SaveOptions();}
+   if(mode.Selected==FavoritesMode){
+    int next=FavoriteStep(tracks.Selected,step);
+    if(next>=0)Start(next);else Stop();
+    return;
+   }
    int i=HawkPlaylist.Step(tracks.Selected,library.Length,step);
    if(mode.Selected==2&&library.Length>1)i=HawkPlaylist.Step(tracks.Selected,library.Length,Random.Shared.Next(1,library.Length));
    Start(i);
@@ -315,7 +326,9 @@ public partial class CrimsonEgg {
    if(loading){Stop();return;}
    if(voice.Stream==null){
     if(enabled){Stop();return;}
-    if(mode.Selected==3)Follow();else Start(tracks.Selected);
+    if(mode.Selected==3)Follow();
+    else if(mode.Selected==FavoritesMode&&!favorites.Has(library[tracks.Selected].Path))Change(1);
+    else Start(tracks.Selected);
    }else{
     voice.StreamPaused=!voice.StreamPaused;enabled=!voice.StreamPaused;
     play.Text=T(enabled?"暂停":"播放");Mix(enabled);
@@ -382,7 +395,20 @@ public partial class CrimsonEgg {
    handle.TooltipText=header.Text;
    tracks=Get<OptionButton>("Playlist");mode=Get<OptionButton>("Mode");
    foreach(var name in new[]{"顺序循环","单曲循环","随机播放","跟随场景"})mode.AddItem(T(name));
-   mode.ItemSelected+=i=>{SaveOptions();if(i==3)Follow();else{Forget();if(voice.Stream==null||loading)Stop();ShowReason();}};
+   mode.AddItem(M(20));mode.FitToLongestItem=false;mode.ClipText=true;
+   mode.ItemSelected+=i=>{
+    SaveOptions();
+    if(i==3){Follow();return;}
+    Forget();
+    if(i==FavoritesMode&&library.Length>0&&!favorites.Has(library[tracks.Selected].Path)){
+     int next=FavoriteStep();
+     if(next>=0){
+      if(enabled||loading)Start(next);
+      else{tracks.Select(next);Stop();}
+     }
+    }else if(voice.Stream==null||loading)Stop();
+    ShowReason();
+   };
    tracks.ItemSelected+=i=>Pick((int)i);
    Button Bind(string name,string label,Action press,bool icon=false){
     var b=Get<Button>(name);b.TooltipText=T(label);if(!icon)b.Text=b.TooltipText;

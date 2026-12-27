@@ -52,3 +52,21 @@ Assert-MusicRoute ($r.Choose($lib,'Shop',[ref]$missing) -eq -1) 'no playable, or
 $r.Restore("v1:0"+[char]10+"Hawk|Music/../x.ogg")
 Assert-MusicRoute ($r.Bound.Count -eq 0 -and !$r.OptIn) 'bad path'
 "PASS 0/1/100 local, source, duplicate name, stable binding, bad audio fallback, $s, exclusive, disabled, external, revive, max HP and end"
+$stars=[WhiteHawk.MusicFavorites]::new()
+$broken=[Collections.Generic.HashSet[string]]::new()
+Assert-MusicRoute ($stars.Step($lib,-1,1,$broken) -eq -1) 'empty favorites'
+foreach($i in 5,33,101){Assert-MusicRoute ($stars.Toggle($lib[$i].Path)) 'star'}
+Assert-MusicRoute (($stars.Filter($lib,'同名') -join ',') -eq '5,33') 'favorite search by source path'
+Assert-MusicRoute (($stars.Filter($lib,'gatsu') -join ',') -eq '101') 'favorite bundled search'
+Assert-MusicRoute ($stars.Step($lib,101,1,$broken) -eq 5 -and $stars.Step($lib,5,-1,$broken) -eq 101) 'both wraps'
+$again=[WhiteHawk.MusicFavorites]::new()
+$again.Restore($stars.Pack()+[char]10+'Music/%2E%2E/x.ogg')
+Assert-MusicRoute ($again.Pack() -ceq $stars.Pack() -and !$again.Toggle('C:/fake.mp3')) 'path validation and UTF8 round trip'
+Assert-MusicRoute ($again.Step($b,-1,1,$broken) -eq 1 -and $again.Step($b,1,-1,$broken) -eq 1) 'missing titles, reindex, single'
+[void]$broken.Add($b[1].Path)
+Assert-MusicRoute ($again.Step($b,1,1,$broken) -eq -1 -and $again.Step($lib,33,1,$broken) -eq 5) 'skip broken with finite bound'
+[void]$again.Toggle($lib[5].Path)
+Assert-MusicRoute ($again.Step($lib,33,1,$broken) -eq 33 -and !$again.Has($lib[5].Path)) 'unstar'
+$again.Restore('v2')
+Assert-MusicRoute ($again.Filter($lib,'').Length -eq 0) 'bad settings'
+'PASS favorites, duplicate titles, restore, search, next, previous, missing, broken, unstar, empty'

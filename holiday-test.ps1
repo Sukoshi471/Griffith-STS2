@@ -14,9 +14,15 @@ try{
  $embedded=Get-FileHash -InputStream $hat
  if($embedded.Hash -ne (Get-FileHash "$PSScriptRoot/art/holiday/yule.png").Hash){throw 'Wrong yule.png'}
 }finally{$hat.Dispose()}
-if(![WhiteHawk.HawkOptions]::圣诞帽){throw 'Christmas default'}
-[WhiteHawk.HawkOptions]::圣诞帽=$false
-if([WhiteHawk.HawkOptions]::圣诞帽){throw 'Disable hats'}
+if([WhiteHawk.HawkOptions].GetProperty('圣诞帽')){throw 'Retired default-on key still exposed'}
+if([WhiteHawk.HawkOptions]::圣诞帽彩蛋){throw 'New installs and upgrades must start with original art'}
+[WhiteHawk.HawkOptions]::圣诞帽彩蛋=$true
+if(![WhiteHawk.HawkOptions]::圣诞帽彩蛋){throw 'Enable hats'}
+[WhiteHawk.HawkOptions]::圣诞帽彩蛋=$false
+if([WhiteHawk.HawkOptions]::圣诞帽彩蛋){throw 'Disable hats'}
+foreach($file in Get-ChildItem "$PSScriptRoot/i18n/*.json"){
+ if(!((Get-Content -Raw $file.FullName|ConvertFrom-Json -AsHashtable)['圣诞帽彩蛋'])){throw $file.Name}
+}
 $shader=Get-Content "$PSScriptRoot/dream.gdshader" -Raw
 if(!$shader.Contains('hero.rgb=casque(hero.rgb,q,a,px);') -or !$shader.Contains('uniform sampler2D rider')){throw 'Review procession anchors'}
 "PASS $($ids.Count) holiday placements, excluded retired cels, settings, selection and PNG $($embedded.Hash)"
